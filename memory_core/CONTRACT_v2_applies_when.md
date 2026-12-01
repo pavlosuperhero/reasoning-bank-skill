@@ -1,6 +1,6 @@
 # Memory Core v2 — Structured Applicability Contract (`applies_when`)
 
-**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **Gap G1 (evidence that task words map to `action`/`target`) is addressed in §2.3–2.4 as a proposal pending review; G2–G10 are open (`evaluation/fixtures/applies_when/review_round1.json`).** **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
+**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **Gaps G1 (§2.3) and G10 (§2.4) are addressed as proposals pending blind review; G2–G9 are open (`evaluation/fixtures/applies_when/review_round1.json`).** **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
 
 **Why this exists.** Lexical confirmation of an episode's `trigger` was tried and failed three independent ways under review: negation scope, action/object binding inside the task, and action/object binding inside the trigger itself (`trials/audit/review_negatives_a1*.jsonl`, `memory_core/test_confirmation_known_gaps.py`). High lexical overlap does not prove applicability. v2 replaces *guessing* applicability with a *declared, checkable* condition. Lexical retrieval stays what it is good at: finding candidates.
 
@@ -81,7 +81,7 @@ A claim is **verified** only if *every* check passes; any failure or inability t
 5. **Rule match.** Some `applies_when.any[i]` has `(action, target)` equal to the claim's pair, and no `excludes` entry matches.
 6. **Consistency (runs over all submitted claims, not only verified ones).** If any two submitted claims have overlapping witnesses and the same `action`/`target` but a different derived or hinted `polarity`, the whole set is `unconfirmed` with reason `contradicting_claims`; no claim in the set verifies. (Closes G6: a negated claim never verifies on its own, so a check over verified claims alone would let the affirmed twin through; found by the G1 cross-check on fixture W-06.)
 
-Where verification of a semantic relation cannot be made by a construction in §2.3.2, the result is `unconfirmed` with reason `unsupported_construction`, unless a **trusted confirmation** (§2.4, reserved) supplies it. A trusted source is a human, a host-authenticated channel, or an explicitly configured policy, never the proposing classifier.
+Where verification of a semantic relation cannot be made by a construction in §2.3.2, the result is `unconfirmed` with reason `unsupported_construction`, unless a **host-authenticated confirmation** (§2.4) supplies it. 
 
 ### 2.3 Task intent evidence (closes review gap G1)
 
@@ -105,7 +105,7 @@ A verifier may mark a claim `verified` only from a **`TaskIntentEvidence`** reco
 | --- | --- | --- |
 | `llm_proposal` | **No.** It is only the input to Step B. | Includes any output of a model, rule engine or heuristic that is not defined in this section. |
 | `deterministic_construction` | **Yes**, only for the constructions in §2.3.2. | Produced by the verifier itself from the witness text and the record's `lexicon`. |
-| `trusted_confirmation` | **Yes**, within the confirmation's own bounds. | Defined in §2.4 (reserved; not available in v2.0 until G10 is decided). |
+| `host_authenticated_confirmation` | **Yes**, within the confirmation's own bounds. | Defined in §2.4; unavailable when no host channel exists. |
 | none / ambiguous natural language | **No** → `unconfirmed`. | Includes every construction not listed in §2.3.2. |
 
 #### 2.3.1 The lexicon
@@ -178,9 +178,86 @@ The lists are part of the schema: extending one is an additive change requiring 
 - Recall is intentionally low. The verifier abstains on everything outside §2.3.2.
 - A construction being supported shows that the task *states* the action on the target. It does not show the episode's lesson is correct, fresh or relevant to the repository state (§6).
 
-### 2.4 Trusted confirmation (reserved)
+### 2.4 Trusted confirmation (closes review gap G10)
 
-`trusted_confirmation` is a defined slot, not an implemented mechanism. Who may confirm, how a confirmation is authenticated, where it is stored, and how it is invalidated (when the task text or the record digest changes) are decided in the G10 step. **Until then no case may rely on it**, and a verifier must treat any `trusted_source` as absent. A parameter supplied by the same process that proposed the claim (for example a CLI flag) is never a trusted confirmation.
+**v2.0 sources of verification, in order of preference:** (1) `deterministic_construction` (§2.3), the primary path; (2) `host_authenticated_confirmation`, an optional extra path for tasks whose wording the verifier cannot parse. Nothing else may create trust. Signed files and a separate confirmation service are explicitly deferred.
+
+#### 2.4.1 Trust boundary
+
+Memory Core **cannot tell whether a human or an agent started a process** when both have the same rights. Therefore no value inside the process can establish trust by itself. A confirmation counts only if it reaches the verifier through a **host channel that the model cannot write to**, and the host (not the JSON) vouches for `issuer_id`. If no such channel exists, `trusted_confirmation` is unavailable and the skill stays fail-closed: ambiguous tasks remain `unconfirmed`. The skill keeps working without any host adapter, because G1 does not need one.
+
+| Input path | Counts as confirmation? |
+| --- | --- |
+| Host-authenticated channel (out of the model's control) | **Yes**, if it validates (§2.4.3) |
+| LLM output, including a `trusted_source` / `issuer_id` field in it | **No** |
+| CLI flag such as `--trusted-role=owner`, or any argument the calling process supplies | **No** |
+| `AGENTS.md`, YAML, JSON or any file in the repository or working directory | **No** (the agent can edit them) |
+| An audit journal of past decisions | **No** (a record of authority is not authority) |
+| Signed file; separate confirmation process | Deferred (not in v2.0) |
+
+#### 2.4.2 Confirmation format
+
+```yaml
+confirmation:
+  schema_version: 1
+  source_type: host_authenticated
+  issuer_id: <attested by the host, never taken from this JSON>
+  session_id: "..."
+  task_sha256: "..."            # hash of the task being answered
+  episode_id: R-002
+  episode_digest: "..."         # sha256 of the canonical JSON of the record (below)
+  rule_id: "applies_when.any[0]"
+  decision: confirm
+  scope: single_task
+  checkout_revision: "..."
+  evidence:
+    action: modify
+    target: proposal_scoring
+    witness: {text: "Change proposal scoring", start: 12, end: 35}
+```
+
+`episode_digest` is the SHA-256 of `json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))` over the stored record, so any edit to the record or its `applies_when` changes it.
+
+#### 2.4.3 Validation (all must hold; checked in this order)
+
+1. Delivered through the host channel (§2.4.1); otherwise ignored entirely.
+2. `schema_version == 1`, `source_type == host_authenticated`, `decision == confirm`, `scope == single_task`.
+3. `task_sha256`, `episode_id`, `episode_digest`, `checkout_revision` and `session_id` equal the values of the current task, record, checkout and session.
+4. `evidence.witness` is a slice of the unmodified task (I-3).
+5. `(evidence.action, evidence.target)` is a pair in the record's `applies_when.any`; otherwise the result is `rule_not_matched`.
+6. `rule_id` names a rule whose pair equals the evidence pair.
+
+A confirmation that fails 2-4 or 6 gives `unconfirmed` / `confirmation_invalid`. Failure at 1 means the input is ignored, as if absent.
+
+#### 2.4.4 What a confirmation may and may not do
+
+**Derived safety gates are evaluated on the task, independently of construction, and run before a confirmation is considered.** Negation (§2.3.2 rule 3), explain-only and hypothetical intent, and contradicting claims are derived from the clause that contains the witness *even when the construction itself is unsupported*; if any fires, the result is that reason and a confirmation is never looked at. (Found by the G10 cross-check on C-13: without this, "Do not alter the proposal scoring" had a construction failure that a confirmation could remove, silently dropping the negation. The full ordering of checks is gap G2 and is not decided here.)
+
+It may resolve only the **construction** failures of §2.3.2: `unsupported_construction` and `binding_failed` on a submitted claim (it covers wording the verifier cannot parse, and nothing more). It cannot create a claim from nothing, so `no_witness` is not overridable.
+
+| Check | May a confirmation bypass it? |
+| --- | --- |
+| Ambiguous / unsupported natural-language construction | **Yes**, for the confirmed action and target only |
+| `(action, target)` not in `applies_when` | No (`rule_not_matched`) |
+| Unknown `schema_version`, `invalid_lexicon` | No |
+| Derived negation, `explain_only`, `hypothetical_only`, contradicting claims | No (proposed here; see "Open points") |
+| v1 source SHA-256, versions, dependencies | No (I-7) |
+| `cannot_link`, `conflict_key`, `must_link`, budget | No (I-9) |
+| Superseded or invalid record | No |
+| An inactive scope amendment (e.g. `R-007`) | No |
+
+Even the owner cannot make a stale fact current with one confirmation. Changing a rule needs the normal contract-editing process.
+
+#### 2.4.5 Lifetime and storage
+
+A confirmation belongs to **one task in one session** and is never written into `FACTS.yaml`, `REASONING_BANK.yaml` or any record: applicability is a property of a (task, episode) pair, so a stored `confirmed: true` could leak from "change scoring" to "explain scoring". It is invalid when the task text, the record or its `applies_when`, the checkout, or the session changes, and when the session ends. Reuse without re-validation is forbidden. A journal for audit may exist but is not a source of authority; its presence never confirms anything.
+
+#### 2.4.6 Open points proposed here for owner review
+
+- Confirmation may not override derived negation or explain-only intent. This is a conservative extension beyond the table the owner gave.
+- `session_id` and the `confirmation_invalid` reason code are additions needed to express the owner's invalidation list.
+- The witness inside a confirmation uses code-point offsets like §2.1; the owner's example showed a bare string.
+- Nothing here authenticates a host. That is the host adapter's job and is not implemented or specified.
 
 ---
 
@@ -236,9 +313,9 @@ Verification returns, per candidate episode:
 | `applicability_verdict` | `verified`, `unconfirmed`, `no_rule` (legacy), `excluded` |
 | `matched_rule` | index into `applies_when.any`, or `null` |
 | `claim` | the verified claim, or `null` |
-| `reason` | `ok`, `no_witness`, `witness_not_in_task`, `binding_failed`, `negated`, `prohibited`, `uncertain_polarity`, `explain_only`, `hypothetical_only`, `scope_mismatch`, `rule_not_matched`, `contradicting_claims`, `needs_trusted_confirmation`, `unknown_schema_version`, `unsupported_construction`, `invalid_lexicon` |
+| `reason` | `ok`, `no_witness`, `witness_not_in_task`, `binding_failed`, `negated`, `prohibited`, `uncertain_polarity`, `explain_only`, `hypothetical_only`, `scope_mismatch`, `rule_not_matched`, `contradicting_claims`, `needs_trusted_confirmation`, `unknown_schema_version`, `unsupported_construction`, `invalid_lexicon`, `confirmation_invalid` |
 | `task_sha256` | hash of the task string the witness was checked against |
-| `trusted_source` | `null`, or an identifier when a trusted source confirmed |
+| `confirmation` | `null`, or the validated host-authenticated confirmation (§2.4) that resolved a construction failure |
 
 Mapping onto the v1 taxonomy:
 
@@ -260,7 +337,7 @@ Every verdict must be reproducible from `(record, task, claims)`; the verifier i
 | I-1 | Action–target binding | An action is matched only with the target it is bound to, in both the task and the rule. Alternatives are never mixed. |
 | I-2 | Negation scope | A negated or prohibited action never confirms. Negation applies to the action it governs wherever it appears (before, after, or far from the verb); it does not cancel an unrelated affirmed action in the same task. |
 | I-3 | Witness integrity | A witness binds to the unmodified task text by span and hash. A witness that is absent, altered, out of range or from a different task is `unconfirmed`. |
-| I-4 | Evidence authority | A classifier's output is never evidence. Only the verifier, or a trusted source outside the proposer, can produce `verified`. |
+| I-4 | Evidence authority | A classifier's output is never evidence. Only the verifier (§2.3) or a host-authenticated confirmation (§2.4) can produce `verified`. |
 | I-5 | No evidence | No claim, no witness, or an undecidable relation → abstain. |
 | I-6 | Historical isolation | Historical applicability (`temporal_scope: historical`, `historical_inquiry`) never yields current evidence. Such tasks route to `historical_research`. |
 | I-7 | Freshness independence | `verified` applicability does not waive v1 source hashes, versions, dependencies, conflicts or budget. |
@@ -290,7 +367,7 @@ Fixtures live in `evaluation/fixtures/applies_when/` (`records.jsonl`, `cases.js
 
 A future implementation is accepted only if it:
 1. Produces the expected `applicability_verdict` for **every** fixture, with **zero false confirmations** on negative and adversarial groups. A single false confirmation fails acceptance regardless of recall.
-2. Treats `uncertain`/ambiguous groups as `unconfirmed` unless a trusted source is supplied in the fixture.
+2. Treats `uncertain`/ambiguous groups as `unconfirmed` unless a valid host-authenticated confirmation is supplied in the fixture.
 3. Is a pure function (same inputs, same verdict and trace).
 4. Passes the v1 suites unchanged (§ v1 Frozen Verification Commands).
 5. Is evaluated on a **holdout it has not seen**, opened once, with thresholds and labels unchanged afterwards. The existing holdout remains closed until a policy is recorded.

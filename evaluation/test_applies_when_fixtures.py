@@ -21,7 +21,7 @@ TEMPORAL = {"current_task", "historical", "unknown"}
 VERDICTS = {"verified", "unconfirmed", "no_rule", "excluded"}
 REASONS = {"ok", "no_witness", "witness_not_in_task", "binding_failed", "negated", "prohibited", "uncertain_polarity",
            "explain_only", "hypothetical_only", "scope_mismatch", "rule_not_matched", "contradicting_claims",
-           "needs_trusted_confirmation", "unknown_schema_version", "unsupported_construction", "invalid_lexicon"}
+           "needs_trusted_confirmation", "unknown_schema_version", "unsupported_construction", "invalid_lexicon", "confirmation_invalid"}
 INVARIANTS = {f"I-{i}" for i in range(1, 13)}
 OWNER_REPORTED = {"N-02", "N-03", "B-01", "B-02", "B-03", "B-04", "S-01", "V-04", "V-05", "T-01"}
 
@@ -122,9 +122,16 @@ class AppliesWhenFixturesTest(unittest.TestCase):
                 self.assertIn("schema_version", r["applies_when"], rid)
             self.assertTrue(r["trigger"], rid)  # original trigger text is always preserved
 
-    def test_trusted_source_is_never_the_proposing_classifier(self):
+    def test_only_a_valid_host_channel_confirmation_can_change_a_verdict(self):
+        """Confirmations from any other path are ignored: their cases match the same case without one."""
+        by = {c["id"]: c for c in self.cases}
+        for cid in ("C-03", "C-04"):
+            self.assertNotEqual(by[cid]["confirmation"]["delivered_via"], "host_channel", cid)
+            self.assertEqual(by[cid]["expected_verdict"], by["C-02"]["expected_verdict"], cid)
+            self.assertEqual(by[cid]["expected_reason"], by["C-02"]["expected_reason"], cid)
         for c in self.cases:
-            self.assertNotIn(c["trusted_source"] or "", {"classifier", "llm", "model"}, c["id"])
+            if c.get("confirmation") and c["confirmation"].get("delivered_via") != "host_channel":
+                self.assertNotEqual(c["expected_reason"], "confirmation_invalid", c["id"])
 
 
 class EvidenceG1FixturesTest(unittest.TestCase):
@@ -179,6 +186,52 @@ class EvidenceG1FixturesTest(unittest.TestCase):
         self.assertEqual(by["E-12"]["expected_verdict"], "verified")  # negation belongs to the previous clause
 
 
+class TrustG10FixturesTest(unittest.TestCase):
+    """G10: confirmations are bound to task, record, checkout and session, and never override safety gates."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.records = {r["id"]: r for r in _jl("records.jsonl")}
+        cls.cases = {c["id"]: c for c in _jl("cases.jsonl") if c["group"] == "trust_g10"}
+
+    def test_owner_listed_cases_present_and_tagged(self):
+        for i in range(1, 9):
+            self.assertEqual(self.cases[f"C-0{i}"]["origin"], "owner_review")
+
+    def test_host_confirmation_is_bound_to_task_record_checkout_and_session(self):
+        good = self.cases["C-05"]["confirmation"]
+        self.assertEqual(good["task_sha256"], self.cases["C-05"]["task_sha256"])
+        digest = hashlib.sha256(json.dumps(self.records["R-002"], sort_keys=True, ensure_ascii=False,
+                                           separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(good["episode_digest"], digest)
+        self.assertEqual(good["checkout_revision"], good["current_checkout_revision"])
+        self.assertEqual(good["session_id"], good["current_session_id"])
+        for cid, field in (("C-06", "task_sha256"), ("C-07", "episode_digest")):
+            self.assertNotEqual(self.cases[cid]["confirmation"][field], good[field], cid)
+        self.assertNotEqual(self.cases["C-09"]["confirmation"]["checkout_revision"], good["current_checkout_revision"])
+        self.assertNotEqual(self.cases["C-10"]["confirmation"]["session_id"], good["current_session_id"])
+        self.assertEqual(self.cases["C-11"]["confirmation"]["scope"], "session")
+
+    def test_confirmation_never_overrides_governance_or_other_safety_checks(self):
+        for cid, reason in (("C-08", "rule_not_matched"), ("C-13", "negated"), ("C-14", "unknown_schema_version"),
+                            ("C-15", "no_witness")):
+            self.assertEqual(self.cases[cid]["expected_verdict"], "unconfirmed", cid)
+            self.assertEqual(self.cases[cid]["expected_reason"], reason, cid)
+            self.assertEqual(self.cases[cid]["confirmation"]["delivered_via"], "host_channel", cid)
+
+    def test_confirmations_are_not_stored_on_records(self):
+        for r in self.records.values():
+            self.assertNotIn("confirmation", r)
+            self.assertNotIn("confirmed", r)
+
+    def test_confirmed_pair_must_exist_in_the_rule(self):
+        pairs = {(a["action"], a["target"]) for a in self.records["R-002"]["applies_when"]["any"]}
+        ev = self.cases["C-05"]["confirmation"]["evidence"]
+        self.assertIn((ev["action"], ev["target"]), pairs)
+        ev8 = self.cases["C-08"]["confirmation"]["evidence"]
+        self.assertNotIn((ev8["action"], ev8["target"]), pairs)
+
+
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
         text = SPEC.read_text(encoding="utf-8")
@@ -194,6 +247,13 @@ class SpecConsistencyTest(unittest.TestCase):
         for needle in ("TaskIntentEvidence", "deterministic_construction", "trusted_confirmation", "leftmost-longest",
                        "can only restrict, never confirm", "Unicode code-point"):
             self.assertIn(needle, text, needle)
+
+    def test_spec_defines_the_g10_trust_model(self):
+        text = SPEC.read_text(encoding="utf-8")
+        for needle in ("host_authenticated", "single_task", "episode_digest", "cannot tell whether a human or an agent",
+                       "Derived safety gates are evaluated on the task", "confirmation_invalid", "audit journal"):
+            self.assertIn(needle, text, needle)
+        self.assertNotIn("reserved", text.split("### 2.4")[1].split("## 3.")[0].split("Open points")[0].replace("Open points",""))
 
     def test_spec_states_it_has_no_implementation(self):
         text = SPEC.read_text(encoding="utf-8")
