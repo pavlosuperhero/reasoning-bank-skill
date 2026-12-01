@@ -1,0 +1,15 @@
+# evidence snapshot: R-001-v2-status
+# source_commit: 6054800
+# source_path: memory_core/CONTRACT_v2_applies_when.md
+# source_file_sha256: b3c4fe58a2ea10c7b8789d955be7d6dc7ae7a49fc3786485b8779d255cd5bd63
+# selector: ('lines', 1, 8)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+# Memory Core v2 — Structured Applicability Contract (`applies_when`)
+
+**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **All ten review gaps (G1-G10) now have a proposed resolution in §2-§4; none has been blind-reviewed yet.** (`evaluation/fixtures/applies_when/review_round1.json`).** **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
+
+**Why this exists.** Lexical confirmation of an episode's `trigger` was tried and failed three independent ways under review: negation scope, action/object binding inside the task, and action/object binding inside the trigger itself (`trials/audit/review_negatives_a1*.jsonl`, `memory_core/test_confirmation_known_gaps.py`). High lexical overlap does not prove applicability. v2 replaces *guessing* applicability with a *declared, checkable* condition. Lexical retrieval stays what it is good at: finding candidates.
+
+---
+
