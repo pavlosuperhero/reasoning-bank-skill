@@ -1,0 +1,59 @@
+{
+  "note": "Verbatim stdout and exit_code captured from unmodified v1 CLI (b7bef1f) before any --response-schema implementation. Used for byte-for-byte R-5 regression testing against omitted --response-schema and --response-schema 1.",
+  "cases": [
+    {
+      "id": "v1_confirmed_current_evidence",
+      "mode": "current_evidence",
+      "task": "Changing score_run logic",
+      "symbols": [
+        "score_run"
+      ],
+      "confirm_triggers": [
+        "R-OBS"
+      ],
+      "max_records": 3,
+      "max_chars": 1800,
+      "exit_code": 0,
+      "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"R-OBS\",\n      \"type\": \"episode\",\n      \"status\": \"historical_observation\",\n      \"scope\": \"Scoring runner\",\n      \"text\": \"Observed dirty worktree drift during trial 2. Verify clean base replay before scoring. Observed on trial 2 only; not proof of current checkout state.\"\n    },\n    {\n      \"id\": \"F-CUR-1\",\n      \"type\": \"fact\",\n      \"status\": \"active\",\n      \"scope\": \"Scoring runner\",\n      \"text\": \"Runner evaluates proposals on a clean base snapshot.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [],\n  \"provenance_updates\": {}\n}\n"
+    },
+    {
+      "id": "v1_unconfirmed_current_evidence",
+      "mode": "current_evidence",
+      "task": "Changing score_run logic",
+      "symbols": [
+        "score_run"
+      ],
+      "confirm_triggers": [],
+      "max_records": 3,
+      "max_chars": 1800,
+      "exit_code": 0,
+      "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"F-CUR-1\",\n      \"type\": \"fact\",\n      \"status\": \"active\",\n      \"scope\": \"Scoring runner\",\n      \"text\": \"Runner evaluates proposals on a clean base snapshot.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-OBS\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n"
+    },
+    {
+      "id": "v1_unconfirmed_historical_research",
+      "mode": "historical_research",
+      "task": "Changing score_run logic",
+      "symbols": [
+        "score_run"
+      ],
+      "confirm_triggers": [],
+      "max_records": 3,
+      "max_chars": 1800,
+      "exit_code": 0,
+      "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"historical_research\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"F-CUR-1\",\n      \"type\": \"fact\",\n      \"status\": \"active\",\n      \"scope\": \"Scoring runner\",\n      \"text\": \"Runner evaluates proposals on a clean base snapshot.\"\n    }\n  ],\n  \"historical\": [\n    {\n      \"record\": {\n        \"id\": \"R-OBS\",\n        \"type\": \"episode\",\n        \"status\": \"historical_observation\",\n        \"scope\": \"Scoring runner\",\n        \"text\": \"Observed dirty worktree drift during trial 2. Verify clean base replay before scoring. Observed on trial 2 only; not proof of current checkout state.\"\n      },\n      \"verdict\": {\n        \"record_id\": \"R-OBS\",\n        \"lifecycle_status\": \"historical_observation\",\n        \"eligibility_result\": \"historical_only\",\n        \"applicability_result\": \"hypothesis_only\",\n        \"reason\": \"trigger_not_confirmed\",\n        \"updated_paths\": {},\n        \"verification_status\": \"not_checked\"\n      }\n    }\n  ],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-OBS\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n"
+    },
+    {
+      "id": "v1_superseded_historical_research",
+      "mode": "historical_research",
+      "task": "Legacy score_legacy runner",
+      "symbols": [
+        "score_legacy"
+      ],
+      "confirm_triggers": [],
+      "max_records": 3,
+      "max_chars": 1800,
+      "exit_code": 0,
+      "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"historical_research\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"F-CUR-1\",\n      \"type\": \"fact\",\n      \"status\": \"active\",\n      \"scope\": \"Scoring runner\",\n      \"text\": \"Runner evaluates proposals on a clean base snapshot.\"\n    }\n  ],\n  \"historical\": [\n    {\n      \"record\": {\n        \"id\": \"F-OLD\",\n        \"type\": \"fact\",\n        \"status\": \"superseded\",\n        \"scope\": \"Legacy scoring runner\",\n        \"text\": \"Old runner scored the dirty worktree directly.\"\n      },\n      \"verdict\": {\n        \"record_id\": \"F-OLD\",\n        \"lifecycle_status\": \"superseded\",\n        \"eligibility_result\": \"blocked\",\n        \"applicability_result\": null,\n        \"reason\": \"superseded_or_invalid\",\n        \"updated_paths\": {},\n        \"verification_status\": \"verified\"\n      }\n    }\n  ],\n  \"withheld\": [\n    {\n      \"record_id\": \"F-OLD\",\n      \"lifecycle_status\": \"superseded\",\n      \"eligibility_result\": \"blocked\",\n      \"applicability_result\": null,\n      \"reason\": \"superseded_or_invalid\",\n      \"updated_paths\": {},\n      \"verification_status\": \"verified\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n"
+    }
+  ]
+}
