@@ -128,3 +128,7 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
 **Metric definitions.** `retrieval_recall` = expected IDs among candidates. `injected_recall` = expected IDs in `res.selected` (current_evidence). `historical_list_only_recall` = expected IDs in `res.historical` only. `historical_selected_union_list_recall` = expected IDs in `selected ∪ historical` in `historical_research` mode. The earlier "historical 46/49" was retrieval recall, mislabelled. Denominator is 49 expected record IDs over the 54 cases.
 
 **Evaluator commit.** The commit that introduces this amendment. Labels and thresholds are not changed to restore the old number.
+
+### A1 audit artifact
+
+`trials/audit/trigger_audit_a1.jsonl`: 10 expected (task, episode) pairs whose status changed under mandatory trigger confirmation (7 distinct episodes), plus 2 natural hard negatives (A-08, A-21). Decisions come from task text, trigger text and cited sources. **Limitations:** single auditor, and the auditor had seen the `expected` labels, so the audit is not blind; a second label-blind reviewer is required before the policy is frozen. The development corpus is small (7 distinct episodes), and findings here must not be tuned on the 20-query holdout.
