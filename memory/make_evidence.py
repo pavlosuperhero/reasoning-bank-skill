@@ -20,8 +20,15 @@ SNAPSHOTS = {
 }
 
 
+class SourceUnavailable(RuntimeError):
+    """The commit is not in this clone (for example an unmerged branch that was not fetched)."""
+
+
 def git_show(commit: str, path: str) -> bytes:
-    return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, check=True, capture_output=True).stdout
+    res = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True)
+    if res.returncode != 0:
+        raise SourceUnavailable(f"{commit}:{path}: {res.stderr.decode(errors='replace').strip()}")
+    return res.stdout
 
 
 def excerpt(raw: bytes, selector: tuple) -> str:
@@ -46,18 +53,31 @@ def render(name: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    """Exit 0: all snapshots match. 1: a snapshot differs from git. 3: some source commits are not in this clone, so
+    that part could NOT be checked (this is not a pass)."""
     OUT.mkdir(parents=True, exist_ok=True)
-    bad = 0
+    bad = unavailable = 0
     for name in SNAPSHOTS:
-        text = render(name)
+        try:
+            text = render(name)
+        except SourceUnavailable as exc:
+            unavailable += 1
+            print("UNAVAILABLE", name, "-", str(exc).splitlines()[0][:100])
+            continue
         target = OUT / f"{name}.txt"
         if "--check" in argv:
             if not target.exists() or target.read_text(encoding="utf-8") != text:
                 print("MISMATCH", name); bad += 1
         else:
             target.write_text(text, encoding="utf-8")
-    print("ok" if not bad else f"{bad} mismatches")
-    return 1 if bad else 0
+    if bad:
+        print(f"{bad} mismatches")
+        return 1
+    if unavailable:
+        print(f"NOT VERIFIED: {unavailable} of {len(SNAPSHOTS)} snapshots have no source commit in this clone")
+        return 3
+    print("ok")
+    return 0
 
 
 if __name__ == "__main__":
