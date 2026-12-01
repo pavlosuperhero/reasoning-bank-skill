@@ -306,6 +306,20 @@ class AggregationFixturesTest(unittest.TestCase):
     def test_a_rejected_claim_supplies_no_evidence_to_another(self):
         self.assertEqual(self.cases["A-07"]["expected_reason"], "binding_failed")
 
+    def test_the_owners_aggregation_table_has_a_case_for_every_row(self):
+        rows = {"excluded+excluded": "A-05", "excluded+unconfirmed": "A-06", "unconfirmed+unconfirmed": "A-10",
+                "verified+excluded": "A-01", "verified+unconfirmed": "A-11", "verified+opposite": "A-02"}
+        want = {"A-05": "excluded", "A-06": "unconfirmed", "A-10": "unconfirmed", "A-01": "verified", "A-11": "verified", "A-02": "unconfirmed"}
+        for row, cid in rows.items():
+            self.assertEqual(self.cases[cid]["expected_verdict"], want[cid], row)
+        self.assertEqual(self.cases["A-02"]["expected_reason"], "contradicting_claims")
+
+    def test_set_level_primary_reason_comes_from_the_claim_that_decides_the_verdict(self):
+        c = self.cases["A-09"]
+        self.assertEqual({cl["polarity"] for cl in c["claims"]}, {"prohibited", "affirmed"})
+        self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "binding_failed"))
+        self.assertNotEqual(c["expected_reason"], "prohibited")  # earliest-stage rule would give this
+
     def test_contradiction_pairs_share_the_same_action_and_target(self):
         a = self.cases["A-02"]["claims"]
         self.assertEqual({(c["action"], c["target"]) for c in a}, {("modify", "proposal_scoring")})
@@ -338,7 +352,7 @@ class SpecConsistencyTest(unittest.TestCase):
     def test_spec_defines_the_mandatory_order_and_verdict_semantics(self):
         text = SPEC.read_text(encoding="utf-8")
         for needle in ("every** rejected claim is an exclusion", "rejected claim contributes nothing", "per claim",
-                       "The order is mandatory", "primary_reason", "A stage can only reduce confidence", "Aggregation across claims",
+                       "The order is mandatory", "primary_reason", "claim_reason", "A stage can only reduce confidence", "Aggregation across claims",
                        "never best-effort parsed", "proved", "no_applies_when", "Stage 3 reading rules", "no normalisation of any kind"):
             self.assertIn(needle, text, needle)
         self.assertNotIn("`uncertain_polarity`,", text.split("## 4.")[1].split("| `reasons`")[0])

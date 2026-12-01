@@ -18,7 +18,10 @@
   "A-05",
   "A-06",
   "A-07",
-  "A-08"
+  "A-08",
+  "A-09 (owner-requested, primary_reason)",
+  "A-10",
+  "A-11"
  ],
  "defects_found_in_my_own_first_draft": [
   "prohibition of one action rejected the whole set (excluded/prohibited)",
@@ -26,5 +29,10 @@
   "one malformed witness invalidated the other claims",
   "my first fix re-opened W-06 (two opposite hints on one witness) and then over-corrected on single-claim hints",
   "A-06: my prediction was wrong; the rule it exposed ('excluded only if all rejected claims are exclusions') was missing"
- ]
+ ],
+ "owner_confirmations": [
+  "excluded only when every rejected claim is an exclusion (confirmed, with the six-row aggregation table)",
+  "B-01 binding_failed (confirmed)"
+ ],
+ "primary_reason_reconciliation": "three statements about primary_reason (earliest stage / furthest claim / first terminal) replaced by: per-claim claim_reason from the earliest stage; per-set primary_reason is the claim_reason of the claim selected by aggregation, so verdict and reason cannot come from different claims. Cases A-09, A-10, A-11 added; owner table rows all covered."
 }
