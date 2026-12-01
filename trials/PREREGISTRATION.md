@@ -132,3 +132,7 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
 ### A1 audit artifact
 
 `trials/audit/trigger_audit_a1.jsonl`: 10 expected (task, episode) pairs whose status changed under mandatory trigger confirmation (7 distinct episodes), plus 2 natural hard negatives (A-08, A-21). Decisions come from task text, trigger text and cited sources. **Limitations:** single auditor, and the auditor had seen the `expected` labels, so the audit is not blind; a second label-blind reviewer is required before the policy is frozen. The development corpus is small (7 distinct episodes), and findings here must not be tuned on the 20-query holdout.
+
+### A1 second blind review
+
+`trials/audit/trigger_audit_a1_second_blind.jsonl`: 12 pairs in randomized order (seed 20261201), reviewer saw neither `expected` labels, nor the first decision, nor algorithm output. Agreement 9/12. **Limitation:** the second reviewer is the same model family as the first, so agreement is not independent human ground truth. Disagreements (A-48, A-40, A-21) stay unadjudicated; the predicate is not changed.
