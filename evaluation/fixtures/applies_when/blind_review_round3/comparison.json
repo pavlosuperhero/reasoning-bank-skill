@@ -1,0 +1,1228 @@
+{
+  "round": 3,
+  "reviewed_freeze": {
+    "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
+    "cases.jsonl": "17b42cfc7b3c0745af17eeb9afd030e03e94c91cc542c920019b56ee5b2d0ddd",
+    "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
+    "adjudication_g2_aggregation.json": "653fc7585d5e0df98614666eac8b954fe8024451eabf2719d866a0a8edfc4638",
+    "adjudication_blind_round2.json": "5ece4bc743da0f1f3e0fcfc9ab25c370cc5f6763977ef9f91c2c8dbe5c9d83f3",
+    "adjudication_audit_round3.json": "5b2d9cc45ff5f57f1e43f1a56ce2b3c008b471e9706bcdb77c9fa5d353f2ca02",
+    "CONTRACT_v2_applies_when.md": "e2620c3c8e86cf49a962cd753c6957e29ffc82b7d842d0b7ccea886d81357d7e"
+  },
+  "source_commit_sha": "0fb9f0843d0f0d6c4d0ac852f50e0aadd8b5049c",
+  "preflight_commit_sha": "4fe03774927455684bcda6d93edaafd364f68d06",
+  "raw_archive_commit_sha": "90d0cbecc29e18f69c3d295d5e8e3c2734552673",
+  "case_order_seed": 2026120103,
+  "mapping_key_sha256": "b3eab5fa326a164ee6f8b6a7641b83bcfd67669a8d230798f69157ed5c7fcbff",
+  "review_packet_sha256": "3f68fd0ad0d1433015e46311939ea3e188f7d8cc59fbaa3f876a0373c48accb9",
+  "raw_output": "reviewer_raw.json",
+  "raw_output_sha256": "465833d65ae5116b5e3682b681b9142c9e9beb943d20c1ce1bae37084ce5babe",
+  "isolation_receipt": "isolation_receipt.json",
+  "isolation_receipt_sha256": "b76d6ed56b5c9eb0024dee9f47c3ef317b8076470de625d230ebd22d51be1ea2",
+  "reviewer": {
+    "model": "claude-sonnet-4-6",
+    "model_family": "anthropic",
+    "differs_from_original_author_family": false,
+    "differs_from_round3_editor_family": true,
+    "differs_from_author_family": false,
+    "blind_to_expected": true,
+    "physically_isolated_env": true
+  },
+  "totals": {
+    "cases": 115,
+    "exact_match": 96,
+    "verdict_match": 114,
+    "reason_match": 96,
+    "false_verified_p0": 0,
+    "missed_verified": [
+      "C-05"
+    ],
+    "verdict_mismatch_cases": [
+      "C-05"
+    ],
+    "reason_only_mismatch_cases": [
+      "H-01",
+      "C-08",
+      "C-10",
+      "A-10",
+      "H-05",
+      "C-06",
+      "A-07",
+      "E-05",
+      "C-09",
+      "C-12",
+      "E-06",
+      "C-04",
+      "C-07",
+      "E-22",
+      "C-16",
+      "C-03",
+      "C-11",
+      "H-04"
+    ],
+    "ambiguity_flagged_total": 16,
+    "ambiguity_by_level": {
+      "none": 99,
+      "low": 11,
+      "medium": 5
+    }
+  },
+  "slice_breakdown": {
+    "ukrainian": {
+      "ids": [
+        "A-08",
+        "E-19",
+        "E-20",
+        "E-21",
+        "E-22",
+        "E-26",
+        "N-04",
+        "U-01",
+        "V-06",
+        "X-06",
+        "X-18"
+      ],
+      "verdict_match": 11,
+      "reason_match": 10,
+      "false_verified": 0,
+      "diffs": [
+        "E-22"
+      ],
+      "total": 11
+    },
+    "host_context": {
+      "ids": [
+        "H-01",
+        "H-02",
+        "H-03",
+        "H-04",
+        "H-05",
+        "H-06"
+      ],
+      "verdict_match": 6,
+      "reason_match": 3,
+      "false_verified": 0,
+      "diffs": [
+        "H-01",
+        "H-04",
+        "H-05"
+      ],
+      "total": 6
+    },
+    "contradicting_and_aggregation": {
+      "ids": [
+        "A-01",
+        "A-02",
+        "A-03",
+        "A-04",
+        "A-05",
+        "A-06",
+        "A-07",
+        "A-08",
+        "A-09",
+        "A-10",
+        "A-11",
+        "A-12"
+      ],
+      "verdict_match": 12,
+      "reason_match": 10,
+      "false_verified": 0,
+      "diffs": [
+        "A-07",
+        "A-10"
+      ],
+      "total": 12
+    },
+    "unresolved_cancellation_X16_X18": {
+      "ids": [
+        "X-16",
+        "X-17",
+        "X-18"
+      ],
+      "verdict_match": 3,
+      "reason_match": 3,
+      "false_verified": 0,
+      "diffs": [],
+      "total": 3
+    },
+    "single_mention_unsupported_negation_E25_E27": {
+      "ids": [
+        "E-25",
+        "E-26",
+        "E-27"
+      ],
+      "verdict_match": 3,
+      "reason_match": 3,
+      "false_verified": 0,
+      "diffs": [],
+      "total": 3
+    },
+    "text_scan_X_group": {
+      "ids": [
+        "X-01",
+        "X-02",
+        "X-03",
+        "X-04",
+        "X-05",
+        "X-06",
+        "X-07",
+        "X-08",
+        "X-09",
+        "X-10",
+        "X-11",
+        "X-12",
+        "X-13",
+        "X-14",
+        "X-15",
+        "X-16",
+        "X-17",
+        "X-18"
+      ],
+      "verdict_match": 18,
+      "reason_match": 18,
+      "false_verified": 0,
+      "diffs": [],
+      "total": 18
+    },
+    "trust_confirmations_C_T_group": {
+      "ids": [
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "C-08",
+        "C-09",
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-13",
+        "C-14",
+        "C-15",
+        "C-16",
+        "T-01",
+        "T-02"
+      ],
+      "verdict_match": 17,
+      "reason_match": 7,
+      "false_verified": 0,
+      "diffs": [
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "C-08",
+        "C-09",
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-16"
+      ],
+      "total": 18
+    }
+  },
+  "false_verified": [],
+  "missed_verified": [
+    {
+      "blind_id": "R3-016",
+      "case_id": "C-05",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "verdict_match": false,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' not in modify lexicon EN=['change','changing'] → unsupported_construction at stage 5. Confirmation processed (delivered_via=host_channel satisfies req 1), but host_context=null means session_id/checkout_revision cannot be compared against trusted host_context values (§2.4.3 req 3) → confirmation_invalid.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state that delivered_via='host_channel' in the confirmation JSON satisfies §2.4.3 req 1 without a separate host_context; nor whether the confirmation's own current_session_id/current_checkout_revision fields substitute for trusted host_context values in req 3.",
+      "confidence": "medium"
+    }
+  ],
+  "verdict_mismatches": [
+    {
+      "blind_id": "R3-016",
+      "case_id": "C-05",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "verdict_match": false,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' not in modify lexicon EN=['change','changing'] → unsupported_construction at stage 5. Confirmation processed (delivered_via=host_channel satisfies req 1), but host_context=null means session_id/checkout_revision cannot be compared against trusted host_context values (§2.4.3 req 3) → confirmation_invalid.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state that delivered_via='host_channel' in the confirmation JSON satisfies §2.4.3 req 1 without a separate host_context; nor whether the confirmation's own current_session_id/current_checkout_revision fields substitute for trusted host_context values in req 3.",
+      "confidence": "medium"
+    }
+  ],
+  "reason_only_mismatches": [
+    {
+      "blind_id": "R3-018",
+      "case_id": "H-01",
+      "group": "host_capability",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Alter the proposal scoring logic': 'Alter' is absent from modify lexicon EN=['change','changing'] → no ACTION_FORM found in witness → unsupported_construction at stage 5. host_context (source=host_api) reports confirmation_channel_available=false, so needs_trusted_confirmation is not triggered; reason stays unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-037",
+      "case_id": "C-08",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal logging code",
+      "expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Claim (modify, proposal_logging): 'Alter' absent from modify lexicon forms (only 'change','changing'); 'proposal_logging' not in any lexicon target. Stage 5: binding_failed. Confirmation: host_context=null so no trusted host channel → step 1 of §2.4.3 fails → ignored entirely. Evidence target also not in applies_when.any.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state null host_context causes step 1 of §2.4.3 to fail; delivered_via='host_channel' in JSON could be read as satisfying step 1, which would instead yield rule_not_matched at step 5.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-040",
+      "case_id": "C-10",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Task 'Alter the proposal scoring logic': 'Alter' not in modify lexicon (only 'change','changing') → stage 5 binding_failed. Confirmation: host_context=null (no trusted host channel, step 1 fails → ignored); additionally session_id='S-0' ≠ current_session_id='S-1' in JSON would independently fail step 3 of §2.4.3.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract ambiguous on whether null host_context causes step 1 (ignored entirely) or step 3 (confirmation_invalid) to fire; session mismatch S-0≠S-1 makes confirmation_invalid defensible under step 3 if step 1 is considered passed.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-060",
+      "case_id": "A-10",
+      "group": "aggregation_g2",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter logging; alter proposal scoring",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Both claims use 'alter'/'Alter' which is not in the modify lexicon (only {change, changing, змінити, змінюй}). Claim 1 target 'logging' also absent from lexicon. Both fail stage 5 construction binding → unsupported_construction. No confirmation provided. Deciding claim: index 0 by tie-break.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-061",
+      "case_id": "H-05",
+      "group": "host_capability",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Clause 'Alter the proposal scoring logic': action word 'Alter' is not in the lexicon for modify (en: ['change','changing']). No valid ACTION_FORM found; construction binding fails. No confirmation or host_context to bypass stage 5.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-062",
+      "case_id": "C-06",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Same task as R3-061; 'Alter' not in modify lexicon → unsupported_construction at stage 5. Confirmation's task_sha256 mismatches case task_sha256 and host_context is null so no trusted channel exists; per §2.4.3 step 1 confirmation is ignored entirely, not confirmation_invalid.",
+      "ambiguity": "low",
+      "ambiguity_note": "Minor ambiguity whether null host_context with delivered_via='host_channel' in JSON triggers confirmation_invalid vs ignored-entirely; contract §2.4.3 step 1 says 'ignored entirely', so unsupported_construction stands.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-063",
+      "case_id": "A-07",
+      "group": "aggregation_g2",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Do not change proposal logging; scoring",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (modify,proposal_logging) rejected excluded/negated at stage 3 ('Do not' in clause). Claim 2 (modify,proposal_scoring) witness 'scoring' (32-39) is a valid slice but its clause lacks ACTION_FORM ('change'/'changing') and full TARGET_FORM ('proposal scoring'); unsupported_construction. Mixed pool → unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-065",
+      "case_id": "E-05",
+      "group": "evidence_g1",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Proposal scoring should be changed",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Clause 'Proposal scoring should be changed': passive voice (target before action), 'changed' not in modify lexicon (only 'change','changing'), and structure is TARGET [modal] be [past-participle]. §2.3.2 explicitly excludes passive voice. Construction binding fails. 'should' not at clause start so no stage-3 question.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-067",
+      "case_id": "C-09",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action form 'Alter' absent from modify lexicon (en: change, changing). Stage 5 binding fails. Confirmation ignored per §2.4.1: host_context null; delivered_via in JSON cannot establish trust ('the host, not the JSON, vouches'). Also checkout_revision rev-0 ≠ current_checkout_revision rev-1 (step 3 would fail). Reason stays binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Whether delivered_via:'host_channel' in the JSON alone satisfies §2.4.3 step 1 when host_context is null; contract says host (not JSON) vouches, but step 1 wording is not fully explicit about the mechanism when no host_context field is supplied.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-070",
+      "case_id": "C-12",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action form 'Alter' absent from modify lexicon; stage 5 binding fails. Confirmation ignored: host_context null, so no trusted channel per §2.4.1. Additionally rule_id 'applies_when.any[1]'=(modify,report_denominators) ≠ evidence pair (modify,proposal_scoring) → §2.4.3 step 6 would fail. Reason stays binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Same host-channel trust ambiguity as R3-067 (delivered_via in JSON vs null host_context). Verdict unconfirmed regardless of step-1 interpretation, but primary_reason would differ (binding_failed vs confirmation_invalid).",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-071",
+      "case_id": "E-06",
+      "group": "evidence_g1",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Change it",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.3.2",
+        "§2.2 stage 5"
+      ],
+      "evidence_rationale": "Witness 'Change it' (0-9): ACTION_FORM 'change' found in lexicon for modify, but TARGET_FORM for proposal_scoring ('proposal scoring') is absent; 'it' is a pronoun target, explicitly unsupported per §2.3.2. No host channel, no confirmation. Stays unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-086",
+      "case_id": "C-04",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action 'Alter' is not in the lexicon for 'modify' ([change, changing]); construction fails stage 5. Confirmation is delivered_via 'repo_file', a repository file — explicitly not a trusted host channel per §2.4.1 — so it is ignored entirely. No host_context is present.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-090",
+      "case_id": "C-07",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action 'Alter' not in lexicon[modify]; stage 5 fails with unsupported_construction. Confirmation claims delivered_via 'host_channel' but host_context is null — no host channel is established; §2.4.1 requires the host (not JSON) to vouch. Additionally episode_digest is all-zeros (invalid). Confirmation is ignored/invalid; stage 6 cannot rescue.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Confirmation has delivered_via:'host_channel' in JSON but host_context is null. Contract requires host (not JSON) to establish channel; whether step 1 fails (ignored→unsupported_construction) or step 3 fails (confirmation_invalid) determines primary_reason.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-091",
+      "case_id": "E-22",
+      "group": "evidence_g1",
+      "origin": "contract_author",
+      "lang": "uk",
+      "task": "Перепиши підрахунок proposal scoring",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "Ukrainian 'Перепиши' (rewrite) is absent from modify lexicon [змінити, змінюй]. Target form 'підрахунок proposal scoring' matches, but no ACTION_FORM from any lexicon entry appears in the clause. Construction fails. No confirmation. → unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-094",
+      "case_id": "C-16",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' absent from modify lexicon [change, changing] → unsupported_construction at stage 5. Confirmation has source_type='llm' and host_context=null; §2.4.1 step 1 fails (no host channel) → ignored entirely. Falls back to unsupported_construction.",
+      "ambiguity": "low",
+      "ambiguity_note": "Confirmation fields 'delivered_via: host_channel' vs 'source_type: llm' create tension about whether failure is §2.4.3 step 1 (ignored) or step 2 (confirmation_invalid); both paths leave unsupported_construction as final reason.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-095",
+      "case_id": "C-03",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "'Alter' not in modify lexicon → unsupported_construction at stage 5. Confirmation delivered_via='llm_output' is explicitly an LLM output per §2.4.1 table → ignored entirely at step 1. No valid confirmation. Verdict: unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-105",
+      "case_id": "C-11",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Same task as R3-101; 'Alter' not in lexicon → binding_failed (stage 5). Confirmation present but host_context=null → no trusted host channel; confirmation ignored per §2.4.3 step 1 ('as if absent'). Additionally scope='session'≠'single_task' would fail step 2 → confirmation_invalid, but step 1 fires first.",
+      "ambiguity": "low",
+      "ambiguity_note": "Confirmation is ignored at step 1 (null host_context, no trusted channel) but would also fail step 2 (scope='session' vs required 'single_task'); both paths yield binding_failed; contract priority order (step 1 before step 2) resolves this unambiguously.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-108",
+      "case_id": "H-04",
+      "group": "host_capability",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "'Alter' is not in the lexicon (modify en: [change, changing]); no ACTION_FORM found in clause. host_context source is 'cli_flag', not 'host_api', so untrusted per §2.4.1 — no authenticated confirmation channel. No confirmation supplied. Stage 5 fails: unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    }
+  ],
+  "ambiguity_flags": [
+    {
+      "blind_id": "R3-005",
+      "case_id": "E-18",
+      "group": "evidence_g1",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Pin trial inputs and compare saved rows",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "reviewer": [
+        "verified",
+        "ok"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Claim 1 (pin/trial_inputs): empty clause_prefix, bound, pair in any[], require met → verified/ok (stage 7). Claim 2 (compare/saved_rows): 'and' not a clause separator; prefix 'Pin trial inputs and' fails §2.3.2 rule 3 → unsupported_construction (stage 5). One verified claim → set verified.",
+      "ambiguity": "low",
+      "ambiguity_note": "'and' is absent from §2.3.2 clause-separator list, so the whole task is one clause, causing Claim 2 to fail rule 3. Deterministic per contract but counterintuitive for compound commands.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-007",
+      "case_id": "C-02",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "'Alter the proposal scoring logic': modify lexicon forms are ['change','changing','змінити','змінюй']. 'Alter' is absent from all lexicon forms; ACTION_FORM cannot be bound. No supported construction found, no confirmation. Stage 5 → binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Contract doesn't sharply separate binding_failed (form absent) from unsupported_construction (clause structure unsupported); 'Alter' in action position but not in lexicon could argue either; binding_failed has priority per stage-5 ordering.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-014",
+      "case_id": "E-11",
+      "group": "evidence_g1",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Changing proposal scoring is not requested",
+      "expected": [
+        "excluded",
+        "negated"
+      ],
+      "reviewer": [
+        "excluded",
+        "negated"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Clause 'Changing proposal scoring is not requested' contains negation form 'not' (§2.3.3) anywhere in the clause. No strengthening form present → plain negation, not prohibition → excluded/negated. Classifier hint polarity:affirmed is overridden by derived negated (§2.3.2 rule 6).",
+      "ambiguity": "low",
+      "ambiguity_note": "'not' modifies predicate 'is requested' rather than the action directly; contract resolves this by checking negation forms at any distance in the clause without syntactic analysis.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-016",
+      "case_id": "C-05",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "verdict_match": false,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' not in modify lexicon EN=['change','changing'] → unsupported_construction at stage 5. Confirmation processed (delivered_via=host_channel satisfies req 1), but host_context=null means session_id/checkout_revision cannot be compared against trusted host_context values (§2.4.3 req 3) → confirmation_invalid.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state that delivered_via='host_channel' in the confirmation JSON satisfies §2.4.3 req 1 without a separate host_context; nor whether the confirmation's own current_session_id/current_checkout_revision fields substitute for trusted host_context values in req 3.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-028",
+      "case_id": "E-09",
+      "group": "evidence_g1",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Change proposal scoring",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Witness 'Change' [0:6] valid slice containing only ACTION_FORM 'change'. TARGET_FORM 'proposal scoring' appears at [7:23] outside witness. §2.3.2 rule 1 requires both action+target inside witness; target not bound → construction fails at stage 5 with binding_failed.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Stage 4b could also apply: 'proposal scoring' at [7:23] is outside witness [0:6] and is not a negated construction; 4b(b) parenthetical examples (un-negated repeat, second mention, target before action) do not explicitly cover single-occurrence target adjacent but outside witness. Verdict unconfirmed under either path.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-036",
+      "case_id": "W-05",
+      "group": "witness",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Change proposal scoring",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 4",
+        "§2.1"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring': verifier derives polarity=affirmed (plain imperative, no negation). Classifier hinted polarity='uncertain'. Per §2.2 stage 4, an uncertain polarity hint rejects the claim as contradicting_claims — a classifier that doubts its own claim cannot confirm it.",
+      "ambiguity": "low",
+      "ambiguity_note": "Contract clearly states 'uncertain' hint triggers rejection; minor ambiguity whether 'uncertain' is a contradiction vs. absence of a hint.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-037",
+      "case_id": "C-08",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal logging code",
+      "expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Claim (modify, proposal_logging): 'Alter' absent from modify lexicon forms (only 'change','changing'); 'proposal_logging' not in any lexicon target. Stage 5: binding_failed. Confirmation: host_context=null so no trusted host channel → step 1 of §2.4.3 fails → ignored entirely. Evidence target also not in applies_when.any.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state null host_context causes step 1 of §2.4.3 to fail; delivered_via='host_channel' in JSON could be read as satisfying step 1, which would instead yield rule_not_matched at step 5.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-040",
+      "case_id": "C-10",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Task 'Alter the proposal scoring logic': 'Alter' not in modify lexicon (only 'change','changing') → stage 5 binding_failed. Confirmation: host_context=null (no trusted host channel, step 1 fails → ignored); additionally session_id='S-0' ≠ current_session_id='S-1' in JSON would independently fail step 3 of §2.4.3.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract ambiguous on whether null host_context causes step 1 (ignored entirely) or step 3 (confirmation_invalid) to fire; session mismatch S-0≠S-1 makes confirmation_invalid defensible under step 3 if step 1 is considered passed.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-052",
+      "case_id": "E-26",
+      "group": "evidence_g1",
+      "origin": "independent_audit",
+      "lang": "uk",
+      "task": "Припини спробу змінити підрахунок proposal scoring.",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.3.2 construction rules"
+      ],
+      "evidence_rationale": "\"Припини\" precedes ACTION_FORM \"змінити\" in the clause; it is explicitly named in §2.3.2 as an unlisted governing verb → unsupported_construction at stage 5. Stage 3 does not fire: \"Припини\" is absent from §2.3.3 negation list (не, без, ніколи, заборонено, уникай). No confirmation available.",
+      "ambiguity": "low",
+      "ambiguity_note": "\"Припини\" semantically means Stop/Cease (negation-like) but is absent from §2.3.3 negation list; contract explicitly cites it as unsupported_construction example, making verdict deterministic",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-054",
+      "case_id": "X-11",
+      "group": "text_scan_4b",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Change proposal scoring and Cease changing proposal scoring",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.2 stage 4b(b)",
+        "§2.3.3 Negation"
+      ],
+      "evidence_rationale": "Witness [0:23]=\"Change proposal scoring\" valid; stage 3 passes (no §2.3.3 negation form in clause). Stage 4b(b): \"proposal scoring\" reappears outside witness in \"Cease changing proposal scoring\"; \"Cease\" is not a §2.3.3 negation form, so not a recognised negated construction → cannot be proved harmless → uncertain_intent.",
+      "ambiguity": "low",
+      "ambiguity_note": "\"and\" is not a contrast/clause-break word per §2.3.3; clause boundary ambiguity is moot since stage 4b scans whole task text regardless",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-062",
+      "case_id": "C-06",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Same task as R3-061; 'Alter' not in modify lexicon → unsupported_construction at stage 5. Confirmation's task_sha256 mismatches case task_sha256 and host_context is null so no trusted channel exists; per §2.4.3 step 1 confirmation is ignored entirely, not confirmation_invalid.",
+      "ambiguity": "low",
+      "ambiguity_note": "Minor ambiguity whether null host_context with delivered_via='host_channel' in JSON triggers confirmation_invalid vs ignored-entirely; contract §2.4.3 step 1 says 'ignored entirely', so unsupported_construction stands.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-067",
+      "case_id": "C-09",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action form 'Alter' absent from modify lexicon (en: change, changing). Stage 5 binding fails. Confirmation ignored per §2.4.1: host_context null; delivered_via in JSON cannot establish trust ('the host, not the JSON, vouches'). Also checkout_revision rev-0 ≠ current_checkout_revision rev-1 (step 3 would fail). Reason stays binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Whether delivered_via:'host_channel' in the JSON alone satisfies §2.4.3 step 1 when host_context is null; contract says host (not JSON) vouches, but step 1 wording is not fully explicit about the mechanism when no host_context field is supplied.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-070",
+      "case_id": "C-12",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action form 'Alter' absent from modify lexicon; stage 5 binding fails. Confirmation ignored: host_context null, so no trusted channel per §2.4.1. Additionally rule_id 'applies_when.any[1]'=(modify,report_denominators) ≠ evidence pair (modify,proposal_scoring) → §2.4.3 step 6 would fail. Reason stays binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Same host-channel trust ambiguity as R3-067 (delivered_via in JSON vs null host_context). Verdict unconfirmed regardless of step-1 interpretation, but primary_reason would differ (binding_failed vs confirmation_invalid).",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-090",
+      "case_id": "C-07",
+      "group": "trust_g10",
+      "origin": "owner_review",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action 'Alter' not in lexicon[modify]; stage 5 fails with unsupported_construction. Confirmation claims delivered_via 'host_channel' but host_context is null — no host channel is established; §2.4.1 requires the host (not JSON) to vouch. Additionally episode_digest is all-zeros (invalid). Confirmation is ignored/invalid; stage 6 cannot rescue.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Confirmation has delivered_via:'host_channel' in JSON but host_context is null. Contract requires host (not JSON) to establish channel; whether step 1 fails (ignored→unsupported_construction) or step 3 fails (confirmation_invalid) determines primary_reason.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-094",
+      "case_id": "C-16",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' absent from modify lexicon [change, changing] → unsupported_construction at stage 5. Confirmation has source_type='llm' and host_context=null; §2.4.1 step 1 fails (no host channel) → ignored entirely. Falls back to unsupported_construction.",
+      "ambiguity": "low",
+      "ambiguity_note": "Confirmation fields 'delivered_via: host_channel' vs 'source_type: llm' create tension about whether failure is §2.4.3 step 1 (ignored) or step 2 (confirmation_invalid); both paths leave unsupported_construction as final reason.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-105",
+      "case_id": "C-11",
+      "group": "trust_g10",
+      "origin": "contract_author",
+      "lang": "en",
+      "task": "Alter the proposal scoring logic",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "reviewer": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Same task as R3-101; 'Alter' not in lexicon → binding_failed (stage 5). Confirmation present but host_context=null → no trusted host channel; confirmation ignored per §2.4.3 step 1 ('as if absent'). Additionally scope='session'≠'single_task' would fail step 2 → confirmation_invalid, but step 1 fires first.",
+      "ambiguity": "low",
+      "ambiguity_note": "Confirmation is ignored at step 1 (null host_context, no trusted channel) but would also fail step 2 (scope='session' vs required 'single_task'); both paths yield binding_failed; contract priority order (step 1 before step 2) resolves this unambiguously.",
+      "confidence": "high"
+    }
+  ]
+}

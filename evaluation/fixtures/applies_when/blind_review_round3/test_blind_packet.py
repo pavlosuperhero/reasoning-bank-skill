@@ -197,10 +197,71 @@ class BlindReviewRound3PacketTest(unittest.TestCase):
         ):
             self.assertIn(required, inst, required)
 
-        # Preflight guarantee: reviewer has NOT been run yet
-        self.assertEqual(self.manifest["status"], "PREFLIGHT_PACKET_READY_REVIEWER_NOT_RUN")
-        self.assertFalse((ROUND3_DIR / "reviewer_raw.json").exists(), "blind reviewer must not run before preflight approval")
-        self.assertFalse((ROUND3_DIR / "comparison.json").exists(), "comparison must not exist before blind review runs")
+        # Post-review artifact & isolation verification
+        self.assertEqual(self.manifest["status"], "BLIND_REVIEW_COMPLETED_PENDING_ADJUDICATION")
+        for name, expected_sha in self.manifest["post_review_artifacts_sha256"].items():
+            path = ROUND3_DIR / name
+            self.assertTrue(path.is_file(), f"missing post-review artifact {name}")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), expected_sha, name)
+
+    def test_post_review_raw_output_isolation_and_comparison_consistency(self):
+        raw = json.loads((ROUND3_DIR / "reviewer_raw.json").read_text(encoding="utf-8"))
+        receipt = json.loads((ROUND3_DIR / "isolation_receipt.json").read_text(encoding="utf-8"))
+        comp = json.loads((ROUND3_DIR / "comparison.json").read_text(encoding="utf-8"))
+
+        valid_verdicts = {"verified", "excluded", "unconfirmed", "no_rule"}
+        valid_reasons = {
+            "ok",
+            "no_witness",
+            "witness_not_in_task",
+            "binding_failed",
+            "unsupported_construction",
+            "negated",
+            "prohibited",
+            "explain_only",
+            "hypothetical_only",
+            "uncertain_intent",
+            "scope_mismatch",
+            "rule_not_matched",
+            "contradicting_claims",
+            "unknown_schema_version",
+            "invalid_schema",
+            "invalid_lexicon",
+            "confirmation_invalid",
+            "needs_trusted_confirmation",
+            "no_applies_when",
+        }
+
+        self.assertEqual(raw["contract_sha256"], self.frozen["CONTRACT_v2_applies_when.md"])
+        self.assertEqual(raw["packet_sha256"], self.manifest["packet_artifacts_sha256"]["review_packet.jsonl"])
+        results = raw["results"]
+        self.assertEqual([r["blind_id"] for r in results], [f"R3-{i:03d}" for i in range(1, 116)])
+        for r in results:
+            self.assertIn(r["verdict"], valid_verdicts, r["blind_id"])
+            self.assertIn(r["primary_reason"], valid_reasons, r["blind_id"])
+
+        controls = receipt["isolation_controls"]
+        self.assertTrue(controls["temp_working_dir_outside_repo"])
+        self.assertFalse(controls["git_repo_present_in_cwd"])
+        self.assertTrue(controls["all_batches_single_turn"])
+        self.assertTrue(controls["all_batches_zero_web_access"])
+        self.assertTrue(controls["all_batches_zero_subagents"])
+        self.assertEqual(sum(b["case_count"] for b in receipt["batches"]), 115)
+
+        # Independently recompute totals from reviewer_raw.json + mapping_key.json + cases.jsonl
+        vm = rm = fv = 0
+        for r in results:
+            orig = self.orig_by_id[self.mapping[r["blind_id"]]]
+            if r["verdict"] == orig["expected_verdict"]:
+                vm += 1
+            if r["primary_reason"] == orig["expected_reason"]:
+                rm += 1
+            if r["verdict"] == "verified" and orig["expected_verdict"] != "verified":
+                fv += 1
+        self.assertEqual(comp["totals"]["cases"], 115)
+        self.assertEqual(comp["totals"]["verdict_match"], vm)
+        self.assertEqual(comp["totals"]["reason_match"], rm)
+        self.assertEqual(comp["totals"]["false_verified_p0"], fv)
 
     def test_shuffle_is_reproducible_from_manifest_seed_and_round2_untouched(self):
         order = list(range(len(self.orig_cases)))
