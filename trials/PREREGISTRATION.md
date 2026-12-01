@@ -164,3 +164,7 @@ Results: `trials/audit/candidate_ablation_a1_results.json`; per-case transitions
 ### v2 direction: structured applicability contract (specification only)
 
 `memory_core/CONTRACT_v2_applies_when.md` (`DRAFT_V2`) and `evaluation/fixtures/applies_when/` define an optional `applies_when` record field, a two-step trust boundary (untrusted classifier proposal, then deterministic verification with a witness bound to the unmodified task text), twelve invariants and acceptance criteria. No matcher exists, nothing is wired into the CLI or runtime, `R-007` stays inactive and the holdout stays closed. The 36 fixture cases are a development set written by the contract author; owner-reported failures are tagged `origin: owner_review`. They are checked structurally by `evaluation/test_applies_when_fixtures.py`, which does not compute verdicts.
+
+### v2 fixtures: blind semantic review, round 1 (PR #3 at fae0e02)
+
+`evaluation/fixtures/applies_when/review_round1.json`. One reviewer from the same model family (not independent by family), blind to expected labels. Verdict agreement 33/36, reason agreement 31/36, 24 cases flagged `contract_ambiguity`, 0 false confirmations, 0 missed `verified`. Ten contract gaps were reported (G1-G10). The spec and the fixtures were deliberately not changed; the classification of the disagreements is a proposal awaiting owner adjudication. High agreement partly reflects that the reviewer read the same specification the fixtures were written from.
