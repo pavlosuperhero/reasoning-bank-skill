@@ -55,15 +55,28 @@ class StaleDerivedCacheError(RuntimeError):
     """Raised when a derived cache is missing, incomplete, or its canonical sources changed."""
 
 
+_CANONICAL_JSON_ENCODE = json.JSONEncoder(
+    sort_keys=True, separators=(",", ":"), ensure_ascii=False
+).encode
+
+
 def compute_file_sha256(path: Path) -> str:
-    """Compute SHA-256 hex digest of a file on disk."""
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    """Compute SHA-256 hex digest of a file on disk using bounded chunked reads."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        while chunk := fh.read(65536):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def compute_records_sha256(records: list[dict]) -> str:
-    """Compute a deterministic SHA-256 hex digest over the ordered record list."""
-    canonical = json.dumps(records, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    """Compute a deterministic SHA-256 hex digest over the ordered record list (streaming O(1) extra memory)."""
+    digest = hashlib.sha256()
+    encode = _CANONICAL_JSON_ENCODE
+    for rec in records:
+        digest.update(encode(rec).encode("utf-8"))
+        digest.update(b"\n")
+    return digest.hexdigest()
 
 
 def _fsync_directory(directory: Path) -> None:
@@ -98,9 +111,13 @@ class TransactionalMemoryStore:
     def _is_jsonl(self) -> bool:
         return self.store_path.suffix == ".jsonl"
 
+    def _is_canonical_jsonl_target(self) -> bool:
+        """True if store_path targets a reserved Git-tracked canonical JSONL filename."""
+        return self.store_path.name in CANONICAL_JSONL_FILENAMES
+
     def _canonical_jsonl_siblings(self) -> tuple[Path, ...]:
         """Return canonical repo-memory JSONL files in the same directory as this store, if any."""
-        if self.store_path.name in CANONICAL_JSONL_FILENAMES:
+        if self._is_canonical_jsonl_target():
             return ()
         parent = self.store_path.parent
         if not parent.is_dir():
@@ -116,7 +133,14 @@ class TransactionalMemoryStore:
             return "derived"
         return "standalone"
 
-    def _validate_payload_unlocked(self, payload: dict, *, is_jsonl: bool) -> None:
+    def _validate_payload_unlocked(
+        self,
+        payload: dict,
+        *,
+        is_jsonl: bool,
+        actual_count: int | None = None,
+        actual_sha256: str | None = None,
+    ) -> None:
         where = str(self.store_path)
         sv = payload.get("schema_version")
         if is_jsonl or "schema_version" in payload:
@@ -145,40 +169,48 @@ class TransactionalMemoryStore:
             raise CorruptStoreError(f"Derived store header missing derived_from digests: {where}")
 
         records = payload.get("records")
-        if not isinstance(records, list):
-            raise CorruptStoreError(f"Existing store has an invalid payload shape: {where}")
+        if actual_count is None:
+            if not isinstance(records, list):
+                raise CorruptStoreError(f"Existing store has an invalid payload shape: {where}")
+            count = len(records)
+        else:
+            count = actual_count
 
         require_integrity = is_jsonl or ("derived_from" in payload) or (sm == "derived")
         if require_integrity or "record_count" in payload:
             rc = payload.get("record_count")
-            if isinstance(rc, bool) or not isinstance(rc, int) or rc != len(records):
+            if isinstance(rc, bool) or not isinstance(rc, int) or rc != count:
                 raise CorruptStoreError(
-                    f"Store record_count mismatch (header={rc!r}, actual={len(records)}): {where}"
+                    f"Store record_count mismatch (header={rc!r}, actual={count}): {where}"
                 )
 
         if require_integrity or "records_sha256" in payload:
             rsha = payload.get("records_sha256")
-            expected = compute_records_sha256(records)
+            expected = actual_sha256 if actual_sha256 is not None else compute_records_sha256(records)
             if not isinstance(rsha, str) or len(rsha) != 64 or rsha != expected:
                 raise CorruptStoreError(
                     f"Store records_sha256 mismatch (snapshot truncated or modified?): {where}"
                 )
 
-    def _read_payload_unlocked(self, *, require_derived: bool = False) -> dict:
+    def _read_payload_unlocked(self, *, require_derived: bool = False, collect_records: bool = True) -> dict:
         effective_derived = require_derived or (self._effective_storage_mode() == "derived")
         if not self.store_path.exists():
             if effective_derived:
                 raise StaleDerivedCacheError(
                     f"Derived cache missing: {self.store_path}. Rebuild derived cache from canonical sources."
                 )
+            if self._is_canonical_jsonl_target():
+                raise CorruptStoreError(
+                    f"Canonical JSONL file is not a TransactionalMemoryStore: {self.store_path}"
+                )
             return {"schema_version": 1, "storage_mode": "standalone", "applied_proposal_ids": [], "records": []}
+        if self._is_jsonl:
+            payload, count, digest = self._read_jsonl_streaming_unlocked(collect_records=collect_records)
+            self._validate_payload_unlocked(payload, is_jsonl=True, actual_count=count, actual_sha256=digest)
+            return payload
         raw = self.store_path.read_text(encoding="utf-8")
         if not raw.strip():
             raise CorruptStoreError(f"Existing store is empty (truncated?): {self.store_path}")
-        if self._is_jsonl:
-            payload = self._parse_jsonl(raw)
-            self._validate_payload_unlocked(payload, is_jsonl=True)
-            return payload
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as exc:
@@ -188,40 +220,49 @@ class TransactionalMemoryStore:
         self._validate_payload_unlocked(payload, is_jsonl=False)
         return payload
 
-    def _parse_jsonl(self, raw: str) -> dict:
-        lines = raw.split("\n")
-        if lines and lines[-1] == "":
-            lines.pop()  # the single trailing newline of the last line
+    def _read_jsonl_streaming_unlocked(self, *, collect_records: bool = True) -> tuple[dict, int, str]:
         where = str(self.store_path)
-        try:
-            first = json.loads(lines[0])
-        except json.JSONDecodeError as exc:
-            raise CorruptStoreError(f"JSONL store line 1 is not valid JSON: {where}: {exc}") from exc
-        if not isinstance(first, dict) or set(first.keys()) != {"_header"} or not isinstance(first["_header"], dict):
-            raise CorruptStoreError(f"JSONL store has invalid _header on line 1: {where}")
-        header = first["_header"]
         records: list[dict] = []
         seen: set[str] = set()
-        for n, line in enumerate(lines[1:], start=2):
+        digest = hashlib.sha256()
+        count = 0
+        with self.store_path.open("r", encoding="utf-8") as fh:
+            first_raw = fh.readline()
+            if not first_raw or not first_raw.strip():
+                raise CorruptStoreError(f"Existing store is empty (truncated?): {where}")
+            first_line = first_raw[:-1] if first_raw.endswith("\n") else first_raw
             try:
-                rec = json.loads(line)
+                first = json.loads(first_line)
             except json.JSONDecodeError as exc:
-                raise CorruptStoreError(f"JSONL store line {n} is not valid JSON (truncated?): {where}: {exc}") from exc
-            if not isinstance(rec, dict):
-                raise CorruptStoreError(f"JSONL store line {n} is not an object: {where}")
-            if "_header" in rec:
-                raise CorruptStoreError(f"JSONL store has a second _header on line {n}: {where}")
-            rid = rec.get("id")
-            if not isinstance(rid, str) or not rid:
-                raise CorruptStoreError(f"JSONL store line {n} has no string id: {where}")
-            if rid in seen:
-                raise CorruptStoreError(f"JSONL store has duplicate id {rid!r} on line {n}: {where}")
-            seen.add(rid)
-            records.append(rec)
+                raise CorruptStoreError(f"JSONL store line 1 is not valid JSON: {where}: {exc}") from exc
+            if not isinstance(first, dict) or set(first.keys()) != {"_header"} or not isinstance(first["_header"], dict):
+                raise CorruptStoreError(f"JSONL store has invalid _header on line 1: {where}")
+            header = first["_header"]
+            for n, raw_line in enumerate(fh, start=2):
+                line = raw_line[:-1] if raw_line.endswith("\n") else raw_line
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise CorruptStoreError(f"JSONL store line {n} is not valid JSON (truncated?): {where}: {exc}") from exc
+                if not isinstance(rec, dict):
+                    raise CorruptStoreError(f"JSONL store line {n} is not an object: {where}")
+                if "_header" in rec:
+                    raise CorruptStoreError(f"JSONL store has a second _header on line {n}: {where}")
+                rid = rec.get("id")
+                if not isinstance(rid, str) or not rid:
+                    raise CorruptStoreError(f"JSONL store line {n} has no string id: {where}")
+                if rid in seen:
+                    raise CorruptStoreError(f"JSONL store has duplicate id {rid!r} on line {n}: {where}")
+                seen.add(rid)
+                digest.update(_CANONICAL_JSON_ENCODE(rec).encode("utf-8"))
+                digest.update(b"\n")
+                count += 1
+                if collect_records:
+                    records.append(rec)
         payload = dict(header)
         payload["records"] = records
         payload.setdefault("applied_proposal_ids", [])
-        return payload
+        return payload, count, digest.hexdigest()
 
     def _verify_derived_freshness_unlocked(
         self,
@@ -303,12 +344,6 @@ class TransactionalMemoryStore:
             payload["derived_from"] = dict(derived_from)
             if source_root is not None:
                 payload["source_root"] = str(Path(source_root).resolve())
-        if self._is_jsonl:
-            header = {k: v for k, v in payload.items() if k != "records"}
-            serialized = json.dumps({"_header": header}, ensure_ascii=False) + "\n" + "".join(
-                json.dumps(r, ensure_ascii=False) + "\n" for r in records)
-        else:
-            serialized = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
         fd, tmp_name = tempfile.mkstemp(
             dir=self.store_path.parent,
             prefix=f".{self.store_path.name}.",
@@ -317,7 +352,16 @@ class TransactionalMemoryStore:
         tmp_path = Path(tmp_name)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(serialized)
+                if self._is_jsonl:
+                    header = {k: v for k, v in payload.items() if k != "records"}
+                    fh.write(json.dumps({"_header": header}, ensure_ascii=False))
+                    fh.write("\n")
+                    for r in records:
+                        fh.write(json.dumps(r, ensure_ascii=False))
+                        fh.write("\n")
+                else:
+                    fh.write(json.dumps(payload, indent=2, ensure_ascii=False))
+                    fh.write("\n")
                 fh.flush()
                 os.fsync(fh.fileno())
             if crash_hook is not None:
@@ -375,7 +419,7 @@ class TransactionalMemoryStore:
         with self.lock_path.open("a+", encoding="utf-8") as lock_fh:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_SH)
             try:
-                payload = self._read_payload_unlocked(require_derived=True)
+                payload = self._read_payload_unlocked(require_derived=True, collect_records=False)
                 self._verify_derived_freshness_unlocked(payload, source_root=source_root, require_derived=True)
                 return dict(payload["derived_from"])
             finally:
@@ -415,6 +459,11 @@ class TransactionalMemoryStore:
         crash_hook: Callable[[Path], None] | None = None,
     ) -> tuple[list[dict], list[str]]:
         """Atomically lock, read latest state, reconcile proposals, and commit."""
+        if self._is_canonical_jsonl_target():
+            raise PermissionError(
+                f"Refusing to mutate canonical JSONL file directly via TransactionalMemoryStore: {self.store_path}. "
+                "Edit canonical JSONL sources directly and rebuild the derived cache."
+            )
         if self._effective_storage_mode() == "derived" or self._canonical_jsonl_siblings():
             raise PermissionError(
                 "Refusing to mutate derived cache target; update canonical sources and rebuild cache."

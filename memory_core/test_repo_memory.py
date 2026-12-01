@@ -323,6 +323,46 @@ class DerivedCacheContractTest(unittest.TestCase):
         with self.assertRaises(StaleDerivedCacheError):
             TransactionalMemoryStore(self.store).load(source_root=self.root)
 
+    def test_p1a_propose_directly_into_missing_canonical_jsonl_is_refused(self):
+        from memory_core import CorruptStoreError, Proposal, TransactionalMemoryStore
+
+        facts_path = self.root / "memory" / "facts.jsonl"
+        episodes_path = self.root / "memory" / "episodes.jsonl"
+        prop_dict = {
+            "writer_id": "w", "role": "owner", "action": "add", "proposal_id": "p901",
+            "record": {"id": "F-901", "type": "fact", "status": "active", "scope": "S", "claim": "rogue"},
+        }
+        prop_obj = Proposal(**prop_dict)
+
+        for target in (facts_path, episodes_path):
+            saved = target.read_bytes()
+            try:
+                target.unlink()
+                self.assertFalse(target.exists())
+
+                res = subprocess.run(
+                    [sys.executable, "-B", "-m", "memory_core.cli", "propose",
+                     "--store", str(target), "--proposal-json", json.dumps(prop_dict)],
+                    cwd=self.root, env={**os.environ, "MEMORY_CORE_TRUSTED_ROLE": "owner"},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(res.returncode, 3, f"{target.name}: {res.stdout}{res.stderr}")
+                self.assertEqual(json.loads(res.stdout)["status"], "permission_denied")
+                self.assertFalse(target.exists(), f"propose must not create {target.name}")
+                self.assertFalse(target.with_suffix(".jsonl.lock").exists(), f"propose must not create lock for {target.name}")
+
+                with self.assertRaises(PermissionError):
+                    TransactionalMemoryStore(target).apply_proposals([prop_obj], trusted_role="owner")
+                with self.assertRaises(PermissionError):
+                    TransactionalMemoryStore(target, storage_mode="standalone").apply_proposals(
+                        [prop_obj], trusted_role="owner"
+                    )
+                with self.assertRaises(CorruptStoreError):
+                    TransactionalMemoryStore(target).load()
+                self.assertFalse(target.exists())
+            finally:
+                target.write_bytes(saved)
+
     def test_p1a_derived_cache_missing_required_canonical_sources_fails_closed(self):
         from memory_core import StaleDerivedCacheError, TransactionalMemoryStore, compute_file_sha256
 
