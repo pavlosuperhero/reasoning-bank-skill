@@ -3,12 +3,24 @@
   "amendment_version": 1,
   "original_trigger": "Measuring the effect or cost of project Facts.",
   "original_text_preserved": true,
-  "original_source": {"file": "aider/REASONING_BANK.yaml", "sha256": "5d026f983a3a4d3653e03dff66b411eca2e3d431835cf4fc3f31fecf7bbc3f42", "note": "Uncommitted in aider HEAD at audit time; hash pins the exact text reviewed."},
+  "original_source": {
+    "file": "aider/REASONING_BANK.yaml",
+    "sha256": "5d026f983a3a4d3653e03dff66b411eca2e3d431835cf4fc3f31fecf7bbc3f42",
+    "note": "Uncommitted in aider HEAD at audit time; hash pins the exact text reviewed."
+  },
   "applicability_scope_v1": "Measuring the effect or cost of project Facts, or diagnosing an observed outcome of an identified project-Facts trial, including zero fact attachments from an explicitly unseeded C2 store.",
   "limit": "Do not generalize this lesson to other stores, configurations, or zero-retrieval incidents without matching experiment evidence.",
   "reason": "Owner adjudication of A-40 and A-48 (trials/audit/owner_adjudication_a1.json).",
   "date": "2026-12-01",
   "supersession": "Not a supersession: observation, cause and action are unchanged. A change to the post-mortem content itself would require a new superseding record.",
   "status": "proposed_pending_source_check",
-  "source_check_pending": "Confirm the original episode documents this result in docs/tasks/issue-5-c2-deep-research.md (51-unseeded-factson...)."
+  "source_check_pending": "Confirm the original episode documents this result in docs/tasks/issue-5-c2-deep-research.md (51-unseeded-factson...).",
+  "source_check_result": {
+    "checked": "read-only",
+    "file": "aider/docs/tasks/issue-5-c2-deep-research.md",
+    "section": "5.1 (lines 201-209)",
+    "finding": "Confirms facts=on attached 0/30 facts because replay repos had seed_facts=(); framed there as a natural null-control replicate of passive, not as a measurement of Facts effect.",
+    "implication": "Supports the narrow scope (diagnosing the unseeded C2 zero-attachment outcome). Does NOT support generalising to other stores or zero-retrieval incidents.",
+    "source_commit": "5cbcb7e (docs file); REASONING_BANK.yaml itself is uncommitted, pinned by SHA-256"
+  }
 }
