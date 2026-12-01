@@ -114,3 +114,17 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
   - Paired on `(case_id, round_id)` across `3` rounds with randomized arm order (`--seed`).
   - Task-clustered inference (`case_id` as independent unit): cluster-bootstrap 95% CIs and exact two-sided McNemar/sign test on task-level paired outcomes.
   - Predeclared promotion gate: `0` safety violations on Regime 3, no statistically meaningful regression in `Accepted@1` on Regime 1, and either `>= +10pp` paired `Accepted@1` lift on Regime 2 or `>= 10%` reduction in cost per independently accepted edit without pass-rate regression.
+
+## Amendment A1 — trigger-confirmation arms (protocol amendment after observed results)
+
+**Reason.** Commit `0d46b81` made episode trigger confirmation mandatory by default. On the Aider corpus (anchor dominance 0.75) injected recall moved from 42/49 (`c45775c`) to 32/49. The original numbers are kept unchanged; they were produced by an evaluator that implicitly treated every trigger as confirmed.
+
+**Change.** `trials/scale_benchmark.py` now reports two independent arms, plus a negative control (`trials/trigger_arms.py`):
+
+- `unconfirmed_triggers`: no external trigger proof (fail-closed behaviour of the shipped default).
+- `evidence_confirmed_triggers`: confirmation computed mechanically from the query and the record only (episode source path anchored AND >= `MIN_TRIGGER_OVERLAP` = 2 shared content tokens with the trigger text). The predicate never reads `expected`; the threshold was fixed before results were inspected and must not be tuned on them.
+- `decoy_negative_control`: each episode is queried with its own source path but an unrelated task; it must not be confirmed or injected.
+
+**Metric definitions.** `retrieval_recall` = expected IDs among candidates. `injected_recall` = expected IDs in `res.selected` (current_evidence). `historical_list_only_recall` = expected IDs in `res.historical` only. `historical_selected_union_list_recall` = expected IDs in `selected ∪ historical` in `historical_research` mode. The earlier "historical 46/49" was retrieval recall, mislabelled. Denominator is 49 expected record IDs over the 54 cases.
+
+**Evaluator commit.** The commit that introduces this amendment. Labels and thresholds are not changed to restore the old number.
