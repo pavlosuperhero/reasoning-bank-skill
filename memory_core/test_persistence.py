@@ -1,5 +1,6 @@
 """Transactional persistence, multi-process concurrency, crash-recovery, and dual-read-mode tests."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -8,7 +9,9 @@ import unittest
 
 from memory_core import (
     MemoryIndex,
+    WorktreeState,
     Proposal,
+    CorruptStoreError,
     StaleDerivedCacheError,
     TransactionalMemoryStore,
     compute_file_sha256,
@@ -376,10 +379,10 @@ for p in props:
                 [
                     sys.executable, "-B", "-m", "memory_core.cli",
                     "propose", "--store", str(store_path),
-                    "--trusted-role", "owner",
                     "--proposal-json", prop_payload,
                 ],
                 cwd=REPO_ROOT,
+                env={**os.environ, "MEMORY_CORE_TRUSTED_ROLE": "owner"},
                 capture_output=True,
                 text=True,
                 check=True,
@@ -445,6 +448,103 @@ for p in props:
                 store_mod._fsync_directory = orig_fsync_dir
 
             self.assertEqual(fsynced_dirs, [store_path.parent])
+
+
+def _cli(*args, env=None):
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "memory_core.cli", *args],
+        cwd=REPO_ROOT, capture_output=True, text=True,
+        env={**os.environ, **(env or {})},
+    )
+
+
+_EPISODE = {
+    "id": "R-1", "type": "episode", "status": "verified_offline", "scope": "S",
+    "trigger": "Changing scoring.", "observation": "o", "action": "a",
+    "verification_and_limits": "v", "sources": [{"path": "a.py"}],
+}
+
+
+class Round3RegressionTest(unittest.TestCase):
+    def test_actual_injected_payload_respects_budget(self):
+        fact = {"id": "F-1", "type": "fact", "status": "active", "scope": "S",
+                "claim": "short claim", "symbols": ["SYM"], "blob": "x" * 9000}
+        with tempfile.TemporaryDirectory() as td:
+            store = Path(td) / "m.json"
+            store.write_text(json.dumps({"schema_version": 1, "applied_proposal_ids": [], "records": [fact]}))
+            res = _cli("query", "--store", str(store), "--task", "SYM", "--symbol", "SYM", "--max-chars", "400")
+            data = json.loads(res.stdout)
+            self.assertNotIn("blob", res.stdout)
+            self.assertLessEqual(len(json.dumps(data["selected"], ensure_ascii=False)), 400 + 2 * len(data["selected"]) + 2)
+
+    def test_episode_trigger_unconfirmed_by_default(self):
+        res = MemoryIndex([_EPISODE]).query("Changing scoring", paths=["a.py"], state=WorktreeState())
+        self.assertEqual(res.selected, [])
+        ok = MemoryIndex([_EPISODE]).query(
+            "Changing scoring", paths=["a.py"], state=WorktreeState(confirmed_trigger_ids={"R-1"})
+        )
+        self.assertEqual([r["id"] for r in ok.selected], ["R-1"])
+
+    def test_cli_cannot_self_assert_owner(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = Path(td) / "m.json"
+            prop = json.dumps({"writer_id": "w", "role": "owner", "action": "add", "proposal_id": "p",
+                               "record": {"id": "F-9", "type": "fact", "status": "active", "scope": "S", "claim": "c"}})
+            res = _cli("propose", "--store", str(store), "--trusted-role", "owner", "--proposal-json", prop)
+            self.assertNotEqual(res.returncode, 0)  # argument no longer exists
+            res = _cli("propose", "--store", str(store), "--proposal-json", prop)
+            self.assertFalse(store.exists() and json.loads(store.read_text())["records"])
+
+    def test_source_paths_confined_to_repo(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            root = base / "repo"
+            root.mkdir()
+            (base / "outside.txt").write_text("secret")
+            (root / "link").symlink_to(base / "outside.txt")
+            recs = [{"id": f"F-{i}", "type": "fact", "status": "active", "scope": "S", "claim": "c",
+                     "sources": [{"path": p}]}
+                    for i, p in enumerate(["../outside.txt", str(base / "outside.txt"), "link"])]
+            state = WorktreeState.from_worktree(root, recs)
+            self.assertEqual(state.file_hashes, {})
+            self.assertEqual(len(state.missing_paths), 3)
+
+    def test_existing_empty_or_truncated_store_fails_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            store_path = Path(td) / "m.json"
+            for content in ("", "   \n", '{"records": [', "[]"):
+                store_path.write_text(content)
+                store = TransactionalMemoryStore(store_path)
+                with self.assertRaises(CorruptStoreError):
+                    store.load()
+                with self.assertRaises(CorruptStoreError):
+                    store.apply_proposals([])
+                self.assertEqual(store_path.read_text(), content)
+            store_path.unlink()
+            self.assertEqual(TransactionalMemoryStore(store_path).load(), ([], set()))
+
+    def test_get_returns_full_record_for_escalation(self):
+        fact = {"id": "F-1", "type": "fact", "status": "active", "scope": "S", "claim": "c", "blob": "full"}
+        with tempfile.TemporaryDirectory() as td:
+            store = Path(td) / "m.json"
+            store.write_text(json.dumps({"schema_version": 1, "applied_proposal_ids": [], "records": [fact]}))
+            hit = _cli("get", "--store", str(store), "--id", "F-1")
+            self.assertEqual(json.loads(hit.stdout)["record"]["blob"], "full")
+            miss = _cli("get", "--store", str(store), "--id", "nope")
+            self.assertEqual(miss.returncode, 5)
+
+    def test_scale_only_without_aider_checkout(self):
+        res = subprocess.run(
+            [sys.executable, "-B", "trials/scale_benchmark.py", "--scale-only", "--tiers", "200"],
+            cwd=REPO_ROOT, capture_output=True, text=True,
+            env={**os.environ, "AIDER_REPO": "/nonexistent"},
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("200", json.loads(res.stdout)["p2_p3_p4_scale_tiers"])
+        help_res = subprocess.run([sys.executable, "-B", "trials/scale_benchmark.py", "--help"],
+                                  cwd=REPO_ROOT, capture_output=True, text=True)
+        self.assertEqual(help_res.returncode, 0)
+        self.assertIn("--scale-only", help_res.stdout)
 
 
 if __name__ == "__main__":

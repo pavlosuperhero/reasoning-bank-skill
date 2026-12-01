@@ -18,10 +18,8 @@ from memory_core import MemoryIndex, Proposal, RenameEvent, WorktreeState, recon
 
 
 def _char_cost(rec: dict) -> int:
-    body = rec.get("claim") or " ".join(
-        str(rec.get(k, "")) for k in ("observation", "action", "verification_and_limits")
-    )
-    return len(f"{rec['id']} [{rec.get('scope', '')}] {body}")
+    """Same cost the engine charges against max_chars (serialized agent projection)."""
+    return MemoryIndex._estimate_chars(rec)
 
 
 def eval_p1_anchor_dominance_on_aider() -> dict:
@@ -483,16 +481,24 @@ def eval_unseen_holdout_anchor_dominance() -> dict:
     return out
 
 
-def main():
-    report = {
-        "p1_aider_anchor_dominance": eval_p1_anchor_dominance_on_aider(),
-        "p1_unseen_holdout_anchor_dominance": eval_unseen_holdout_anchor_dominance(),
-        "p2_p3_p4_scale_tiers": {
-            "1k": run_scale_tier(1_000),
-            "10k": run_scale_tier(10_000),
-            "100k": run_scale_tier(100_000),
-        },
-    }
+def main(argv=None):
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Memory Core retrieval and scale benchmarks.")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--scale-only", action="store_true", help="Synthetic scale tiers only (no Aider checkout / PyYAML)")
+    g.add_argument("--aider-only", action="store_true", help="Aider corpus evaluations only (needs AIDER_REPO)")
+    ap.add_argument("--tiers", default="1000,10000,100000", help="Comma-separated record counts for scale tiers")
+    args = ap.parse_args(argv)
+
+    report = {}
+    if not args.scale_only:
+        report["p1_aider_anchor_dominance"] = eval_p1_anchor_dominance_on_aider()
+        report["p1_unseen_holdout_anchor_dominance"] = eval_unseen_holdout_anchor_dominance()
+    if not args.aider_only:
+        report["p2_p3_p4_scale_tiers"] = {
+            f"{int(n)}": run_scale_tier(int(n)) for n in args.tiers.split(",")
+        }
     print(json.dumps(report, indent=2))
 
 

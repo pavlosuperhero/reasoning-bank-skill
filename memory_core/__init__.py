@@ -7,6 +7,7 @@ from memory_core.engine import (
     WorktreeState,
 )
 from memory_core.store import (
+    CorruptStoreError,
     StaleDerivedCacheError,
     TransactionalMemoryStore,
     compute_file_sha256,
@@ -27,6 +28,7 @@ __all__ = [
     "PRIVILEGED_ROLES",
     "Proposal",
     "RenameEvent",
+    "CorruptStoreError",
     "StaleDerivedCacheError",
     "TransactionalMemoryStore",
     "UNPRIVILEGED_EPISODE_STATUSES",

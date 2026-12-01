@@ -18,6 +18,7 @@ governance lookups (conflict_key, cannot_link, must_link, depends_on, source_pat
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 import hashlib
+import json
 from pathlib import Path
 import re
 from typing import Iterable
@@ -110,8 +111,15 @@ class WorktreeState:
 
         file_hashes: dict[str, str] = {}
         missing_paths: set[str] = set()
+        root_resolved = root.resolve()
         for rel in sorted(paths_to_check):
             target = root / rel
+            try:
+                target.resolve().relative_to(root_resolved)
+            except ValueError:
+                # Escapes the repo root (../, absolute path, symlink): never read it.
+                missing_paths.add(rel)
+                continue
             if target.is_file():
                 file_hashes[rel] = hashlib.sha256(target.read_bytes()).hexdigest()
             elif rel not in rename_map:
@@ -268,12 +276,23 @@ class MemoryIndex:
         return [rid, *others]
 
     @staticmethod
-    def _estimate_chars(rec: dict) -> int:
-        rid = rec["id"]
+    def project_record(rec: dict) -> dict:
+        """Compact projection injected into the agent; the full record stays behind `get(id)`."""
         body = rec.get("claim") or " ".join(
             str(rec.get(k, "")) for k in ("observation", "action", "verification_and_limits")
         )
-        return len(f"{rid} [{rec.get('scope', '')}] {body}")
+        return {
+            "id": rec["id"],
+            "type": rec.get("type"),
+            "status": rec.get("status"),
+            "scope": rec.get("scope", ""),
+            "text": body,
+        }
+
+    @staticmethod
+    def _estimate_chars(rec: dict) -> int:
+        """Size of the serialized projection, i.e. what the agent actually receives."""
+        return len(json.dumps(MemoryIndex.project_record(rec), ensure_ascii=False))
 
     def _evaluate_record_direct(
         self,
@@ -732,7 +751,7 @@ class MemoryIndex:
         anchor_dominance: bool = True,
         relative_cutoff: float = 0.60,
         max_token_df_ratio: float = 0.50,
-        require_trigger_confirmation: bool = False,
+        require_trigger_confirmation: bool = True,
     ) -> GovernanceResult:
         """Retrieve bounded candidates using inverted indexes and govern them store-wide.
 

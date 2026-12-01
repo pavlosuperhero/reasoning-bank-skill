@@ -8,11 +8,12 @@ unauthorized mutations, or unchecked verification evidence.
 import argparse
 from dataclasses import asdict
 import json
+import os
 from pathlib import Path
 import sys
 
-from memory_core.engine import EligibilityVerdict, WorktreeState
-from memory_core.store import StaleDerivedCacheError, TransactionalMemoryStore
+from memory_core.engine import EligibilityVerdict, MemoryIndex, WorktreeState
+from memory_core.store import CorruptStoreError, StaleDerivedCacheError, TransactionalMemoryStore
 from memory_core.writer import Proposal, VALID_ROLES
 
 
@@ -39,10 +40,14 @@ def _cmd_query(args: argparse.Namespace) -> int:
     except StaleDerivedCacheError as exc:
         print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
         return 2
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
 
     versions = _parse_versions(args.version or [])
     confirmed_triggers = set(args.confirm_trigger) if args.confirm_trigger else None
-    if args.require_trigger_confirmation and confirmed_triggers is None:
+    require_confirmation = not args.allow_unconfirmed_triggers
+    if require_confirmation and confirmed_triggers is None:
         confirmed_triggers = set()
 
     if args.repo:
@@ -72,16 +77,16 @@ def _cmd_query(args: argparse.Namespace) -> int:
         max_chars=args.max_chars,
         anchor_dominance=not args.no_anchor_dominance,
         relative_cutoff=args.relative_cutoff,
-        require_trigger_confirmation=args.require_trigger_confirmation,
+        require_trigger_confirmation=require_confirmation,
     )
 
     payload = {
         "status": "ok",
         "mode": res.mode,
         "budget": {"max_records": args.max_records, "max_chars": args.max_chars},
-        "selected": res.selected,
+        "selected": [MemoryIndex.project_record(r) for r in res.selected],
         "historical": [
-            {"record": rec, "verdict": _verdict_to_dict(verdict)}
+            {"record": MemoryIndex.project_record(rec), "verdict": _verdict_to_dict(verdict)}
             for rec, verdict in res.historical
         ],
         "withheld": [_verdict_to_dict(v) for v in res.withheld],
@@ -89,6 +94,26 @@ def _cmd_query(args: argparse.Namespace) -> int:
     }
     print(json.dumps(payload, indent=2, ensure_ascii=False))
     return 0
+
+
+def _cmd_get(args: argparse.Namespace) -> int:
+    """Escalation path: return the full canonical record that `query` only projected."""
+    store = TransactionalMemoryStore(Path(args.store))
+    source_root = Path(args.source_root) if args.source_root else None
+    try:
+        records, _ = store.load(source_root=source_root, verify_derived=True)
+    except StaleDerivedCacheError as exc:
+        print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
+        return 2
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
+    for rec in records:
+        if rec.get("id") == args.id:
+            print(json.dumps({"status": "ok", "record": rec}, indent=2, ensure_ascii=False))
+            return 0
+    print(json.dumps({"status": "not_found", "id": args.id}, indent=2))
+    return 5
 
 
 def _load_proposals_arg(raw: str) -> list[Proposal]:
@@ -111,14 +136,33 @@ def _load_proposals_arg(raw: str) -> list[Proposal]:
     return proposals
 
 
+TRUSTED_ROLE_ENV = "MEMORY_CORE_TRUSTED_ROLE"
+
+
+def _resolve_trusted_role() -> str:
+    """Role comes from the host environment, never from a CLI argument the agent can type.
+
+    This CLI is a trusted-local-user tool, not a security boundary: a caller with shell
+    access can still set the environment. Real isolation needs the host to own the process.
+    """
+    role = os.environ.get(TRUSTED_ROLE_ENV, "worker")
+    if role not in VALID_ROLES:
+        raise SystemExit(f"Invalid {TRUSTED_ROLE_ENV}: {role!r}")
+    return role
+
+
 def _cmd_propose(args: argparse.Namespace) -> int:
     store = TransactionalMemoryStore(Path(args.store))
     proposals = _load_proposals_arg(args.proposal_json)
+    trusted_role = _resolve_trusted_role()
     try:
         merged, audit_log = store.apply_proposals(
             proposals,
-            trusted_role=args.trusted_role,
+            trusted_role=trusted_role,
         )
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
     except PermissionError as exc:
         print(json.dumps({"status": "permission_denied", "error": str(exc)}, indent=2))
         return 3
@@ -126,7 +170,7 @@ def _cmd_propose(args: argparse.Namespace) -> int:
         json.dumps(
             {
                 "status": "ok",
-                "trusted_role": args.trusted_role,
+                "trusted_role": trusted_role,
                 "records_count": len(merged),
                 "audit_log": audit_log,
             },
@@ -171,7 +215,11 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--changed", action="append", help="Known modified/dirty repo-relative path (repeatable)")
     q.add_argument("--trigger-absent", action="append", help="Episode ID whose trigger is absent (repeatable)")
     q.add_argument("--confirm-trigger", action="append", help="Episode ID whose trigger is confirmed (repeatable)")
-    q.add_argument("--require-trigger-confirmation", action="store_true", help="Fail closed on unconfirmed episode triggers")
+    q.add_argument(
+        "--allow-unconfirmed-triggers",
+        action="store_true",
+        help="Opt out of the fail-closed default: episodes without a confirmed trigger may be selected",
+    )
     q.add_argument("--mode", choices=("current_evidence", "historical_research"), default="current_evidence")
     q.add_argument("--max-records", type=int, default=3)
     q.add_argument("--max-chars", type=int, default=1800)
@@ -179,15 +227,15 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--no-anchor-dominance", action="store_true")
     q.set_defaults(func=_cmd_query)
 
+    g = sub.add_parser("get", help="Return the full record for an ID returned by query")
+    g.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
+    g.add_argument("--source-root", help="Canonical YAML root for derived cache freshness check")
+    g.add_argument("--id", required=True, help="Record ID")
+    g.set_defaults(func=_cmd_get)
+
     p = sub.add_parser("propose", help="Apply proposals through TransactionalMemoryStore with role boundary")
     p.add_argument("--store", required=True, help="Path to canonical JSON store")
     p.add_argument("--proposal-json", required=True, help="Proposal JSON string or @/path/to/proposals.json")
-    p.add_argument(
-        "--trusted-role",
-        choices=sorted(VALID_ROLES),
-        default="worker",
-        help="Host-authenticated role boundary (defaults fail-closed to 'worker')",
-    )
     p.set_defaults(func=_cmd_propose)
 
     vc = sub.add_parser("verify-cache", help="Verify derived cache digests against canonical YAML sources")

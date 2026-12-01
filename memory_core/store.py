@@ -32,6 +32,10 @@ from memory_core.engine import MemoryIndex
 from memory_core.writer import Proposal, reconcile_proposals
 
 
+class CorruptStoreError(RuntimeError):
+    """Raised when an existing store file is empty, truncated, or not a valid payload."""
+
+
 class StaleDerivedCacheError(RuntimeError):
     """Raised when a derived cache's canonical source files are missing or have changed."""
 
@@ -62,8 +66,14 @@ class TransactionalMemoryStore:
             return {"schema_version": 1, "applied_proposal_ids": [], "records": []}
         raw = self.store_path.read_text(encoding="utf-8")
         if not raw.strip():
-            return {"schema_version": 1, "applied_proposal_ids": [], "records": []}
-        return json.loads(raw)
+            raise CorruptStoreError(f"Existing store is empty (truncated?): {self.store_path}")
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise CorruptStoreError(f"Existing store is not valid JSON: {self.store_path}: {exc}") from exc
+        if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
+            raise CorruptStoreError(f"Existing store has an invalid payload shape: {self.store_path}")
+        return payload
 
     def _verify_derived_freshness_unlocked(
         self,

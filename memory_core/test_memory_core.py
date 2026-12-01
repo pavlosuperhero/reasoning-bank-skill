@@ -33,6 +33,7 @@ class PermanentInvariantsTest(unittest.TestCase):
         idx = MemoryIndex(records)
         # File hash changed after repair -> before_artifact_sha256 mismatches, yet episode remains valid!
         state = WorktreeState(file_hashes={"scripts/run.py": "new_post_fix_hash_999"})
+        state.confirmed_trigger_ids = {"R-002"}
         res = idx.query("Changing proposal scoring", paths=["scripts/run.py"], state=state)
         self.assertEqual([r["id"] for r in res.selected], ["R-002"])
         self.assertEqual(res.withheld, [])
