@@ -1,11 +1,12 @@
 {
- "note": "Frozen for blind review round 3. Any change invalidates the review and needs a new freeze. Round 2 reviewed the previous freeze (882c3b4).",
+ "note": "Refrozen after independent audit round 3 amendments (115 cases; DRAFT_V2; no runtime verifier implemented). Any change invalidates the freeze and needs a new blind review.",
  "files": {
   "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
-  "cases.jsonl": "08eb42307e269da802c7f9ecc098ec7e7f1c6dede1c0d790d6e9805f40971c4c",
+  "cases.jsonl": "17b42cfc7b3c0745af17eeb9afd030e03e94c91cc542c920019b56ee5b2d0ddd",
   "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
   "adjudication_g2_aggregation.json": "653fc7585d5e0df98614666eac8b954fe8024451eabf2719d866a0a8edfc4638",
   "adjudication_blind_round2.json": "5ece4bc743da0f1f3e0fcfc9ab25c370cc5f6763977ef9f91c2c8dbe5c9d83f3",
-  "CONTRACT_v2_applies_when.md": "a8f59f7086926acb532e7a06d3d6ba3a432b9710410ff4dc8f87b666d6cc59a5"
+  "adjudication_audit_round3.json": "5b2d9cc45ff5f57f1e43f1a56ce2b3c008b471e9706bcdb77c9fa5d353f2ca02",
+  "CONTRACT_v2_applies_when.md": "e2620c3c8e86cf49a962cd753c6957e29ffc82b7d842d0b7ccea886d81357d7e"
  }
 }

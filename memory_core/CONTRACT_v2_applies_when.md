@@ -72,7 +72,7 @@ A classifier may return zero or more claims. Every field is a **hint that can on
 
 ### 2.2 Step B — verification (deterministic, ordered)
 
-Step B is a fixed pipeline. **The order is mandatory** (closes G2): two implementations given the same `(record, task, claims, confirmation)` must reach the same verdict and the same `primary_reason`. Every stage can stop the pipeline (a *terminal* result) or let it continue.
+Step B is a fixed pipeline. **The order is mandatory** (closes G2): two implementations given the same `(record, task, claims, trusted confirmation, trusted host_context)` must reach the same verdict and the same `primary_reason`. Every stage can stop the pipeline (a *terminal* result) or let it continue.
 
 | # | Stage | Terminal results |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Step B is a fixed pipeline. **The order is mandatory** (closes G2): two implemen
 | 2 | **Input integrity.** The claim set is non-empty; the task hash equals the hash of the task answered. Then, **per claim**: its witness is a code-point slice of the unmodified task | empty set → `unconfirmed/no_witness`; task-hash mismatch → `unconfirmed/witness_not_in_task` (whole set). A claim whose own witness is not a slice is **rejected** (reason `witness_not_in_task` in the trace); the other claims continue |
 | 3 | **Derived safety gates, per claim**, computed from the clause containing that claim's witness **whether or not the construction is supported**: negation / prohibition, explain-only, hypothetical, question | a claim whose clause is a proved negation or prohibition is **rejected** as `negated` / `prohibited` (verdict for that claim `excluded`); proved explain-only or hypothetical → rejected `explain_only` / `hypothetical_only` (`excluded`); question or undecidable intent → rejected `uncertain_intent` (`unconfirmed`). The other claims continue |
 | 4 | **Consistency between claims about the same pair** (G6) | two claims with the same `(action, target)` whose polarity differs make **both** rejected with `contradicting_claims`, wherever their witnesses lie. Hints are compared at two levels, and both are in force:
-| 4b | **Task-text contradiction scan** (independent of which claims were submitted). For every claim still alive the verifier scans the **whole task text**, clause by clause, with the record's lexicon and the global lists, for any other mention of that claim's **target** outside its own witness | (a) a clause with a lexicon form of the claim's action and target, in the §2.3.2 order, **and** a negation form: *text contradiction*, the claim is rejected `contradicting_claims`, whether or not a claim was submitted for that clause; (b) **any other mention of the target that is not a recognised negated construction** (an action form the lexicon does not list, the target before the action, an un-negated repeat, or a second mention inside the claim's own clause) cannot be proved harmless: the claim is rejected `uncertain_intent`; (c) a clause without the target, or with a negation of a different pair, has no effect. The clause that contains the witness is judged at stage 3, identified by position, not by matching text |
+| 4b | **Task-text contradiction scan** (plus unresolved cancellation; independent of which claims were submitted). For every claim still alive the verifier scans the **whole task text**, clause by clause, with the record's lexicon and the global lists, for any other mention of that claim's **target** outside its own witness and for any **unresolved cancellation / retraction** anywhere in the task | (a) another clause with a lexicon form of the claim's action and target, in the §2.3.2 order, **and** a negation form: *text contradiction*, the claim is rejected `contradicting_claims`, whether or not a claim was submitted for that clause; (b) **any other mention of the target that is not a recognised negated construction** (an action form the lexicon does not list, the target before the action, an un-negated repeat, or a second mention inside the claim's own clause) cannot be proved harmless: the claim is rejected `uncertain_intent`; (c) **unresolved cancellation or targetless retraction**: any clause containing a cancellation/retraction marker from §2.3.3, OR a negation form from §2.3.3 whose clause has no explicit non-pronoun object (bare negation or anaphoric object only, e.g. `Actually, cancel that.`, `Don't do that.`), cannot be proved not to retract the claim: the claim is rejected `uncertain_intent`; (d) a clause without the target, without a cancellation/retraction marker, and without a targetless/anaphoric negation (e.g. a negation of an explicit different object such as `Do not change logging.`) has no effect. The clause that contains the witness is judged at stage 3, identified by position, not by matching text |
      - *Within one claim (§2.1):* a hint that disagrees with the derived value rejects that claim, reason `contradicting_claims` when the hint is `affirmed`/`negated`/`prohibited` against the opposite derived polarity, and also when the hint is `uncertain` (a classifier that doubts its own claim cannot confirm it). A derived `negated`/`prohibited` reading wins first at stage 3 and is reported as `excluded` regardless of the hint, because that is evidence from the text.
      - *Between two different claims:* opposite effective polarity on the same pair rejects both.
      A hint can never rescue a claim. Rejected claims never provide evidence for another claim |
@@ -90,16 +90,20 @@ Step B is a fixed pipeline. **The order is mandatory** (closes G2): two implemen
 | 8 | **v1 governance** (freshness, dependencies, conflicts, budget) | outside the applicability verdict (§6) |
 
 Rules for the pipeline:
-- **The verifier never relies on the completeness of the claim list, or of any word list (stage 4b).** A classifier that omits the claim for a prohibition cannot make an action verifiable: stage 4b reads the task itself. Because the negation list of §2.3.3 is finite and a prohibition can be worded without any listed form (`Leave X alone`, `Stop changing X`, `Cease ...`), stage 4b does **not** treat "no listed negation found" as proof of no contradiction: a second mention of the same target that is not a recognised negated construction is `uncertain_intent`. This is deliberately stricter than detecting only listed negations. **Known cost:** a legitimate repeat (`Change X. Also change X in the docs.`) has the same shape as `Stop changing X` and is also `unconfirmed` (fixture B-13). 4b can only *block* a claim; it never supplies evidence for one. Whatever the verifier cannot classify ends `unconfirmed`, never `verified`.
+- **The verifier never relies on the completeness of the claim list, or of any word list (stage 4b).** A classifier that omits the claim for a prohibition cannot make an action verifiable: stage 4b reads the task itself. Because the negation list of §2.3.3 is finite and a prohibition can be worded without any listed form (`Leave X alone`, `Stop changing X`, `Cease ...`), stage 4b does **not** treat "no listed negation found" as proof of no contradiction: a second mention of the same target that is not a recognised negated construction is `uncertain_intent`. Likewise, a follow-up retraction that omits the target (`Actually, cancel that.`, `Don't do that.`) is caught by stage 4b(c) as `uncertain_intent` (fixtures `X-16`–`X-18`). This is deliberately stricter than detecting only listed negations. **Known cost:** a legitimate repeat (`Change X. Also change X in the docs.`) has the same shape as `Stop changing X` and is deliberately kept `unconfirmed/uncertain_intent` (fixture `X-13`); stage 4b is not weakened to improve recall. 4b can only *block* a claim; it never supplies evidence for one. Whatever the verifier cannot classify ends `unconfirmed`, never `verified`.
 - **A claim that a stage rejected is not evaluated by later stages.** Stage 5 is never run for a claim that was rejected at stage 3 or 4, so a question or a negated claim ends with its stage-3/4 reason and never with `binding_failed` or `unsupported_construction` (fixtures T-01, T-02).
 - **A stage can only reduce confidence.** A later stage never undoes a terminal result of an earlier one. In particular a confirmation (stage 6) cannot remove anything decided in stages 1-4, which closes the C-13 hole in the general case.
-- **All reasons are recorded, one is primary - at two levels (G2/G7 reconciled).** *Per claim:* a claim has one `claim_reason`, the reason of the **earliest** stage that rejected it; within one stage the fixed priority is: stage 1: `unknown_schema_version` > `invalid_schema` > `invalid_lexicon`; stage 2: `witness_not_in_task` > `no_witness`; stage 3: `prohibited` > `negated` > `hypothetical_only` > `explain_only` > `uncertain_intent` (a question is decided before this list is consulted, by the reading rules below: it is always `uncertain_intent`); stage 5: `binding_failed` > `unsupported_construction`; stage 7: `rule_not_matched` > `scope_mismatch` > excludes reason. *Per set:* `primary_reason` is **not** the earliest stage over the whole set. It is the `claim_reason` of the claim selected by the aggregation rule below (the rejected claim that reached the **latest** stage), so the verdict and `primary_reason` always come from the same claim and cannot disagree. The set-level failures (empty set, task-hash mismatch, record gate) are a single stage-1/2 result and use the per-claim priority above.
+- **All reasons are recorded, one is primary - at two levels (G2/G7 reconciled).** *Per claim:* a claim has one `claim_reason`, the reason of the **earliest** stage that rejected it; within one stage the fixed priority is: stage 1: `unknown_schema_version` > `invalid_schema` > `invalid_lexicon`; stage 2: `witness_not_in_task` > `no_witness`; stage 3: `prohibited` > `negated` > `hypothetical_only` > `explain_only` > `uncertain_intent` (a question is decided before this list is consulted, by the reading rules below: it is always `uncertain_intent`); stage 5: `binding_failed` > `unsupported_construction`; stage 7: `rule_not_matched` > `scope_mismatch` > excludes reason. *Per set:* `primary_reason` is **not** the earliest stage over the whole set. It is the `claim_reason` of the deciding claim chosen from the **verdict-matching** claim pool by the aggregation rule below, so the verdict and `primary_reason` always come from the same claim and cannot disagree. The set-level failures (empty set, task-hash mismatch, record gate) are a single stage-1/2 result and use the per-claim priority above.
 - **Aggregation across claims (G7, refined).** Claims are independent until stage 4; there is no stage at which one claim's rejection ends the evaluation of another claim's independent action.
   1. *Per claim:* stages 2, 3 and 5-7 act on each claim alone. A claim is **rejected** at the first stage that fails it, and a rejected claim contributes nothing to any other claim (a negated claim cannot supply the object or the intent for an affirmed one).
   2. *Between claims:* stage 4 pairs claims by `(action, target)`. Opposite derived polarity on the same pair rejects **both** (`contradicting_claims`). A negation of a *different* pair does not touch an affirmed claim ("Do not change logging; change proposal scoring").
   3. *Set-level failures* are only: empty set, and a task-hash mismatch. A malformed claim is rejected on its own and does not invalidate the set.
-  4. *Verdict:* `verified` if at least one non-rejected claim reaches `verified/ok`. Otherwise the verdict is that of the rejected claim that got furthest in the pipeline (highest stage reached), ties broken by the stage-7 reason priority and then by lower claim index; `excluded` is returned only if **every** rejected claim is an exclusion (proved negation, prohibition, explain-only or hypothetical, or a matching `excludes` entry); if any rejected claim is merely undecided (a question, `uncertain_intent`, `binding_failed`, an unsupported construction, `rule_not_matched`), the verdict is `unconfirmed`, because inapplicability is then not proved for that claim (G3). Within `unconfirmed` the reason is that of the claim that got furthest, ties broken by the stage-7 priority and then by lower claim index. A set of only-rejected claims is never `verified`.
-  5. *Reasons:* the trace lists every rejected claim with its reason and stage; `primary_reason` is the `claim_reason` of the claim chosen in step 4 (or `ok`); no other claim's reason can become primary.
+  4. *Verdict and deciding claim:*
+     - `verified` (with `primary_reason = ok`) if at least one non-rejected claim reaches `verified/ok`.
+     - Otherwise, `excluded` is returned only if **every** rejected claim is an exclusion (proved negation, prohibition, explain-only or hypothetical, or a matching `excludes` entry).
+     - Otherwise (if **any** rejected claim is undecided — a question, `uncertain_intent`, `binding_failed`, `unsupported_construction`, `rule_not_matched`, `contradicting_claims`, `confirmation_invalid`, `needs_trusted_confirmation`, etc.), the set verdict is `unconfirmed`, because inapplicability is then not proved for that claim (G3).
+     - To choose the deciding claim for `primary_reason`, restrict to the **verdict-matching** pool of rejected claims (all `excluded` claims when the set verdict is `excluded`; strictly the `unconfirmed` claims when the set verdict is `unconfirmed`). Within that verdict-matching pool, select the claim that reached the **highest stage**, break ties at the same stage by that stage's fixed reason priority (above), and break any remaining ties by lower claim index. Because `primary_reason` is chosen exclusively from the verdict-matching pool, a mixed set such as `A-06` and its reversed claim ordering `A-12` (`[negated, question]` and `[question, negated]`) both deterministically yield `unconfirmed/uncertain_intent`, and a set can never pair `unconfirmed` with an exclusion reason. A set of only-rejected claims is never `verified`.
+  5. *Reasons:* the trace lists every rejected claim with its reason and stage; `primary_reason` is the `claim_reason` of the deciding claim chosen in step 4 (or `ok`); no other claim's reason can become primary.
 - **Unicode.** `start`/`end` are Unicode code-point offsets (`start` inclusive, `end` exclusive) into the task text **exactly as supplied, with no normalisation of any kind before the witness check**; `task_sha256` is the SHA-256 of the UTF-8 encoding of that same text. NFC and case folding apply only to lexicon *comparison* (§2.3.1), never to witness integrity.
 
 **Stage 3 reading rules** (closes the overlap found when G3 was cross-checked on S-02):
@@ -166,22 +170,25 @@ Rules:
 
 #### 2.3.2 Supported constructions (v2.0)
 
-The verifier recognises exactly one construction. A claim is `deterministic_construction`-verified only if its witness matches all of:
+The verifier recognises exactly one whole-clause affirmative command construction. A claim is `deterministic_construction`-verified only if the **entire clause** containing its witness (not merely the classifier-chosen substring) matches all of:
 
 ```
-witness  :=  [lead-in]  ACTION_FORM  [gap]  TARGET_FORM
+clause   :=  [clause_prefix]  ACTION_FORM  [gap]  TARGET_FORM  [trailing]
+clause_prefix := empty OR one entry from the closed Allowed command lead-in list (§2.3.3),
+                 evaluated over ALL tokens in the witness's clause BEFORE ACTION_FORM
+                 (whether or not those tokens were included inside witness.text)
 gap      :=  zero to two tokens from the function-word list (articles and prepositions, §2.3.3)
-lead-in  :=  optional; must contain no negation form (§2.3.3) and no second action or target form
 ```
 
 and, in addition:
 1. `ACTION_FORM` is a lexicon form of the claimed `action`; `TARGET_FORM` is a lexicon form of the claimed `target`; **both occur inside the witness**, action first.
 2. The witness lies inside one clause: it contains no clause separator (`;` `.` `!` `?` or a contrast word from §2.3.3).
-3. No negation form from §2.3.3 occurs **anywhere in the clause** that contains the witness, before or after the action, at any distance; a negation form in a different clause does not count (so `Do not change logging; change proposal scoring` is evaluated per clause).
-4. No form of a *different* action or target of the same record occurs between `ACTION_FORM` and `TARGET_FORM`.
-5. `polarity` is derived by the verifier (`affirmed` iff rules 2–3 hold, `negated` if a negation form is present in the clause). The classifier's `polarity` field is ignored for verification.
+3. The clause prefix (`clause_prefix`) is empty or matches one entry of the closed Allowed command lead-in list (§2.3.3). Any other token before `ACTION_FORM` inside the witness's clause — including an unlisted governing verb or unsupported negation such as `Stop`, `Cease`, `Skip`, `Postpone`, or `Припини` — makes the clause **not a supported command** (`unconfirmed / unsupported_construction`), even if the classifier trimmed it out of `witness.text` (fixtures `E-25`–`E-27`).
+4. No negation form from §2.3.3 occurs **anywhere in the clause** that contains the witness, before or after the action, at any distance; a negation form in a different clause does not count at stage 3 (so `Do not change logging; change proposal scoring` is evaluated per clause, while stage 4b still scans other clauses for contradictions and unresolved cancellations).
+5. No form of a *different* action or target of the same record occurs between `ACTION_FORM` and `TARGET_FORM`.
+6. `polarity` is derived by the verifier (`affirmed` iff rules 2–4 hold, `negated` if a negation form is present in the clause). The classifier's `polarity` field is ignored for verification.
 
-Anything else (passive voice, relative clauses, coordination or any other word between `ACTION_FORM` and `TARGET_FORM` that is not an allowed function word, pronoun targets, quoted text) is **not supported**. Text *after* `TARGET_FORM` is not part of the construction and is not examined for binding, except for the clause-wide negation check of rule 3 and the stage 4b scan. It does not by itself make a construction unsupported.
+Anything else (passive voice, relative clauses, coordination or any other word between `ACTION_FORM` and `TARGET_FORM` that is not an allowed function word, any unlisted `clause_prefix`, pronoun targets, quoted text) is **not supported**. Text *after* `TARGET_FORM` (`trailing`) is not part of the construction and is not examined for binding, except for the clause-wide negation check of rule 4 and the stage 4b scan. It does not by itself make a construction unsupported.
 
 A clause that ends in `?`, or that begins with an interrogative or modal form (`should`, `could`, `would`, `can`, `may` and their UK counterparts) is a **question**: its `intent` is `unknown`.
 
@@ -192,6 +199,9 @@ A clause that ends in `?`, or that begins with an interrogative or modal form (`
 | List | EN | UK |
 | --- | --- | --- |
 | Negation | `not`, `don't`, `do not`, `never`, `no`, `without`, `avoid`, `refrain`, `prohibit`, `prohibited`, `forbid` | `не`, `без`, `ніколи`, `заборонено`, `уникай` |
+| Allowed command lead-in | `please` | `будь ласка` |
+| Cancellation / retraction | `cancel`, `scratch`, `ignore`, `disregard`, `never mind`, `nevermind`, `forget`, `abort`, `undo`, `actually`, `on second thought` | `скасуй`, `скасувати`, `відміни`, `відмінити`, `забудь`, `ігноруй`, `не треба`, `не потрібно`, `насправді`, `передумав`, `передумала` |
+| Anaphoric object (for targetless negation) | `it`, `that`, `this`, `those`, `them`, `so` | `це`, `те`, `його`, `її`, `їх` |
 | Contrast / clause break | `but`, `however`, `though` | `але`, `однак` |
 | Function words allowed in `gap` | `the`, `a`, `an`, `of`, `for`, `to`, `in` | `в`, `у`, `для`, `до` |
 | Interrogative / explain / modal | `what`, `why`, `how`, `explain`, `describe`, `does`, `should`, `could`, `would`, `can`, `may` | `що`, `чому`, `як`, `поясни`, `опиши`, `чи`, `можна`, `варто` |
@@ -250,8 +260,8 @@ confirmation:
 
 1. Delivered through the host channel (§2.4.1); otherwise ignored entirely.
 2. `schema_version == 1`, `source_type == host_authenticated`, `decision == confirm`, `scope == single_task`.
-3. `task_sha256`, `episode_id`, `episode_digest`, `checkout_revision` and `session_id` equal the values of the current task, record, checkout and session.
-4. `evidence.witness` is a slice of the unmodified task (I-3).
+3. `task_sha256`, `episode_id`, `episode_digest`, `checkout_revision` and `session_id` equal the values of the current task, record, and trusted `host_context` (`current_checkout_revision`, `current_session_id`).
+4. `evidence.witness` is a slice of the unmodified task (I-3) and `(evidence.action, evidence.target, evidence.witness)` matches a construction-failed claim from stage 5 (which already passed stages 2–4b).
 5. `(evidence.action, evidence.target)` is a pair in the record's `applies_when.any`; otherwise the result is `rule_not_matched`.
 6. `rule_id` names a rule whose pair equals the evidence pair.
 
@@ -378,7 +388,7 @@ Mapping onto the v1 taxonomy:
 | `excluded` | `trigger_absent` | withheld |
 | `no_rule` | v1 behavior (§9) | unchanged |
 
-Every verdict must be reproducible from `(record, task, claims, confirmation)`; the verifier is a pure function.
+Every verdict must be reproducible from `(record, task, claims, trusted confirmation, trusted host_context)`; the verifier is a pure function (any untrusted `host_context` not delivered through the host API is ignored as absent).
 
 ---
 
@@ -397,7 +407,7 @@ Every verdict must be reproducible from `(record, task, claims, confirmation)`; 
 | I-9 | Store-wide governance | `conflict_key`, `cannot_link`, `must_link`, `depends_on` and `max_records` / `max_chars` behave exactly as in v1. |
 | I-10 | Language independence | The same task meaning in English and Ukrainian yields the same verdict. **This is a target of the contract, not a property any implementation has yet been shown to have.** |
 | I-11 | Symbols and paths | Paths and symbols may narrow candidates but are never evidence of intent (I-4 applies to them). |
-| I-12 | Determinism | The verifier is a pure function of `(record, task, claims, trusted confirmations)`. |
+| I-12 | Determinism | The verifier is a pure function of `(record, task, claims, trusted confirmation, trusted host_context)`. |
 | I-13 | Independence from claim completeness | The verifier never confirms an action when the task text itself contains a deterministically detected negation or prohibition of the same `(action, target)`, even if the classifier submitted no claim for it. Whatever the verifier cannot classify is `unconfirmed`, never evidence that there is no contradiction. |
 
 ---

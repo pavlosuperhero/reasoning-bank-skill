@@ -1,0 +1,88 @@
+{
+ "contract_revision": "Independent audit round 3 amendments (clause-head command rule, stage 4b unresolved cancellation, verdict-matching aggregation, I-12 host_context determinism)",
+ "requested_by": "independent release review of 96a8dac",
+ "status": "DRAFT_V2",
+ "expectation_changes": [],
+ "metadata_updates": [
+  {
+   "case": "H-01",
+   "field": "invariants",
+   "old": [
+    "I-4"
+   ],
+   "new": [
+    "I-4",
+    "I-12"
+   ],
+   "reason": "H-01 and H-02 have identical (record, task, claims, confirmation) and differ only in trusted host_context; tagging I-12 exercises the updated determinism signature without changing expected_verdict or expected_reason"
+  },
+  {
+   "case": "H-02",
+   "field": "invariants",
+   "old": [
+    "I-4"
+   ],
+   "new": [
+    "I-4",
+    "I-12"
+   ],
+   "reason": "Paired with H-01 to exercise I-12 determinism over trusted host_context without changing expected_verdict or expected_reason"
+  }
+ ],
+ "contract_amendments": [
+  {
+   "id": "AUDIT-1",
+   "sections": [
+    "§2.3.2",
+    "§2.3.3"
+   ],
+   "summary": "Whole-clause command rule with closed Allowed command lead-in list",
+   "rationale": "Previously lead-in was open and evaluated only inside witness.text, allowing 'Stop changing proposal scoring.' with trimmed witness 'changing proposal scoring' (or any unlisted pre-action governor such as 'Skip', 'Cease', 'Припини') to verify on a single mention of the target. Evaluating clause_prefix over all tokens before ACTION_FORM in the witness clause and restricting it to empty or the closed Allowed command lead-in list ('please' / 'будь ласка') closes the entire class at Stage 5 (unconfirmed/unsupported_construction) without weakening Stage 3 or hardcoding 'stop'."
+  },
+  {
+   "id": "AUDIT-2",
+   "sections": [
+    "§2.2 (stage 4b)",
+    "§2.3.3"
+   ],
+   "summary": "Stage 4b(c) unresolved cancellation / targetless retraction scan",
+   "rationale": "Previously stage 4b skipped any clause without the target, allowing 'Change proposal scoring. Actually, cancel that.' and anaphoric negations ('Don't do that.') to verify. Adding stage 4b(c) with closed Cancellation/retraction and Anaphoric-object lists rejects targetless retractions as unconfirmed/uncertain_intent while keeping explicit-different-object negations ('Do not change logging.', 'Do not touch the report.') unaffected."
+  },
+  {
+   "id": "AUDIT-3",
+   "sections": [
+    "§2.2 (Aggregation across claims)"
+   ],
+   "summary": "Select primary_reason strictly from the verdict-matching claim pool",
+   "rationale": "Previously A-06 ([negated(stage 3, excluded), question(stage 3, unconfirmed)]) tied at Stage 3 and lower-claim-index tie-breaking picked Claim 0 ('negated') despite set verdict 'unconfirmed', contradicting A-06 and making primary_reason order-dependent. Restricting deciding-claim selection to claims whose claim-level verdict matches the set verdict, then breaking ties by highest stage, stage priority, and lower claim index guarantees both orderings (A-06 and A-12) yield unconfirmed/uncertain_intent."
+  },
+  {
+   "id": "AUDIT-4",
+   "sections": [
+    "§2.2",
+    "§2.4.3",
+    "§4",
+    "§5 (I-12)"
+   ],
+   "summary": "Include trusted host_context in pure-function determinism signature and bind Stage 6 evidence to Stage 5 claims",
+   "rationale": "H-01 and H-02 produce different reasons for identical (record, task, claims, confirmation) because trusted host_context differs; C-09/C-10 also depend on current_checkout_revision and current_session_id from trusted host_context. Updating I-12 and §2.2/§4 to (record, task, claims, trusted confirmation, trusted host_context) makes the determinism contract complete, and §2.4.3 explicitly binds host confirmation evidence to a construction-failed claim from Stage 5."
+  },
+  {
+   "id": "AUDIT-5",
+   "sections": [
+    "§2.2 (stage 4b rules)"
+   ],
+   "summary": "Preserve X-13 as unconfirmed/uncertain_intent and fix stale 'B-13' reference to 'X-13'",
+   "rationale": "Stage 4b is not weakened to improve recall; X-13 remains an accepted fail-closed false abstention."
+  }
+ ],
+ "new_cases": [
+  "E-25",
+  "E-26",
+  "E-27",
+  "X-16",
+  "X-17",
+  "X-18",
+  "A-12"
+ ]
+}

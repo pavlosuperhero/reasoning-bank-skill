@@ -276,9 +276,18 @@ class OrderedPipelineFixturesTest(unittest.TestCase):
 
     def test_frozen_hashes_match_the_files(self):
         frozen = json.loads((FIX / "FROZEN_SHA256.json").read_text(encoding="utf-8"))["files"]
+        self.assertIn("adjudication_audit_round3.json", frozen)
         for name, digest in frozen.items():
             path = SPEC if name.endswith(".md") else FIX / name
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, name)
+
+    def test_audit_round3_adjudication_records_all_amendments_without_silent_edits(self):
+        adj = json.loads((FIX / "adjudication_audit_round3.json").read_text(encoding="utf-8"))
+        self.assertEqual(adj["status"], "DRAFT_V2")
+        self.assertEqual(adj["expectation_changes"], [])
+        self.assertEqual(set(adj["new_cases"]), {"E-25", "E-26", "E-27", "X-16", "X-17", "X-18", "A-12"})
+        for cid in adj["new_cases"]:
+            self.assertIn(cid, self.cases, cid)
 
 
 class AggregationFixturesTest(unittest.TestCase):
@@ -323,6 +332,15 @@ class AggregationFixturesTest(unittest.TestCase):
         self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "binding_failed"))
         self.assertNotEqual(c["expected_reason"], "prohibited")  # earliest-stage rule would give this
 
+    def test_a06_both_claim_orderings_yield_same_verdict_and_primary_reason(self):
+        a06 = self.cases["A-06"]
+        a12 = self.cases["A-12"]
+        self.assertEqual(a06["task"], a12["task"])
+        self.assertEqual(a06["record_id"], a12["record_id"])
+        self.assertEqual(a12["claims"], list(reversed(a06["claims"])))
+        self.assertEqual((a06["expected_verdict"], a06["expected_reason"]), ("unconfirmed", "uncertain_intent"))
+        self.assertEqual((a12["expected_verdict"], a12["expected_reason"]), ("unconfirmed", "uncertain_intent"))
+
     def test_contradiction_pairs_share_the_same_action_and_target(self):
         a = self.cases["A-02"]["claims"]
         self.assertEqual({(c["action"], c["target"]) for c in a}, {("modify", "proposal_scoring")})
@@ -356,8 +374,22 @@ class TextScanFixturesTest(unittest.TestCase):
 
     def test_the_strict_rule_has_its_cost_recorded_and_does_not_reject_unrelated_text(self):
         self.assertEqual(self.cases["X-13"]["expected_verdict"], "unconfirmed")  # legitimate repeat, same shape as 'Stop changing X'
+        self.assertEqual(self.cases["X-13"]["expected_reason"], "uncertain_intent")
         for cid in ("X-04", "X-07", "X-14", "X-15"):
             self.assertEqual(self.cases[cid]["expected_verdict"], "verified", cid)
+
+    def test_single_mention_unsupported_negation_and_unresolved_cancellation_never_verify(self):
+        # Finding 1: single-mention unsupported pre-action governor (EN & UK)
+        for cid in ("E-25", "E-26", "E-27"):
+            c = self.cases[cid]
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "unsupported_construction"), cid)
+        self.assertEqual(self.cases["E-25"]["task"], "Stop changing proposal scoring.")
+        self.assertEqual(self.cases["E-25"]["claims"][0]["witness"]["text"], "changing proposal scoring")
+        # Finding 2: unresolved cancellation / targetless anaphoric negation (EN & UK)
+        for cid in ("X-16", "X-17", "X-18"):
+            c = self.cases[cid]
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "uncertain_intent"), cid)
+        self.assertEqual(self.cases["X-16"]["task"], "Change proposal scoring. Actually, cancel that.")
 
     def test_the_sweep_is_recorded_with_its_finding(self):
         adj = json.loads((FIX / "adjudication_blind_round2.json").read_text(encoding="utf-8"))
@@ -392,6 +424,15 @@ class HostCapabilityFixturesTest(unittest.TestCase):
         for cid in ("H-01", "H-02", "H-03", "H-04", "H-05"):
             self.assertEqual(self.cases[cid]["expected_verdict"], "unconfirmed", cid)
 
+    def test_determinism_includes_trusted_host_context(self):
+        h1, h2 = self.cases["H-01"], self.cases["H-02"]
+        for k in ("record_id", "task", "claims", "confirmation"):
+            self.assertEqual(h1[k], h2[k], k)
+        self.assertNotEqual(h1["host_context"], h2["host_context"])
+        self.assertNotEqual(h1["expected_reason"], h2["expected_reason"])
+        self.assertIn("I-12", h1["invariants"])
+        self.assertIn("I-12", h2["invariants"])
+
 
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
@@ -422,9 +463,12 @@ class SpecConsistencyTest(unittest.TestCase):
                        "A claim that a stage rejected is not evaluated by later stages", "Known cost",
                        "every** rejected claim is an exclusion", "rejected claim contributes nothing", "per claim",
                        "The order is mandatory", "primary_reason", "claim_reason", "A stage can only reduce confidence", "Aggregation across claims",
-                       "never best-effort parsed", "proved", "no_applies_when", "Stage 3 reading rules", "no normalisation of any kind"):
+                       "never best-effort parsed", "proved", "no_applies_when", "Stage 3 reading rules", "no normalisation of any kind",
+                       "clause prefix", "Allowed command lead-in", "Cancellation / retraction",
+                       "verdict-matching", "trusted host_context"):
             self.assertIn(needle, text, needle)
         self.assertNotIn("`uncertain_polarity`,", text.split("## 4.")[1].split("| `reasons`")[0])
+        self.assertRegex(text, r"\| I-12 \| Determinism \|.*host_context")
 
     def test_spec_states_it_has_no_implementation(self):
         text = SPEC.read_text(encoding="utf-8")
