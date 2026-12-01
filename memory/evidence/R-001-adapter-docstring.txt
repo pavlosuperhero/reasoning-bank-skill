@@ -1,0 +1,31 @@
+# evidence snapshot: R-001-adapter-docstring
+# source_commit: 26b52ab
+# source_path: memory_core/confirmation.py
+# source_file_sha256: 2edb8f9d1727b1cde4aad65fc40d14fe65e90b20e3cdac6a4a33071b5b5fa0f3
+# selector: ('lines', 1, 24)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+"""Safe trigger-confirmation adapter (stdlib-only).
+
+Turns a task into `confirmed_trigger_ids` for `WorktreeState`, never the reverse: the retriever
+may *find* episodes lexically, but only this adapter may *confirm* that an episode's trigger
+situation is present. It is deliberately conservative (abstain unless the evidence is explicit).
+
+Gates (all must pass for an episode):
+- action verb: the task contains an action verb taken from the episode's own trigger
+  (e.g. "changing", "pinning"); past tense ("changed") is not an action to take;
+- negation scope: a negation only cancels the nearest following action verb, so
+  "Do not change logging; change scoring" still confirms scoring;
+- action/object pairing: the objects of the SAME active (non-negated) verb occurrence must cover
+  a trigger object *phrase* of that trigger clause (every content word of the phrase), so
+  "Change proposal logging" does not match "Changing proposal scoring". Object words from
+  other clauses, negated clauses, or from `symbols` are never evidence of intent;
+- exact path anchors and symbols are auxiliary only: they can never turn a failed pairing into
+  a confirmation;
+- historical intent ("historically", "історично") never confirms current applicability; it is
+  reported via `historical_intent` so the caller can route to `historical_research`.
+
+Limits: lexical, EN plus a small UK verb/object vocabulary. A structured `applies_when` field in
+the record is the intended long-term contract; this adapter does not replace it.
+"""
+from dataclasses import dataclass, field

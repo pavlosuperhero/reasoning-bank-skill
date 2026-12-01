@@ -1,0 +1,22 @@
+# evidence snapshot: R-002-ablation-summary
+# source_commit: 2d8ef8b
+# source_path: trials/audit/candidate_ablation_a1_results.json
+# source_file_sha256: 588981efc978fb36e98400344d456f47ddeab1cf4219dd8e91cbc90406bdef5c
+# selector: ('grep', '"C0_baseline"', 0, 14)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+  "C0_baseline": {
+    "false_confirmations": 2,
+    "false_abstentions": 7,
+    "current_leakage": 2,
+    "missed_current": 3,
+    "by_lang": {
+      "en": {
+        "false_confirmations": 1,
+        "false_abstentions": 5
+      },
+      "uk": {
+        "false_confirmations": 1,
+        "false_abstentions": 2
+      }
+    },

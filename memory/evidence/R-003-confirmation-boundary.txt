@@ -1,0 +1,24 @@
+# evidence snapshot: R-003-confirmation-boundary
+# source_commit: 51d98d1
+# source_path: memory_core/CONTRACT_v2_applies_when.md
+# source_file_sha256: ee689015d933595d815d3d297b6091e125eac527f9ad5d2b682add02fd03dabe
+# selector: ('grep', '2.4.1 Trust boundary', 0, 16)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+#### 2.4.1 Trust boundary
+
+Memory Core **cannot tell whether a human or an agent started a process** when both have the same rights. Therefore no value inside the process can establish trust by itself. A confirmation counts only if it reaches the verifier through a **host channel that the model cannot write to**, and the host (not the JSON) vouches for `issuer_id`. If no such channel exists, `trusted_confirmation` is unavailable and the skill stays fail-closed: ambiguous tasks remain `unconfirmed`. The skill keeps working without any host adapter, because G1 does not need one.
+
+| Input path | Counts as confirmation? |
+| --- | --- |
+| Host-authenticated channel (out of the model's control) | **Yes**, if it validates (§2.4.3) |
+| LLM output, including a `trusted_source` / `issuer_id` field in it | **No** |
+| CLI flag such as `--trusted-role=owner`, or any argument the calling process supplies | **No** |
+| `AGENTS.md`, YAML, JSON or any file in the repository or working directory | **No** (the agent can edit them) |
+| An audit journal of past decisions | **No** (a record of authority is not authority) |
+| Signed file; separate confirmation process | Deferred (not in v2.0) |
+
+#### 2.4.2 Confirmation format
+
+```yaml
+confirmation:
