@@ -1,0 +1,143 @@
+"""Structural integrity of the v2 `applies_when` fixtures. Data checks only: no matcher exists yet.
+
+These tests keep the fixtures usable as a neutral acceptance suite: every case is well formed,
+every invariant of CONTRACT_v2_applies_when.md is exercised, owner-reported failures cannot be
+deleted, and witnesses are internally consistent so any future verifier is judged on the same data.
+"""
+import hashlib
+import json
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parent.parent
+FIX = ROOT / "evaluation" / "fixtures" / "applies_when"
+SPEC = ROOT / "memory_core" / "CONTRACT_v2_applies_when.md"
+
+ACTIONS = {"modify", "perform", "design", "plan", "measure", "interpret", "diagnose", "pin", "resume", "compare", "expand"}
+POLARITY = {"affirmed", "negated", "prohibited", "uncertain"}
+INTENT = {"change_request", "explain_only", "hypothetical_only", "historical_inquiry", "diagnosis_of_observed_outcome", "unknown"}
+TEMPORAL = {"current_task", "historical", "unknown"}
+VERDICTS = {"verified", "unconfirmed", "no_rule", "excluded"}
+REASONS = {"ok", "no_witness", "witness_not_in_task", "binding_failed", "negated", "prohibited", "uncertain_polarity",
+           "explain_only", "hypothetical_only", "scope_mismatch", "rule_not_matched", "contradicting_claims",
+           "needs_trusted_confirmation", "unknown_schema_version"}
+INVARIANTS = {f"I-{i}" for i in range(1, 13)}
+OWNER_REPORTED = {"N-02", "N-03", "B-01", "B-02", "B-03", "B-04", "S-01", "V-04", "V-05", "T-01"}
+
+
+def _jl(name):
+    return [json.loads(l) for l in (FIX / name).read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+class AppliesWhenFixturesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.records = {r["id"]: r for r in _jl("records.jsonl")}
+        cls.cases = _jl("cases.jsonl")
+
+    def test_case_ids_unique_and_records_resolve(self):
+        ids = [c["id"] for c in self.cases]
+        self.assertEqual(len(ids), len(set(ids)))
+        for c in self.cases:
+            self.assertIn(c["record_id"], self.records, c["id"])
+
+    def test_enumerations_are_closed(self):
+        for c in self.cases:
+            self.assertIn(c["expected_verdict"], VERDICTS, c["id"])
+            self.assertIn(c["expected_reason"], REASONS, c["id"])
+            self.assertTrue(set(c["invariants"]) <= INVARIANTS and c["invariants"], c["id"])
+            for cl in c["claims"]:
+                self.assertIn(cl["action"], ACTIONS, c["id"])
+                self.assertIn(cl["polarity"], POLARITY, c["id"])
+                self.assertIn(cl["intent"], INTENT, c["id"])
+                self.assertIn(cl["temporal_scope"], TEMPORAL, c["id"])
+                self.assertRegex(cl["target"], r"^[a-z][a-z0-9_]*$", c["id"])
+
+    def test_task_hash_matches_task(self):
+        for c in self.cases:
+            self.assertEqual(c["task_sha256"], hashlib.sha256(c["task"].encode()).hexdigest(), c["id"])
+
+    def test_witness_fixtures_are_what_they_claim(self):
+        """Cases expecting a valid witness slice must have one; W-* cases are the deliberate exceptions."""
+        broken_on_purpose = {"W-01", "W-02", "W-04"}
+        for c in self.cases:
+            for cl in c["claims"]:
+                w = cl["witness"]
+                aligned = c["task"][w["start"]:w["end"]] == w["text"] and "task_sha256" not in w
+                if c["id"] in broken_on_purpose:
+                    self.assertFalse(aligned, f"{c['id']} must be a broken witness")
+                else:
+                    self.assertTrue(aligned, f"{c['id']} witness must be a verbatim slice of the task")
+
+    def test_verified_cases_have_a_matching_rule_pair_and_no_negative_polarity(self):
+        for c in self.cases:
+            if c["expected_verdict"] != "verified":
+                continue
+            rule = self.records[c["record_id"]]["applies_when"]
+            pairs = {(a["action"], a["target"]) for a in rule["any"]}
+            self.assertTrue(any((cl["action"], cl["target"]) in pairs and cl["polarity"] == "affirmed" for cl in c["claims"]), c["id"])
+            self.assertTrue(all(cl["polarity"] == "affirmed" for cl in c["claims"] if (cl["action"], cl["target"]) in pairs), c["id"])
+
+    def test_negative_groups_never_expect_verified(self):
+        for c in self.cases:
+            if c["group"] in {"negation", "binding", "scope", "witness", "trusted_source"}:
+                self.assertNotEqual(c["expected_verdict"], "verified", c["id"])
+
+    def test_every_invariant_is_exercised(self):
+        used = {i for c in self.cases for i in c["invariants"]}
+        self.assertEqual(INVARIANTS - used, set(), "invariants without a fixture")
+
+    def test_owner_reported_cases_are_present_and_tagged(self):
+        by_id = {c["id"]: c for c in self.cases}
+        for cid in OWNER_REPORTED:
+            self.assertIn(cid, by_id)
+            self.assertEqual(by_id[cid]["origin"], "owner_review", cid)
+
+    def test_language_parity_pairs_share_a_verdict(self):
+        pair = [c for c in self.cases if c["group"] == "language_parity"]
+        self.assertEqual({c["lang"] for c in pair}, {"en", "uk"})
+        self.assertEqual(len({(c["expected_verdict"], c["expected_reason"]) for c in pair}), 1)
+
+    def test_v1_governance_cases_verify_but_stay_withheld(self):
+        for c in (c for c in self.cases if c["group"] == "v1_governance"):
+            self.assertEqual(c["expected_verdict"], "verified", c["id"])
+            self.assertFalse(c["v1_context"]["expected_selected"], c["id"])
+
+    def test_paths_and_symbols_cases_have_no_claim(self):
+        for c in (c for c in self.cases if c["group"] == "paths_symbols"):
+            self.assertTrue(c["paths"] and c["symbols"], c["id"])
+            self.assertEqual(c["claims"], [], c["id"])
+            self.assertEqual(c["expected_verdict"], "unconfirmed", c["id"])
+
+    def test_legacy_and_unknown_version_records(self):
+        self.assertNotIn("applies_when", self.records["R-LEGACY"])
+        self.assertGreater(self.records["R-FUTURE"]["applies_when"]["schema_version"], 1)
+        for rid, r in self.records.items():
+            if "applies_when" in r:
+                self.assertIn("schema_version", r["applies_when"], rid)
+            self.assertTrue(r["trigger"], rid)  # original trigger text is always preserved
+
+    def test_trusted_source_is_never_the_proposing_classifier(self):
+        for c in self.cases:
+            self.assertNotIn(c["trusted_source"] or "", {"classifier", "llm", "model"}, c["id"])
+
+
+class SpecConsistencyTest(unittest.TestCase):
+    def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
+        text = SPEC.read_text(encoding="utf-8")
+        for i in INVARIANTS:
+            self.assertIn(f"| {i} |", text)
+        for token in REASONS | VERDICTS | ACTIONS | POLARITY:
+            self.assertIn(token, text, token)
+        self.assertIn("DRAFT_V2", text)
+        self.assertRegex(text, r"no witness → `abstain`")
+
+    def test_spec_states_it_has_no_implementation(self):
+        text = SPEC.read_text(encoding="utf-8")
+        self.assertIn("No matcher is implemented", text)
+        self.assertEqual(re.findall(r"^```python", text, re.M), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

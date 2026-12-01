@@ -160,3 +160,7 @@ Results: `trials/audit/candidate_ablation_a1_results.json`; per-case transitions
 | C3 lexical coverage + intent gates | 0 | 7 | 0 | 3 |
 
 **Admission criterion (zero new false confirmations AND fewer false abstentions): NOT met by either candidate.** Both only remove the two baseline false confirmations (negated-change queries N-01, N-02, which the shipped predicate confirms and injects as current). Neither reduces false abstentions. The holdout stays closed. **Caveats:** the author wrote both the control set and the candidates, so negation phrases were not discovered independently; C1's path anchor requirement dominates its aliases, so it is effectively baseline + negation gate; the amended R-007 scope was only used inside the ablation and is not activated (`proposed_pending_source_check`).
+
+### v2 direction: structured applicability contract (specification only)
+
+`memory_core/CONTRACT_v2_applies_when.md` (`DRAFT_V2`) and `evaluation/fixtures/applies_when/` define an optional `applies_when` record field, a two-step trust boundary (untrusted classifier proposal, then deterministic verification with a witness bound to the unmodified task text), twelve invariants and acceptance criteria. No matcher exists, nothing is wired into the CLI or runtime, `R-007` stays inactive and the holdout stays closed. The 36 fixture cases are a development set written by the contract author; owner-reported failures are tagged `origin: owner_review`. They are checked structurally by `evaluation/test_applies_when_fixtures.py`, which does not compute verdicts.
