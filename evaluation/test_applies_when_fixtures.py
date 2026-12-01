@@ -64,13 +64,15 @@ class AppliesWhenFixturesTest(unittest.TestCase):
 
     def test_witness_fixtures_are_what_they_claim(self):
         """Cases expecting a valid witness slice must have one; W-* cases are the deliberate exceptions."""
-        broken_on_purpose = {"W-01", "W-02"}
+        broken_on_purpose = {"W-01", "W-02", "A-04"}
         for c in self.cases:
             for cl in c["claims"]:
                 w = cl["witness"]
                 aligned = c["task"][w["start"]:w["end"]] == w["text"]
                 self.assertNotIn("task_sha256", w, f"{c['id']}: witnesses carry no hash of their own (G9)")
                 if c["id"] in broken_on_purpose:
+                    if c["id"] == "A-04":  # one of two claims is broken on purpose
+                        continue
                     self.assertFalse(aligned, f"{c['id']} must be a broken witness")
                 else:
                     self.assertTrue(aligned, f"{c['id']} witness must be a verbatim slice of the task")
@@ -276,6 +278,40 @@ class OrderedPipelineFixturesTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, name)
 
 
+class AggregationFixturesTest(unittest.TestCase):
+    """G2 aggregation: claims are independent; a rejected claim neither cancels nor supports another."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {c["id"]: c for c in _jl("cases.jsonl")}
+
+    def test_owner_requested_cases(self):
+        self.assertEqual(self.cases["A-01"]["expected_verdict"], "verified")
+        self.assertEqual((self.cases["A-02"]["expected_verdict"], self.cases["A-02"]["expected_reason"]),
+                         ("unconfirmed", "contradicting_claims"))
+        for cid in ("A-01", "A-02"):
+            self.assertEqual(self.cases[cid]["origin"], "owner_review")
+
+    def test_an_independent_allowed_claim_survives_other_rejections(self):
+        for cid in ("A-01", "A-03", "A-04", "A-08"):
+            self.assertEqual(self.cases[cid]["expected_verdict"], "verified", cid)
+            self.assertGreaterEqual(len(self.cases[cid]["claims"]), 2, cid)
+
+    def test_excluded_requires_every_rejected_claim_to_be_an_exclusion(self):
+        for cid, c in self.cases.items():
+            if c["expected_verdict"] == "excluded" and len(c["claims"]) > 1:
+                self.assertEqual({cl["polarity"] for cl in c["claims"]} - {"negated", "prohibited"}, set(), cid)
+        self.assertEqual(self.cases["A-06"]["expected_verdict"], "unconfirmed")
+
+    def test_a_rejected_claim_supplies_no_evidence_to_another(self):
+        self.assertEqual(self.cases["A-07"]["expected_reason"], "binding_failed")
+
+    def test_contradiction_pairs_share_the_same_action_and_target(self):
+        a = self.cases["A-02"]["claims"]
+        self.assertEqual({(c["action"], c["target"]) for c in a}, {("modify", "proposal_scoring")})
+        self.assertEqual({c["polarity"] for c in a}, {"affirmed", "negated"})
+
+
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
         text = SPEC.read_text(encoding="utf-8")
@@ -301,7 +337,8 @@ class SpecConsistencyTest(unittest.TestCase):
 
     def test_spec_defines_the_mandatory_order_and_verdict_semantics(self):
         text = SPEC.read_text(encoding="utf-8")
-        for needle in ("The order is mandatory", "primary_reason", "A stage can only reduce confidence", "Aggregation across claims",
+        for needle in ("every** rejected claim is an exclusion", "rejected claim contributes nothing", "per claim",
+                       "The order is mandatory", "primary_reason", "A stage can only reduce confidence", "Aggregation across claims",
                        "never best-effort parsed", "proved", "no_applies_when", "Stage 3 reading rules", "no normalisation of any kind"):
             self.assertIn(needle, text, needle)
         self.assertNotIn("`uncertain_polarity`,", text.split("## 4.")[1].split("| `reasons`")[0])
