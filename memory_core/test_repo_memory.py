@@ -249,20 +249,194 @@ class DerivedCacheContractTest(unittest.TestCase):
             self.assertEqual(p.returncode, 0, err.decode())
         self.assertEqual(len(__import__("memory_core").TransactionalMemoryStore(self.store).load(source_root=self.root)[0]), 7)
 
-    def test_a_build_refuses_a_canonical_file_that_changes_while_it_is_read(self):
-        original = load_store.read_canonical
+    def test_p1c_canonical_mutation_after_single_read_fails_closed(self):
+        from memory_core import StaleDerivedCacheError, TransactionalMemoryStore
 
-        def racing(root):
-            recs = original(root)
-            (root / "memory" / "facts.jsonl").write_text((root / "memory" / "facts.jsonl").read_text(encoding="utf-8") + "\n", encoding="utf-8")
-            return recs
+        facts_path = (self.root / "memory" / "facts.jsonl").resolve()
+        bytes_a = facts_path.read_bytes()
+        rec_b = json.dumps({"id": "F-999", "type": "fact", "status": "active", "scope": "B", "claim": "from B"}) + "\n"
+        bytes_b = rec_b.encode("utf-8")
 
-        load_store.read_canonical = racing
+        orig_read_bytes = Path.read_bytes
+
+        def read_b_then_revert_to_a(p: Path) -> bytes:
+            if p.resolve() == facts_path:
+                # Simulate A->B->A window where the single read observes B while disk returns to A immediately after
+                facts_path.write_bytes(bytes_a)
+                return bytes_b
+            return orig_read_bytes(p)
+
+        Path.read_bytes = read_b_then_revert_to_a
         try:
-            with self.assertRaises(RuntimeError):
-                load_store.build(self.root)
+            load_store.build(self.root)
         finally:
-            load_store.read_canonical = original
+            Path.read_bytes = orig_read_bytes
+
+        # Cache contains (records_B, sha256(B)), while disk has A -> MUST fail closed, never return B for A
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+
+    def test_p1a_missing_derived_cache_rejects_propose_verify_get_and_query(self):
+        from memory_core import StaleDerivedCacheError, TransactionalMemoryStore
+
+        self.store.unlink()
+        self.assertFalse(self.store.exists())
+
+        # verify-cache on missing cache must fail closed (stale_derived_cache), not ok
+        vc = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "verify-cache",
+             "--store", str(self.store), "--source-root", str(self.root)],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(vc.returncode, 2, vc.stdout + vc.stderr)
+        self.assertEqual(json.loads(vc.stdout)["status"], "stale_derived_cache")
+
+        # propose against missing derived-store target must be refused before first build
+        prop = json.dumps({
+            "writer_id": "w", "role": "owner", "action": "add", "proposal_id": "p900",
+            "record": {"id": "F-900", "type": "fact", "status": "active", "scope": "S", "claim": "rogue"},
+        })
+        pr = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "propose",
+             "--store", str(self.store), "--proposal-json", prop],
+            cwd=self.root, env={**os.environ, "MEMORY_CORE_TRUSTED_ROLE": "owner"}, capture_output=True, text=True,
+        )
+        self.assertEqual(pr.returncode, 3, pr.stdout + pr.stderr)
+        self.assertEqual(json.loads(pr.stdout)["status"], "permission_denied")
+        self.assertFalse(self.store.exists(), "propose must not create memory/store.jsonl")
+
+        # query and get on missing derived cache must also require rebuild
+        qr = self._query()
+        self.assertEqual(qr.returncode, 2, qr.stdout + qr.stderr)
+        self.assertEqual(json.loads(qr.stdout)["status"], "stale_derived_cache")
+
+        gr = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "get",
+             "--store", str(self.store), "--source-root", str(self.root), "--id", "F-001"],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(gr.returncode, 2, gr.stdout + gr.stderr)
+        self.assertEqual(json.loads(gr.stdout)["status"], "stale_derived_cache")
+
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+
+    def test_p1a_derived_cache_missing_required_canonical_sources_fails_closed(self):
+        from memory_core import StaleDerivedCacheError, TransactionalMemoryStore, compute_file_sha256
+
+        # Cache recording only memory/facts.jsonl while memory/episodes.jsonl exists must fail closed
+        facts_sha = compute_file_sha256(self.root / "memory" / "facts.jsonl")
+        TransactionalMemoryStore(self.store).write_derived_cache(
+            [{"id": "F-001", "type": "fact", "status": "active", "scope": "S", "claim": "c"}],
+            {"memory/facts.jsonl": facts_sha},
+            source_root=None,
+        )
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+
+        # Standalone-shaped file dropped at memory/store.jsonl must fail closed on verify-cache and load
+        StandaloneStore = TransactionalMemoryStore(self.root / "tmp_standalone.jsonl", storage_mode="standalone")
+        from memory_core import Proposal
+        StandaloneStore.apply_proposals([Proposal(
+            writer_id="w", role="owner", action="add", proposal_id="p1",
+            record={"id": "F-900", "type": "fact", "status": "active", "scope": "S", "claim": "rogue"},
+        )], trusted_role="owner")
+        self.store.write_bytes((self.root / "tmp_standalone.jsonl").read_bytes())
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+
+    def test_p1b_deleting_or_replacing_record_in_derived_cache_fails_verification(self):
+        from memory_core import CorruptStoreError, TransactionalMemoryStore
+
+        orig_lines = self.store.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(orig_lines), 8)  # 1 header + 7 records
+
+        # 1. Remove the last complete record line (valid JSONL, canonical files untouched)
+        self.store.write_text("\n".join(orig_lines[:-1]) + "\n", encoding="utf-8")
+        with self.assertRaises(CorruptStoreError):
+            TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        with self.assertRaises(CorruptStoreError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+        vc = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "verify-cache",
+             "--store", str(self.store), "--source-root", str(self.root)],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(vc.returncode, 4, vc.stdout + vc.stderr)
+        self.assertEqual(json.loads(vc.stdout)["status"], "corrupt_store")
+
+        # 2. Replace one valid record with another valid record (unchanged record count)
+        tampered = json.loads(orig_lines[-1])
+        tampered["action"] = "tampered action"
+        self.store.write_text("\n".join([*orig_lines[:-1], json.dumps(tampered)]) + "\n", encoding="utf-8")
+        with self.assertRaises(CorruptStoreError):
+            TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        with self.assertRaises(CorruptStoreError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+
+    def test_p1c_builder_reads_once_and_prevents_aba_hash_record_mismatch(self):
+        from memory_core import StaleDerivedCacheError, TransactionalMemoryStore
+
+        facts_path = (self.root / "memory" / "facts.jsonl").resolve()
+        bytes_a = facts_path.read_bytes()
+        rec_b = json.dumps({"id": "F-999", "type": "fact", "status": "active", "scope": "B", "claim": "from B"}) + "\n"
+        bytes_b = rec_b.encode("utf-8")
+
+        orig_read_bytes = Path.read_bytes
+        orig_read_text = Path.read_text
+        facts_reads = 0
+
+        def aba_read_bytes(p: Path) -> bytes:
+            nonlocal facts_reads
+            if p.resolve() == facts_path:
+                facts_reads += 1
+                if facts_reads == 1:
+                    facts_path.write_bytes(bytes_b)
+                    return bytes_a
+                if facts_reads == 2:
+                    facts_path.write_bytes(bytes_a)
+                    return bytes_b
+                return bytes_a
+            return orig_read_bytes(p)
+
+        def aba_read_text(p: Path, *args, **kwargs) -> str:
+            nonlocal facts_reads
+            if p.resolve() == facts_path:
+                facts_reads += 1
+                data = orig_read_text(p, *args, **kwargs)
+                facts_path.write_bytes(bytes_a)
+                return data
+            return orig_read_text(p, *args, **kwargs)
+
+        Path.read_bytes = aba_read_bytes
+        Path.read_text = aba_read_text
+        try:
+            load_store.build(self.root)
+        finally:
+            Path.read_bytes = orig_read_bytes
+            Path.read_text = orig_read_text
+            facts_path.write_bytes(bytes_a)
+
+        # Single-read invariant: facts.jsonl must be read exactly once during build()
+        self.assertEqual(facts_reads, 1, f"expected 1 read of facts.jsonl, observed {facts_reads}")
+        # Cache must NEVER pass verification while returning records from B when disk has A
+        TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        recs, _ = TransactionalMemoryStore(self.store).load(source_root=self.root)
+        self.assertNotIn("F-999", {r["id"] for r in recs})
+        self.assertTrue({"F-001", "F-002", "F-003"}.issubset({r["id"] for r in recs}))
+
+        # And if a subsequent change mutates facts.jsonl after build, reads & verify fail closed
+        facts_path.write_bytes(bytes_b)
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).verify_derived_cache(source_root=self.root)
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
 
 
 if __name__ == "__main__":

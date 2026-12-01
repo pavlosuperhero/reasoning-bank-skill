@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from memory_core import CorruptStoreError, Proposal, TransactionalMemoryStore
+from memory_core import CorruptStoreError, Proposal, StaleDerivedCacheError, TransactionalMemoryStore
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -152,6 +152,112 @@ class JsonlStoreTest(unittest.TestCase):
         got = subprocess.run([sys.executable, "-B", "-m", "memory_core.cli", "get", "--store", str(self.path), "--id", "F-1"],
                              cwd=REPO_ROOT, capture_output=True, text=True)
         self.assertEqual(json.loads(got.stdout)["record"]["id"], "F-1")
+
+    def test_p1a_explicit_derived_mode_enforced_before_first_build(self):
+        cache_path = Path(self.td.name) / "derived.jsonl"
+        store = TransactionalMemoryStore(cache_path, storage_mode="derived")
+        with self.assertRaises(StaleDerivedCacheError):
+            store.load()
+        with self.assertRaises(StaleDerivedCacheError):
+            store.verify_derived_cache()
+        with self.assertRaises(PermissionError):
+            store.apply_proposals([_prop("F-1", "p1")], trusted_role="owner")
+        self.assertFalse(cache_path.exists())
+
+        prop = json.dumps({"writer_id": "w", "role": "owner", "action": "add", "proposal_id": "p1", "record": _fact("F-1")})
+        res = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "propose", "--store", str(cache_path),
+             "--storage-mode", "derived", "--proposal-json", prop],
+            cwd=REPO_ROOT, env={**os.environ, "MEMORY_CORE_TRUSTED_ROLE": "owner"}, capture_output=True, text=True,
+        )
+        self.assertEqual(res.returncode, 3, res.stdout + res.stderr)
+        self.assertEqual(json.loads(res.stdout)["status"], "permission_denied")
+        self.assertFalse(cache_path.exists())
+
+        vc = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "verify-cache", "--store", str(cache_path)],
+            cwd=REPO_ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(vc.returncode, 2, vc.stdout + vc.stderr)
+        self.assertEqual(json.loads(vc.stdout)["status"], "stale_derived_cache")
+
+    def test_p1a_standalone_verify_cache_fails_closed(self):
+        TransactionalMemoryStore(self.path, storage_mode="standalone").apply_proposals(
+            [_prop("F-1", "p1")], trusted_role="owner"
+        )
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.path).verify_derived_cache()
+
+    def test_p1a_invalid_header_fields_fail_closed(self):
+        rec_line = json.dumps(_fact("F-1")) + "\n"
+        bad_headers = {
+            "extra top-level key": json.dumps({"_header": {"schema_version": 1, "applied_proposal_ids": []}, "extra": 1}),
+            "bad schema_version": json.dumps({"_header": {"schema_version": 99, "applied_proposal_ids": []}}),
+            "bool schema_version": json.dumps({"_header": {"schema_version": True, "applied_proposal_ids": []}}),
+            "bad applied_proposal_ids": json.dumps({"_header": {"schema_version": 1, "applied_proposal_ids": "not-a-list"}}),
+            "empty derived_from": json.dumps({"_header": {"schema_version": 1, "applied_proposal_ids": [], "derived_from": {}}}),
+            "non-dict derived_from": json.dumps({"_header": {"schema_version": 1, "applied_proposal_ids": [], "derived_from": []}}),
+            "bad storage_mode": json.dumps({"_header": {"schema_version": 1, "applied_proposal_ids": [], "storage_mode": "bogus"}}),
+            "missing integrity metadata": json.dumps({"_header": {"schema_version": 1, "applied_proposal_ids": []}}),
+        }
+        for label, header_line in bad_headers.items():
+            content = header_line + "\n" + rec_line
+            self.path.write_text(content, encoding="utf-8")
+            with self.assertRaises(CorruptStoreError, msg=label):
+                TransactionalMemoryStore(self.path).load()
+            self.assertEqual(self.path.read_text(encoding="utf-8"), content, label)
+
+    def test_p1b_deleting_complete_record_line_or_replacing_record_fails_closed(self):
+        store = TransactionalMemoryStore(self.path)
+        store.apply_proposals([_prop("F-1", "p1"), _prop("F-2", "p2")], trusted_role="owner")
+        orig_lines = self.path.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(orig_lines), 3)
+
+        # Whole-line deletion (valid JSONL, 1 record missing)
+        truncated = "\n".join(orig_lines[:-1]) + "\n"
+        self.path.write_text(truncated, encoding="utf-8")
+        with self.assertRaises(CorruptStoreError):
+            store.load()
+        with self.assertRaises(CorruptStoreError):
+            store.apply_proposals([_prop("F-3", "p3")], trusted_role="owner")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), truncated)
+
+        # Record replacement with unchanged record count and same ID
+        tampered_rec = _fact("F-2")
+        tampered_rec["claim"] = "silently replaced claim"
+        replaced = "\n".join([orig_lines[0], orig_lines[1], json.dumps(tampered_rec)]) + "\n"
+        self.path.write_text(replaced, encoding="utf-8")
+        with self.assertRaises(CorruptStoreError):
+            store.load()
+
+    def test_p1b_incomplete_snapshot_cannot_bypass_store_wide_governance(self):
+        f_a = _fact("F-A", symbols=["retry_mode"], conflict_key="shared.retry_mode", conflict_value="a",
+                    sources=[{"path": "a.py"}])
+        f_b = _fact("F-B", symbols=["retry_mode"], conflict_key="shared.retry_mode", conflict_value="b",
+                    sources=[{"path": "b.py"}])
+        store = TransactionalMemoryStore(self.path)
+        store.apply_proposals([
+            Proposal(writer_id="w", role="owner", action="add", record=f_a, proposal_id="pa"),
+            Proposal(writer_id="w", role="owner", action="add", record=f_b, proposal_id="pb"),
+        ], trusted_role="owner")
+
+        # Intact store: store-wide conflict withholds both
+        res = store.build_index().query("retry_mode", paths=["a.py"], symbols=["retry_mode"])
+        self.assertEqual(res.selected, [])
+        self.assertTrue(any("store_wide_conflict_key:shared.retry_mode" in w.reason for w in res.withheld))
+
+        # Delete F-B's complete line: without snapshot integrity check, F-A would be selected!
+        lines = self.path.read_text(encoding="utf-8").splitlines()
+        self.path.write_text("\n".join([lines[0], lines[1]]) + "\n", encoding="utf-8")
+        with self.assertRaises(CorruptStoreError):
+            store.build_index()
+        cli_res = subprocess.run(
+            [sys.executable, "-B", "-m", "memory_core.cli", "query", "--store", str(self.path),
+             "--task", "retry_mode", "--path", "a.py", "--symbol", "retry_mode"],
+            cwd=REPO_ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(cli_res.returncode, 4, cli_res.stdout + cli_res.stderr)
+        self.assertEqual(json.loads(cli_res.stdout)["status"], "corrupt_store")
 
 
 if __name__ == "__main__":
