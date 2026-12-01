@@ -269,6 +269,67 @@ class ResponseSchemaV2RuntimeTest(unittest.TestCase):
             self.assertEqual(out2["status"], "stale_derived_cache")
             self.assertEqual(out2["response_schema_version"], 2)
 
+    def test_p1_cli_rejects_allow_unconfirmed_triggers_with_response_schema_2(self):
+        """Schema v2 CLI must fail closed when --allow-unconfirmed-triggers is passed (no forged caller_asserted)."""
+        res = subprocess.run(
+            [
+                sys.executable, "-B", "-m", "memory_core.cli", "query",
+                "--store", str(self.store_path),
+                "--task", "Changing score_run logic",
+                "--symbol", "score_run",
+                "--response-schema", "2",
+                "--allow-unconfirmed-triggers",
+            ],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertNotEqual(res.returncode, 0, f"expected fail-closed non-zero exit, got stdout={res.stdout}")
+        out = json.loads(res.stdout)
+        self.assertEqual(out["status"], "invalid_arguments")
+        self.assertEqual(out["response_schema_version"], 2)
+        self.assertNotIn("applicable_advice", out)
+
+    def test_p1_engine_schema_2_enforces_trigger_confirmation_even_when_flag_false(self):
+        """MemoryIndex.query(response_schema=2) must require trigger confirmation even if require_trigger_confirmation=False."""
+        idx = MemoryIndex(self.records)
+        for state in (WorktreeState(confirmed_trigger_ids=None), WorktreeState(confirmed_trigger_ids=set())):
+            res = idx.query(
+                "Changing score_run logic",
+                symbols=["score_run"],
+                state=state,
+                response_schema=2,
+                require_trigger_confirmation=False,
+            )
+            self.assertEqual([r["id"] for r in res.selected], ["F-CUR-1"])
+            self.assertEqual(res.applicable_advice, [], "unconfirmed Episode must never enter applicable_advice")
+            w_by_id = {w.record_id: w for w in res.withheld}
+            self.assertIn("R-OBS", w_by_id)
+            self.assertEqual(w_by_id["R-OBS"].eligibility_result, "historical_only")
+            self.assertEqual(w_by_id["R-OBS"].applicability_result, "hypothesis_only")
+            self.assertEqual(w_by_id["R-OBS"].reason, "trigger_not_confirmed")
+
+    def test_p1_v1_allow_unconfirmed_triggers_preserved_unchanged(self):
+        """Schema v1 (omitted and explicit --response-schema 1) preserves --allow-unconfirmed-triggers behavior."""
+        outputs = []
+        for extra in ([], ["--response-schema", "1"]):
+            res = subprocess.run(
+                [
+                    sys.executable, "-B", "-m", "memory_core.cli", "query",
+                    "--store", str(self.store_path),
+                    "--task", "Changing score_run logic",
+                    "--symbol", "score_run",
+                    "--allow-unconfirmed-triggers",
+                    *extra,
+                ],
+                cwd=ROOT, capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            out = json.loads(res.stdout)
+            self.assertEqual(sorted(r["id"] for r in out["selected"]), ["F-CUR-1", "R-OBS"])
+            self.assertNotIn("applicable_advice", out)
+            self.assertNotIn("response_schema_version", out)
+            outputs.append(res.stdout)
+        self.assertEqual(outputs[0], outputs[1], "omitted and --response-schema 1 must match byte-for-byte")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -553,9 +553,12 @@ class MemoryIndex:
                     updated_paths,
                     verification_status="not_checked",
                 )
-            # Fail-closed trigger evidence check when confirmed_trigger_ids is supplied or required
+            # Fail-closed trigger evidence check: always mandatory in response_schema=2
+            # regardless of require_trigger_confirmation, so an unconfirmed episode can never
+            # enter applicable_advice or be labeled caller_asserted.
             needs_trigger_proof = (
-                require_trigger_confirmation
+                response_schema == 2
+                or require_trigger_confirmation
                 or bool(rec.get("require_trigger_confirmation"))
                 or state.confirmed_trigger_ids is not None
             )

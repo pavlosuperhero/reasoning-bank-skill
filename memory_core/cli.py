@@ -43,6 +43,21 @@ def _verdict_to_dict(v: EligibilityVerdict) -> dict:
 
 def _cmd_query(args: argparse.Namespace) -> int:
     response_schema = args.response_schema
+    if response_schema == 2 and args.allow_unconfirmed_triggers:
+        print(
+            json.dumps(
+                {
+                    "status": "invalid_arguments",
+                    "response_schema_version": 2,
+                    "error": (
+                        "--allow-unconfirmed-triggers is not permitted with --response-schema 2; "
+                        "schema v2 requires explicit trigger confirmation for applicable_advice."
+                    ),
+                },
+                indent=2,
+            )
+        )
+        return 2
     storage_mode = args.storage_mode
     if storage_mode == "auto" and args.source_root:
         storage_mode = "derived"
