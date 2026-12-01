@@ -1,6 +1,6 @@
 # Memory Core v2 — Structured Applicability Contract (`applies_when`)
 
-**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
+**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **Gap G1 (evidence that task words map to `action`/`target`) is addressed in §2.3–2.4 as a proposal pending review; G2–G10 are open (`evaluation/fixtures/applies_when/review_round1.json`).** **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
 
 **Why this exists.** Lexical confirmation of an episode's `trigger` was tried and failed three independent ways under review: negation scope, action/object binding inside the task, and action/object binding inside the trigger itself (`trials/audit/review_negatives_a1*.jsonl`, `memory_core/test_confirmation_known_gaps.py`). High lexical overlap does not prove applicability. v2 replaces *guessing* applicability with a *declared, checkable* condition. Lexical retrieval stays what it is good at: finding candidates.
 
@@ -48,7 +48,7 @@
 
 ### 2.1 Step A — proposal (untrusted)
 
-A classifier may return zero or more claims:
+A classifier may return zero or more claims. Every field is a **hint that can only restrict, never confirm**: if a hint disagrees with the value Step B derives, the claim is `unconfirmed` (reason `contradicting_claims`). Step B recomputes `polarity`, `intent` and `temporal_scope` itself (§2.3.2) and checks `action`/`target` against the record's lexicon:
 
 ```json
 {
@@ -68,20 +68,119 @@ A classifier may return zero or more claims:
 | `polarity` | Is the action asked for? | `affirmed`, `negated`, `prohibited`, `uncertain` |
 | `intent` | Why the task mentions it | `change_request`, `explain_only`, `hypothetical_only`, `historical_inquiry`, `diagnosis_of_observed_outcome`, `unknown` |
 | `temporal_scope` | When | `current_task`, `historical`, `unknown` |
-| `witness` | The text span that grounds the claim | `text` plus character offsets into the *original, unmodified* task string |
+| `witness` | The text span that grounds the claim | `text` plus **Unicode code-point** offsets (`start` inclusive, `end` exclusive) into the *original, unmodified* task string. The task hash is recorded once in the trace; a witness carries no hash of its own (G8, G9) |
 
 ### 2.2 Step B — verification (deterministic)
 
 A claim is **verified** only if *every* check passes; any failure or inability to decide yields `unconfirmed`:
 
-1. **Witness integrity.** `task[start:end] == witness.text` byte-for-byte on the original task string; offsets in range; the task string hash recorded in the trace equals the hash of the task being answered.
-2. **Binding.** `action` and `target` are bound to one construction: the witness must contain both, and no other claim's witness may overlap it with a different action or target (alternatives must not be mixed; see I-1).
-3. **Polarity.** `polarity == affirmed`. `negated`, `prohibited` and `uncertain` never verify. Negation attaches to the action it governs, not to the whole task (I-2).
+1. **Witness integrity.** `task[start:end] == witness.text` exactly, compared on Unicode code points of the original task string; offsets in range; the task string hash recorded in the trace equals the hash of the task being answered.
+2. **Binding.** `action` and `target` are bound to one construction by §2.3.2: the witness must contain a lexicon form of the claimed action and of the claimed target, in that order, with nothing else between them except allowed function words (alternatives must not be mixed; see I-1). A witness that omits either is `binding_failed`.
+3. **Polarity.** The verifier-derived polarity (§2.3.2 rule 5) is `affirmed`; the classifier's field is ignored. `negated`, `prohibited` and `uncertain` never verify. Negation attaches to the action it governs, not to the whole task (I-2).
 4. **Scope.** `intent` and `temporal_scope` are permitted by the rule (§3). `explain_only` and `hypothetical_only` never satisfy a `modify`/`perform` rule.
 5. **Rule match.** Some `applies_when.any[i]` has `(action, target)` equal to the claim's pair, and no `excludes` entry matches.
-6. **Consistency.** Two verified claims that contradict each other (same action/target, opposite polarity) cancel to `unconfirmed`.
+6. **Consistency (runs over all submitted claims, not only verified ones).** If any two submitted claims have overlapping witnesses and the same `action`/`target` but a different derived or hinted `polarity`, the whole set is `unconfirmed` with reason `contradicting_claims`; no claim in the set verifies. (Closes G6: a negated claim never verifies on its own, so a check over verified claims alone would let the affirmed twin through; found by the G1 cross-check on fixture W-06.)
 
-Where verification of a semantic relation cannot be made deterministically (for example whether a witness phrase really governs the stated target), the result is `unconfirmed` unless a **trusted source** supplies confirmation. A trusted source is a human, a host-authenticated channel, or an explicitly configured policy, never the proposing classifier.
+Where verification of a semantic relation cannot be made by a construction in §2.3.2, the result is `unconfirmed` with reason `unsupported_construction`, unless a **trusted confirmation** (§2.4, reserved) supplies it. A trusted source is a human, a host-authenticated channel, or an explicitly configured policy, never the proposing classifier.
+
+### 2.3 Task intent evidence (closes review gap G1)
+
+A verifier may mark a claim `verified` only from a **`TaskIntentEvidence`** record. The proposing classifier output is never one.
+
+```json
+{
+  "source": "deterministic_construction",
+  "action": "modify",
+  "target": "proposal_scoring",
+  "polarity": "affirmed",
+  "witness": {"text": "Change proposal scoring", "start": 12, "end": 35},
+  "action_form": "change",
+  "target_form": "proposal scoring",
+  "lexicon_entry": "R-002.lexicon[0]",
+  "task_sha256": "..."
+}
+```
+
+| `source` | May confirm applicability? | Notes |
+| --- | --- | --- |
+| `llm_proposal` | **No.** It is only the input to Step B. | Includes any output of a model, rule engine or heuristic that is not defined in this section. |
+| `deterministic_construction` | **Yes**, only for the constructions in §2.3.2. | Produced by the verifier itself from the witness text and the record's `lexicon`. |
+| `trusted_confirmation` | **Yes**, within the confirmation's own bounds. | Defined in §2.4 (reserved; not available in v2.0 until G10 is decided). |
+| none / ambiguous natural language | **No** → `unconfirmed`. | Includes every construction not listed in §2.3.2. |
+
+#### 2.3.1 The lexicon
+
+Mapping from surface words to the closed `action` vocabulary and to target identifiers is **declared in the record**, never inferred:
+
+```yaml
+applies_when:
+  schema_version: 1
+  lexicon:
+    actions:
+      modify:
+        en: [change, changing, modify, modifying, update, updating]
+        uk: [змінити, змінювати, змінюй, змінюю]
+    targets:
+      proposal_scoring:
+        en: [proposal scoring]
+        uk: [підрахунок proposal scoring]
+  any:
+    - action: modify
+      target: proposal_scoring
+```
+
+Rules:
+1. Forms are lowercase strings compared after Unicode NFC normalisation and case folding. No stemming, no fuzzy matching, no edit distance.
+2. A form belongs to exactly one `action` or one `target` within a record; a duplicate form is a schema error and the record has no usable rule (`unknown_schema_version`-style fail closed, reason `invalid_lexicon`).
+3. The lexicon is authored with the rule and reviewed like code. A classifier cannot add, remove or alter entries. Records without a `lexicon` have no supported construction, so only `trusted_confirmation` can verify them.
+4. Negation forms are a fixed, versioned, **global** list in this contract (§2.3.3), not per record.
+5. **Overlapping forms resolve leftmost-longest.** When several forms of the same action or target match inside a witness, the verifier takes the one that starts earliest and, among those, the longest. A form that is a substring of a longer form of another action or target in the same record is a schema error (`invalid_lexicon`), because the choice would be ambiguous. (Found by the G1 cross-check: `proposal scoring` is a suffix of `підрахунок proposal scoring`; without this rule the gap word `підрахунок` made a valid Ukrainian construction look unsupported.)
+
+#### 2.3.2 Supported constructions (v2.0)
+
+The verifier recognises exactly one construction. A claim is `deterministic_construction`-verified only if its witness matches all of:
+
+```
+witness  :=  [lead-in]  ACTION_FORM  [gap]  TARGET_FORM
+gap      :=  zero to two tokens from the function-word list (articles and prepositions, §2.3.3)
+lead-in  :=  optional; must contain no negation form (§2.3.3) and no second action or target form
+```
+
+and, in addition:
+1. `ACTION_FORM` is a lexicon form of the claimed `action`; `TARGET_FORM` is a lexicon form of the claimed `target`; **both occur inside the witness**, action first.
+2. The witness lies inside one clause: it contains no clause separator (`;` `.` `!` `?` or a contrast word from §2.3.3).
+3. No negation form from §2.3.3 occurs **anywhere in the clause** that contains the witness, before or after the action, at any distance; a negation form in a different clause does not count (so `Do not change logging; change proposal scoring` is evaluated per clause).
+4. No form of a *different* action or target of the same record occurs between `ACTION_FORM` and `TARGET_FORM`.
+5. `polarity` is derived by the verifier (`affirmed` iff rules 2–3 hold, `negated` if a negation form is present in the clause). The classifier's `polarity` field is ignored for verification.
+
+Anything else (passive voice, relative clauses, coordination or any other word between `ACTION_FORM` and `TARGET_FORM` that is not an allowed function word, pronoun targets, quoted text) is **not supported**. Text *after* `TARGET_FORM` is not part of the construction and is not examined, except for the clause-wide negation check of rule 3 and yields `unconfirmed` with reason `unsupported_construction`.
+
+A clause that ends in `?`, or that begins with an interrogative or modal form (`should`, `could`, `would`, `can`, `may` and their UK counterparts) is a **question**: its `intent` is `unknown`.
+
+`intent` and `temporal_scope` are likewise **derived**, not taken from the classifier: the verifier assigns `explain_only` when the clause or the task begins with an interrogative or an explain/describe form from the global list, `hypothetical_only` when a conditional form occurs, `historical_inquiry` when a historical form occurs, otherwise `change_request`. If it cannot assign one of these with certainty, `intent` is `unknown`, which never satisfies a rule that has `require` or `excludes` on `intent`.
+
+#### 2.3.3 Global closed lists (versioned with the contract)
+
+| List | EN | UK |
+| --- | --- | --- |
+| Negation | `not`, `don't`, `do not`, `never`, `no`, `without`, `avoid`, `refrain`, `prohibit`, `prohibited`, `forbid` | `не`, `без`, `ніколи`, `заборонено`, `уникай` |
+| Contrast / clause break | `but`, `however`, `though` | `але`, `однак` |
+| Function words allowed in `gap` | `the`, `a`, `an`, `of`, `for`, `to`, `in` | `в`, `у`, `для`, `до` |
+| Interrogative / explain / modal | `what`, `why`, `how`, `explain`, `describe`, `does`, `should`, `could`, `would`, `can`, `may` | `що`, `чому`, `як`, `поясни`, `опиши`, `чи`, `можна`, `варто` |
+| Conditional | `if`, `suppose`, `what if` | `якщо`, `припустимо` |
+| Historical | `historically`, `previously`, `was`, `were`, `changed` | `історично`, `раніше`, `було` |
+
+The lists are part of the schema: extending one is an additive change requiring a new fixture for each entry and a `schema_version` bump if it can change an existing verdict (§8). **The lists are a development proposal, not a vetted vocabulary.**
+
+#### 2.3.4 What this deliberately does not do
+
+- No paraphrase understanding, no stemming, no synonym expansion beyond the author's lexicon, no cross-language inference other than listed forms. I-10 therefore holds **only for forms present in both language lists**; a task phrased in a form that is not listed is `unconfirmed`, never guessed.
+- Recall is intentionally low. The verifier abstains on everything outside §2.3.2.
+- A construction being supported shows that the task *states* the action on the target. It does not show the episode's lesson is correct, fresh or relevant to the repository state (§6).
+
+### 2.4 Trusted confirmation (reserved)
+
+`trusted_confirmation` is a defined slot, not an implemented mechanism. Who may confirm, how a confirmation is authenticated, where it is stored, and how it is invalidated (when the task text or the record digest changes) are decided in the G10 step. **Until then no case may rely on it**, and a verifier must treat any `trusted_source` as absent. A parameter supplied by the same process that proposed the claim (for example a CLI flag) is never a trusted confirmation.
 
 ---
 
@@ -95,6 +194,14 @@ trigger: >
   Changing proposal scoring, report denominators, or historical rescoring.
 applies_when:
   schema_version: 1
+  lexicon:                   # §2.3.1: the only source of word -> action/target mapping
+    actions:
+      modify:  {en: [change, changing], uk: [змінити, змінюй]}
+      perform: {en: [perform, run], uk: [виконати]}
+    targets:
+      proposal_scoring:      {en: [proposal scoring], uk: [підрахунок proposal scoring]}
+      report_denominators:   {en: [report denominators], uk: []}
+      historical_rescoring:  {en: [historical rescoring], uk: []}
   any:                       # at least one pair must match
     - action: modify
       target: proposal_scoring
@@ -129,7 +236,7 @@ Verification returns, per candidate episode:
 | `applicability_verdict` | `verified`, `unconfirmed`, `no_rule` (legacy), `excluded` |
 | `matched_rule` | index into `applies_when.any`, or `null` |
 | `claim` | the verified claim, or `null` |
-| `reason` | `ok`, `no_witness`, `witness_not_in_task`, `binding_failed`, `negated`, `prohibited`, `uncertain_polarity`, `explain_only`, `hypothetical_only`, `scope_mismatch`, `rule_not_matched`, `contradicting_claims`, `needs_trusted_confirmation`, `unknown_schema_version` |
+| `reason` | `ok`, `no_witness`, `witness_not_in_task`, `binding_failed`, `negated`, `prohibited`, `uncertain_polarity`, `explain_only`, `hypothetical_only`, `scope_mismatch`, `rule_not_matched`, `contradicting_claims`, `needs_trusted_confirmation`, `unknown_schema_version`, `unsupported_construction`, `invalid_lexicon` |
 | `task_sha256` | hash of the task string the witness was checked against |
 | `trusted_source` | `null`, or an identifier when a trusted source confirmed |
 

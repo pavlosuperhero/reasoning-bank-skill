@@ -21,7 +21,7 @@ TEMPORAL = {"current_task", "historical", "unknown"}
 VERDICTS = {"verified", "unconfirmed", "no_rule", "excluded"}
 REASONS = {"ok", "no_witness", "witness_not_in_task", "binding_failed", "negated", "prohibited", "uncertain_polarity",
            "explain_only", "hypothetical_only", "scope_mismatch", "rule_not_matched", "contradicting_claims",
-           "needs_trusted_confirmation", "unknown_schema_version"}
+           "needs_trusted_confirmation", "unknown_schema_version", "unsupported_construction", "invalid_lexicon"}
 INVARIANTS = {f"I-{i}" for i in range(1, 13)}
 OWNER_REPORTED = {"N-02", "N-03", "B-01", "B-02", "B-03", "B-04", "S-01", "V-04", "V-05", "T-01"}
 
@@ -56,15 +56,19 @@ class AppliesWhenFixturesTest(unittest.TestCase):
 
     def test_task_hash_matches_task(self):
         for c in self.cases:
+            if c["id"] == "W-04":  # deliberate: the recorded trace hash is for a different task
+                self.assertNotEqual(c["task_sha256"], hashlib.sha256(c["task"].encode()).hexdigest())
+                continue
             self.assertEqual(c["task_sha256"], hashlib.sha256(c["task"].encode()).hexdigest(), c["id"])
 
     def test_witness_fixtures_are_what_they_claim(self):
         """Cases expecting a valid witness slice must have one; W-* cases are the deliberate exceptions."""
-        broken_on_purpose = {"W-01", "W-02", "W-04"}
+        broken_on_purpose = {"W-01", "W-02"}
         for c in self.cases:
             for cl in c["claims"]:
                 w = cl["witness"]
-                aligned = c["task"][w["start"]:w["end"]] == w["text"] and "task_sha256" not in w
+                aligned = c["task"][w["start"]:w["end"]] == w["text"]
+                self.assertNotIn("task_sha256", w, f"{c['id']}: witnesses carry no hash of their own (G9)")
                 if c["id"] in broken_on_purpose:
                     self.assertFalse(aligned, f"{c['id']} must be a broken witness")
                 else:
@@ -123,6 +127,58 @@ class AppliesWhenFixturesTest(unittest.TestCase):
             self.assertNotIn(c["trusted_source"] or "", {"classifier", "llm", "model"}, c["id"])
 
 
+class EvidenceG1FixturesTest(unittest.TestCase):
+    """G1: task words reach `action`/`target` only through the record lexicon; hints never confirm."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.records = {r["id"]: r for r in _jl("records.jsonl")}
+        cls.cases = [c for c in _jl("cases.jsonl") if c["group"] == "evidence_g1"]
+
+    def test_structured_records_with_a_rule_declare_a_lexicon_with_unique_forms(self):
+        for rid in ("R-002", "R-008"):
+            lex = self.records[rid]["applies_when"]["lexicon"]
+            seen = {}
+            for kind in ("actions", "targets"):
+                for name, langs in lex[kind].items():
+                    for forms in langs.values():
+                        for f in forms:
+                            self.assertNotIn(f, seen, f"{rid}: form {f!r} duplicated")
+                            seen[f] = name
+            rule_pairs = {(a["action"], a["target"]) for a in self.records[rid]["applies_when"]["any"]}
+            for action, target in rule_pairs:
+                self.assertIn(action, lex["actions"], rid)
+                self.assertIn(target, lex["targets"], rid)
+
+    def test_lexicon_has_no_substring_conflicts_between_different_targets(self):
+        for rid in ("R-002", "R-008"):
+            lex = self.records[rid]["applies_when"]["lexicon"]["targets"]
+            forms = [(f.lower(), n) for n, langs in lex.items() for fs in langs.values() for f in fs]
+            for a, na in forms:
+                for b, nb in forms:
+                    if na != nb:
+                        self.assertNotIn(a, b, f"{rid}: {a!r} is a substring of {b!r}")
+
+    def test_g1_cases_cover_supported_unsupported_negation_and_both_languages(self):
+        groups = {c["id"] for c in self.cases}
+        self.assertGreaterEqual(len(groups), 24)
+        self.assertEqual({c["lang"] for c in self.cases}, {"en", "uk"})
+        reasons = {c["expected_reason"] for c in self.cases}
+        for need in ("ok", "unsupported_construction", "binding_failed", "negated", "contradicting_claims"):
+            self.assertIn(need, reasons)
+
+    def test_a_self_supplied_trusted_source_never_changes_a_verdict(self):
+        twin = {c["id"]: c for c in self.cases}
+        self.assertEqual(twin["E-24"]["expected_verdict"], twin["E-02"]["expected_verdict"])
+        self.assertEqual(twin["E-24"]["expected_reason"], twin["E-02"]["expected_reason"])
+
+    def test_negation_far_from_the_verb_is_never_verified(self):
+        by = {c["id"]: c for c in self.cases}
+        for cid in ("E-10", "E-11", "E-13"):
+            self.assertEqual(by[cid]["expected_verdict"], "unconfirmed", cid)
+        self.assertEqual(by["E-12"]["expected_verdict"], "verified")  # negation belongs to the previous clause
+
+
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
         text = SPEC.read_text(encoding="utf-8")
@@ -132,6 +188,12 @@ class SpecConsistencyTest(unittest.TestCase):
             self.assertIn(token, text, token)
         self.assertIn("DRAFT_V2", text)
         self.assertRegex(text, r"no witness → `abstain`")
+
+    def test_spec_defines_the_g1_evidence_model(self):
+        text = SPEC.read_text(encoding="utf-8")
+        for needle in ("TaskIntentEvidence", "deterministic_construction", "trusted_confirmation", "leftmost-longest",
+                       "can only restrict, never confirm", "Unicode code-point"):
+            self.assertIn(needle, text, needle)
 
     def test_spec_states_it_has_no_implementation(self):
         text = SPEC.read_text(encoding="utf-8")
