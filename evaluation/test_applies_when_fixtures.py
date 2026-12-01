@@ -23,7 +23,7 @@ RETIRED_REASONS = {"uncertain_polarity"}
 REASONS = {"ok", "no_witness", "witness_not_in_task", "binding_failed", "negated", "prohibited",
            "explain_only", "hypothetical_only", "scope_mismatch", "rule_not_matched", "contradicting_claims",
            "needs_trusted_confirmation", "unknown_schema_version", "unsupported_construction", "invalid_lexicon", "confirmation_invalid", "uncertain_intent", "invalid_schema", "no_applies_when"}
-INVARIANTS = {f"I-{i}" for i in range(1, 13)}
+INVARIANTS = {f"I-{i}" for i in range(1, 14)}
 OWNER_REPORTED = {"N-02", "N-03", "B-01", "B-02", "B-03", "B-04", "S-01", "V-04", "V-05", "T-01"}
 
 
@@ -262,8 +262,11 @@ class OrderedPipelineFixturesTest(unittest.TestCase):
     def test_no_expectation_moved_toward_verified_and_every_change_is_recorded(self):
         self.assertFalse([c for c in self.adj["changes"] if c["new"][0] == "verified"])
         self.assertEqual(self.adj["total_changed"], len(self.adj["changes"]))
+        later = {c["case"]: c["new"] for c in json.loads((FIX / "adjudication_blind_round2.json").read_text(encoding="utf-8"))["expectation_changes"]}
         for c in self.adj["changes"]:
-            self.assertEqual([self.cases[c["case"]]["expected_verdict"], self.cases[c["case"]]["expected_reason"]], c["new"])
+            now = [self.cases[c["case"]]["expected_verdict"], self.cases[c["case"]]["expected_reason"]]
+            # a later adjudication record may supersede an earlier one; the earlier record keeps describing its own revision
+            self.assertEqual(now, later.get(c["case"], c["new"]), c["case"])
             self.assertTrue(c["reason"])
 
     def test_retired_and_unknown_reasons_are_not_used(self):
@@ -326,6 +329,70 @@ class AggregationFixturesTest(unittest.TestCase):
         self.assertEqual({c["polarity"] for c in a}, {"affirmed", "negated"})
 
 
+class TextScanFixturesTest(unittest.TestCase):
+    """I-13: a missing or incomplete claim list, or a finite word list, never turns a contradiction into `verified`."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {c["id"]: c for c in _jl("cases.jsonl")}
+
+    def test_the_owners_two_cases(self):
+        for cid in ("X-01", "X-02"):
+            self.assertEqual((self.cases[cid]["expected_verdict"], self.cases[cid]["expected_reason"]),
+                             ("unconfirmed", "contradicting_claims"), cid)
+            self.assertEqual(self.cases[cid]["origin"], "owner_review")
+        self.assertEqual(len(self.cases["X-01"]["claims"]), 1, "X-01 must submit ONLY the affirmative claim")
+        self.assertEqual(len(self.cases["X-02"]["claims"]), 2)
+
+    def test_the_text_contradicts_the_single_claim_without_a_claim_for_the_prohibition(self):
+        c = self.cases["X-01"]
+        self.assertIn("Do not change proposal scoring", c["task"])
+        self.assertNotIn("Do not change proposal scoring", {cl["witness"]["text"] for cl in c["claims"]})
+
+    def test_a_prohibition_with_no_listed_negation_form_is_never_verified(self):
+        for cid in ("X-09", "X-10", "X-11", "X-12"):
+            self.assertNotEqual(self.cases[cid]["expected_verdict"], "verified", cid)
+            self.assertEqual(self.cases[cid]["expected_reason"], "uncertain_intent", cid)
+
+    def test_the_strict_rule_has_its_cost_recorded_and_does_not_reject_unrelated_text(self):
+        self.assertEqual(self.cases["X-13"]["expected_verdict"], "unconfirmed")  # legitimate repeat, same shape as 'Stop changing X'
+        for cid in ("X-04", "X-07", "X-14", "X-15"):
+            self.assertEqual(self.cases[cid]["expected_verdict"], "verified", cid)
+
+    def test_the_sweep_is_recorded_with_its_finding(self):
+        adj = json.loads((FIX / "adjudication_blind_round2.json").read_text(encoding="utf-8"))
+        self.assertEqual(adj["sweep"]["leaks_after"], 0)
+        self.assertGreater(adj["sweep"]["leaks_before_fix"], 0)
+        self.assertTrue(adj["known_cost"])
+
+
+class HostCapabilityFixturesTest(unittest.TestCase):
+    """The availability of a confirmation channel is a host input; nothing else may declare it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {c["id"]: c for c in _jl("cases.jsonl") if c["group"] == "host_capability"}
+
+    def test_the_three_state_table(self):
+        self.assertEqual(self.cases["H-01"]["expected_reason"], "binding_failed")
+        self.assertEqual(self.cases["H-02"]["expected_reason"], "needs_trusted_confirmation")
+        self.assertEqual(self.cases["H-02"]["host_context"], {"source": "host_api", "confirmation_channel_available": True})
+
+    def test_only_the_host_api_can_make_a_channel_available(self):
+        for cid, c in self.cases.items():
+            ctx = c["host_context"]
+            if cid == "H-02":
+                continue
+            if ctx is not None and ctx["confirmation_channel_available"]:
+                self.assertNotEqual(c["expected_reason"], "needs_trusted_confirmation", cid)
+            self.assertNotEqual(c["expected_reason"], "needs_trusted_confirmation", cid)
+
+    def test_a_channel_confirms_nothing_by_itself(self):
+        self.assertEqual(self.cases["H-06"]["expected_verdict"], "verified")
+        for cid in ("H-01", "H-02", "H-03", "H-04", "H-05"):
+            self.assertEqual(self.cases[cid]["expected_verdict"], "unconfirmed", cid)
+
+
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
         text = SPEC.read_text(encoding="utf-8")
@@ -351,7 +418,9 @@ class SpecConsistencyTest(unittest.TestCase):
 
     def test_spec_defines_the_mandatory_order_and_verdict_semantics(self):
         text = SPEC.read_text(encoding="utf-8")
-        for needle in ("every** rejected claim is an exclusion", "rejected claim contributes nothing", "per claim",
+        for needle in ("Task-text contradiction scan", "I-13", "never from the task", "A question always wins over a conditional form",
+                       "A claim that a stage rejected is not evaluated by later stages", "Known cost",
+                       "every** rejected claim is an exclusion", "rejected claim contributes nothing", "per claim",
                        "The order is mandatory", "primary_reason", "claim_reason", "A stage can only reduce confidence", "Aggregation across claims",
                        "never best-effort parsed", "proved", "no_applies_when", "Stage 3 reading rules", "no normalisation of any kind"):
             self.assertIn(needle, text, needle)

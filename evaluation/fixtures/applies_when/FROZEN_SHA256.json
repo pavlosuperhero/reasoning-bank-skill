@@ -1,10 +1,11 @@
 {
- "note": "Frozen for the blind review. Any change invalidates the review and needs a new freeze.",
+ "note": "Frozen for blind review round 3. Any change invalidates the review and needs a new freeze. Round 2 reviewed the previous freeze (882c3b4).",
  "files": {
   "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
-  "cases.jsonl": "482170e00b98b8772796370da1148318e8d1d9437e112292119fb39999298da6",
+  "cases.jsonl": "08eb42307e269da802c7f9ecc098ec7e7f1c6dede1c0d790d6e9805f40971c4c",
   "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
   "adjudication_g2_aggregation.json": "653fc7585d5e0df98614666eac8b954fe8024451eabf2719d866a0a8edfc4638",
-  "CONTRACT_v2_applies_when.md": "87d7a25c6b4f3092f890f85465880497c96881e657a799d82ff3832adb107d39"
+  "adjudication_blind_round2.json": "5ece4bc743da0f1f3e0fcfc9ab25c370cc5f6763977ef9f91c2c8dbe5c9d83f3",
+  "CONTRACT_v2_applies_when.md": "a8f59f7086926acb532e7a06d3d6ba3a432b9710410ff4dc8f87b666d6cc59a5"
  }
 }
