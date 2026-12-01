@@ -1,4 +1,11 @@
-"""Safe trigger-confirmation adapter (stdlib-only).
+"""EXPERIMENTAL PROTOTYPE - NOT SAFE FOR RUNTIME (stdlib-only). Do not wire into the CLI.
+
+Known false confirmations are recorded in trials/audit/review_negatives_a1_round5.jsonl and
+memory_core/test_confirmation_known_gaps.py (negation outside a 3-token window or after the action;
+mixing alternatives inside one trigger). Superseded in direction by a structured `applies_when`
+contract; do not extend these heuristics.
+
+Trigger-confirmation adapter.
 
 Turns a task into `confirmed_trigger_ids` for `WorktreeState`, never the reverse: the retriever
 may *find* episodes lexically, but only this adapter may *confirm* that an episode's trigger
