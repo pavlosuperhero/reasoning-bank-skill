@@ -1,0 +1,12 @@
+{
+  "adjudicated_by": "contract owner (user), after three same-family blind reviews; no majority vote applied",
+  "decisions": [
+    {"task_id": "A-40", "episode_id": "R-007", "decision": "applicable_under_amended_scope", "note": "Diagnosis of a named C2 trial outcome (zero attachments, unseeded store)."},
+    {"task_id": "A-48", "episode_id": "R-007", "decision": "applicable_under_amended_scope", "note": "Same meaning as A-40 in Ukrainian; query language must not change trigger truth."},
+    {"task_id": "A-21", "episode_id": "R-002", "decision": "inapplicable", "note": "Explains Accepted@1/2/3 behaviour; does not change scoring."},
+    {"task_id": "A-08", "episode_id": "R-002", "decision": "inapplicable", "note": "Asks what Accepted@1 requires; does not change scoring."}
+  ],
+  "meaning_of_applicable": "Topical applicability of a historical episode only. Not verified current evidence: source SHA-256, dependencies and checkout freshness are verified separately.",
+  "unchanged": ["R-002 trigger", "global predicate (path AND >=2 tokens)", "confirmed_trigger_ids not filled from topical match alone", "historical_research mode"],
+  "holdout": "closed until a policy is chosen on the development corpus and recorded as an amendment"
+}

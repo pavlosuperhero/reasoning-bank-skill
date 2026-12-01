@@ -144,3 +144,7 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
 Owner adjudication required (reviewers differ): A-40 and A-48 (R-007: diagnosing a zero-attachment result vs 'measuring the effect or cost'; reviewers 2 and 3 say applicable, reviewer 1 insufficient), A-21 and A-08 (R-002: a question about scoring behaviour vs 'changing proposal scoring'; no reviewer says applicable). Open question for the contract owner: should R-007's trigger be widened to cover result diagnosis, backed by historical evidence, instead of loosening the global predicate?
 
 Until the owner decides, these four stay unadjudicated and the predicate is unchanged. No new reviewers will be added.
+
+### A1 owner adjudication (final for these four cases)
+
+`trials/audit/owner_adjudication_a1.json`: A-40 and A-48 are `applicable` only under the narrower, versioned `R-007` scope in `trials/audit/r007_scope_amendment.json`; A-21 and A-08 are `inapplicable`. The global predicate, the `R-002` trigger and `historical_research` are unchanged. `applicable` means topical applicability, not verified current evidence. Verbatim witnesses for the third review are in `trials/audit/trigger_witnesses_a1.jsonl`. Holdout stays closed: next come negative controls and candidate predicates on the development corpus, then a policy amendment, then one holdout run.
