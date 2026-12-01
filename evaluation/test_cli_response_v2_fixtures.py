@@ -221,8 +221,18 @@ class CliResponseV2FixturesTest(unittest.TestCase):
             "--response-schema", "applicable_advice", "response_schema_version",
             "confirmation_basis", "admissibility of using the advice",
             "v1_baseline_golden.json", "PEP 387", "used_records", "used_chars",
+            "Phase A", "Phase B", "20 executable fixtures", "CV2-20", "CV2-21",
         ):
             self.assertIn(needle, text, needle)
+
+    def test_phased_acceptance_partition_is_exact(self):
+        phase_b = {c["id"] for c in self.cases if c["query"].get("confirmation_source") in {
+            "v2_deterministic_verifier", "trusted_host_channel"
+        }}
+        phase_a = {c["id"] for c in self.cases} - phase_b
+        self.assertEqual(phase_b, {"CV2-20", "CV2-21"})
+        self.assertEqual(len(phase_a), 20)
+        self.assertEqual(len(self.cases), 22)
 
     def test_frozen_hashes_match_files(self):
         frozen = json.loads((FIX / "FROZEN_SHA256.json").read_text(encoding="utf-8"))["files"]

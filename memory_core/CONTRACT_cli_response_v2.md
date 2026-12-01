@@ -215,15 +215,22 @@ Following PEP 387 (*Backwards Compatibility Policy*, Lines 95–147 — soft dep
 
 ---
 
-## 8. Fixtures & Acceptance Criteria for Implementation
+## 8. Fixtures & Phased Acceptance Criteria for Implementation
 
-Fixtures live in `evaluation/fixtures/cli_response_v2/` (`records.jsonl`, `cases.jsonl`, `v1_baseline_golden.json`, `FROZEN_SHA256.json`). A future CLI/engine implementation PR is accepted only if it:
+Fixtures live in `evaluation/fixtures/cli_response_v2/` (`records.jsonl`, `cases.jsonl`, `v1_baseline_golden.json`, `FROZEN_SHA256.json`). Acceptance is **explicitly phased** so the runtime schema v2 PR is neither forced to build an unplanned v2 verifier nor tempted to fake trusted confirmation:
 
-1. Satisfies **every** fixture in `evaluation/fixtures/cli_response_v2/cases.jsonl` under `--response-schema 2`.
+| Phase | Fixture Scope | What Must Pass |
+| --- | --- | --- |
+| **Phase A — Runtime response schema v2 (now)** | **20 executable fixtures:** `CV2-01`–`CV2-19`, `CV2-22` | `caller_asserted` confirmation basis, Fact/Episode routing across all statuses and read modes, structured projections, store-wide governance (`depends_on`, `conflict_key`, `cannot_link`, atomic mixed `must_link`), single global budget, fail-closed unknown schema version, and byte-for-byte v1 compatibility (`v1_baseline_golden.json`). |
+| **Phase B — Trusted applicability (deferred)** | **2 contract-only fixtures:** `CV2-20` (`deterministic_witness`), `CV2-21` (`host_attested`) | Deferred until the `applies_when` v2 deterministic verifier and authenticated host channel are implemented. Retained as frozen contract fixtures; **must NOT be deleted, faked, or reported as passed runtime tests** in Phase A. |
+
+A **Phase A** runtime CLI/engine implementation PR is accepted only if it:
+
+1. Dynamically executes and satisfies **all 20 Phase A executable fixtures** (`CV2-01`–`CV2-19`, `CV2-22`), while explicitly reporting `CV2-20` and `CV2-21` as Phase B deferred (never simulating `deterministic_witness` or `host_attested` via CLI flags).
 2. Passes **byte-for-byte v1 compatibility** against the pre-change golden snapshot (`v1_baseline_golden.json`): identical full `stdout` (record order, JSON formatting, keys) and `exit_code` for both omitted `--response-schema` and explicit `--response-schema 1`, plus 100% of existing v1 tests unchanged.
 3. Never places any Episode into `selected` under `--response-schema 2` (`R-1`).
 4. Never reports `eligibility_result == "current"` for `historical_observation`, `historical_failure`, or `historical_verified_repair` under `--response-schema 2`, and always emits `confirmation_basis: "caller_asserted"` (never `deterministic_witness` or `host_attested`) for `--confirm-trigger` (`R-2`).
-5. Enforces `used_records <= max_records` and `used_chars <= max_chars` across `selected + applicable_advice + historical` (`R-4`).
+5. Enforces `used_records <= max_records` and `used_chars <= max_chars` across `selected + applicable_advice + historical` via joint Fact+Episode governance and atomic `must_link` reservation (`R-4`).
 6. Fails closed on unknown `--response-schema` values (`R-5`).
 7. Preserves Python stdlib-only runtime.
 

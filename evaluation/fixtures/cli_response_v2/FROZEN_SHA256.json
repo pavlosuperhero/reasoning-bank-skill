@@ -1,9 +1,9 @@
 {
- "note": "Refrozen DRAFT_SPEC for CLI response schema v2 (22 cases + verbatim v1 golden baseline; confirmation_basis added; no runtime CLI/engine implementation yet).",
+ "note": "Refrozen DRAFT_SPEC for CLI response schema v2 (phased acceptance: 20 Phase A executable + 2 Phase B deferred CV2-20/CV2-21; verbatim v1 golden baseline; no runtime changes).",
  "files": {
   "records.jsonl": "d0c948728a0dd9a16402cfda7aceb36912b5a0ca0f24f45dea8e2b38d9ef06c1",
   "cases.jsonl": "8291778dc47ac8a2f49a709011eafd21a9a2cbb7169df057fe2f7ecba88fa28f",
   "v1_baseline_golden.json": "8e40e6f435f7f28a9f8c8c2ebd108b7d2e5cc29f99caabbdbc96cef1b1493e36",
-  "CONTRACT_cli_response_v2.md": "843c488408e70b6265b6b89bcc708c5d9849f4d58747fbaff1d7411aa1398e60"
+  "CONTRACT_cli_response_v2.md": "64e4ae271ef2c8e08a3286c6bd606a60d7ede2ee9cf78fbba9b5876974ef7638"
  }
 }
