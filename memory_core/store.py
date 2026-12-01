@@ -1,4 +1,11 @@
-"""Crash-safe, lock-serialized, idempotent JSON persistence for MemoryCore (stdlib-only, POSIX).
+"""Crash-safe, lock-serialized, idempotent JSON / JSONL persistence for MemoryCore (stdlib-only, POSIX).
+
+Formats (chosen by file extension, same guarantees):
+- `*.json`: one JSON object `{"schema_version", "applied_proposal_ids", "records", ...}`.
+- `*.jsonl`: line 1 is `{"_header": {"schema_version", "applied_proposal_ids", ...}}`, every following
+  line is exactly one record. The whole file is still replaced atomically, so `records` and
+  `applied_proposal_ids` remain ONE snapshot. An existing empty, headerless, truncated or
+  duplicate-ID file raises `CorruptStoreError`; only a missing file is a new store.
 
 Platform scope:
 - POSIX-oriented (macOS/Linux): uses `fcntl.flock` for cross-process serialization and
@@ -61,18 +68,60 @@ class TransactionalMemoryStore:
         self.store_path = Path(store_path)
         self.lock_path = self.store_path.with_suffix(self.store_path.suffix + ".lock")
 
+    @property
+    def _is_jsonl(self) -> bool:
+        return self.store_path.suffix == ".jsonl"
+
     def _read_payload_unlocked(self) -> dict:
         if not self.store_path.exists():
             return {"schema_version": 1, "applied_proposal_ids": [], "records": []}
         raw = self.store_path.read_text(encoding="utf-8")
         if not raw.strip():
             raise CorruptStoreError(f"Existing store is empty (truncated?): {self.store_path}")
+        if self._is_jsonl:
+            return self._parse_jsonl(raw)
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as exc:
             raise CorruptStoreError(f"Existing store is not valid JSON: {self.store_path}: {exc}") from exc
         if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
             raise CorruptStoreError(f"Existing store has an invalid payload shape: {self.store_path}")
+        return payload
+
+    def _parse_jsonl(self, raw: str) -> dict:
+        lines = raw.split("\n")
+        if lines and lines[-1] == "":
+            lines.pop()  # the single trailing newline of the last line
+        where = str(self.store_path)
+        try:
+            first = json.loads(lines[0])
+        except json.JSONDecodeError as exc:
+            raise CorruptStoreError(f"JSONL store line 1 is not valid JSON: {where}: {exc}") from exc
+        header = first.get("_header") if isinstance(first, dict) else None
+        if not isinstance(header, dict):
+            raise CorruptStoreError(f"JSONL store has no _header on line 1: {where}")
+        records: list[dict] = []
+        seen: set[str] = set()
+        for n, line in enumerate(lines[1:], start=2):
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise CorruptStoreError(f"JSONL store line {n} is not valid JSON (truncated?): {where}: {exc}") from exc
+            if not isinstance(rec, dict):
+                raise CorruptStoreError(f"JSONL store line {n} is not an object: {where}")
+            if "_header" in rec:
+                raise CorruptStoreError(f"JSONL store has a second _header on line {n}: {where}")
+            rid = rec.get("id")
+            if not isinstance(rid, str) or not rid:
+                raise CorruptStoreError(f"JSONL store line {n} has no string id: {where}")
+            if rid in seen:
+                raise CorruptStoreError(f"JSONL store has duplicate id {rid!r} on line {n}: {where}")
+            seen.add(rid)
+            records.append(rec)
+        payload = dict(header)
+        payload["records"] = records
+        payload.setdefault("schema_version", 1)
+        payload.setdefault("applied_proposal_ids", [])
         return payload
 
     def _verify_derived_freshness_unlocked(
@@ -124,7 +173,12 @@ class TransactionalMemoryStore:
             payload["derived_from"] = dict(derived_from)
             if source_root is not None:
                 payload["source_root"] = str(Path(source_root).resolve())
-        serialized = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+        if self._is_jsonl:
+            header = {k: v for k, v in payload.items() if k != "records"}
+            serialized = json.dumps({"_header": header}, ensure_ascii=False) + "\n" + "".join(
+                json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+        else:
+            serialized = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
         fd, tmp_name = tempfile.mkstemp(
             dir=self.store_path.parent,
             prefix=f".{self.store_path.name}.",
