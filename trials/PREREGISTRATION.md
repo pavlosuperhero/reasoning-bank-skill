@@ -135,7 +135,7 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
 
 ### A1 second blind review
 
-`trials/audit/trigger_audit_a1_second_blind.jsonl`: 12 pairs in randomized order (seed 20261201), reviewer saw neither `expected` labels, nor the first decision, nor algorithm output. Agreement 9/12. **Limitation:** the second reviewer is the same model family as the first, so agreement is not independent human ground truth. Disagreements (A-48, A-40, A-21) stay unadjudicated; the predicate is not changed.
+`trials/audit/trigger_audit_a1_second_blind.jsonl`: 12 pairs in randomized order (seed 20261201), reviewer saw neither `expected` labels, nor the first decision, nor algorithm output. Agreement 9/12. **Limitation:** the second reviewer is the same model family as the first, so agreement is not independent human ground truth. Disagreements (A-48, A-40, A-21) stay unadjudicated; the predicate is not changed. *(Resolved later by owner adjudication, see below.)*
 
 ### A1 third blind review and owner adjudication queue
 
