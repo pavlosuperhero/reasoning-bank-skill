@@ -1,6 +1,7 @@
 """Dogfooding: this repository's own memory (memory/*.jsonl) must load, stay fresh, be found, and abstain."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -115,6 +116,96 @@ class RepoMemoryTest(unittest.TestCase):
     def test_the_derived_store_is_not_committed(self):
         res = subprocess.run(["git", "ls-files", "memory/store.jsonl"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(res.stdout.strip(), "")
+
+
+def _copy_repo_memory(dest: Path) -> None:
+    for part in ("memory_core", "memory"):
+        shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns("store.jsonl*", "__pycache__"))
+
+
+class DerivedCacheContractTest(unittest.TestCase):
+    """P0 review fixes: the store is a read-only derived cache of the canonical files and is rebuilt in place."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        _copy_repo_memory(self.root)
+        load_store.build(self.root)
+        self.store = self.root / "memory" / "store.jsonl"
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _query(self):
+        return subprocess.run([sys.executable, "-B", "-m", "memory_core.cli", "query", "--store", str(self.store),
+                               "--repo", str(self.root), "--task", "trusted role", "--symbol", "MEMORY_CORE_TRUSTED_ROLE"],
+                              cwd=self.root, capture_output=True, text=True)
+
+    def test_the_cache_records_the_digest_of_both_canonical_files(self):
+        header = json.loads(self.store.read_text(encoding="utf-8").splitlines()[0])["_header"]
+        self.assertEqual(set(header["derived_from"]), {"memory/facts.jsonl", "memory/episodes.jsonl"})
+        for name, digest in header["derived_from"].items():
+            self.assertEqual(hashlib.sha256((self.root / name).read_bytes()).hexdigest(), digest)
+        self.assertNotIn("source_root", header)  # no absolute path: the cache must survive a move to another machine
+
+    def test_changing_a_canonical_file_makes_the_old_cache_stale(self):
+        from memory_core import StaleDerivedCacheError, TransactionalMemoryStore
+        facts = self.root / "memory" / "facts.jsonl"
+        facts.write_text(facts.read_text(encoding="utf-8").replace("Lower-level", "LOWER-level"), encoding="utf-8")
+        with self.assertRaises(StaleDerivedCacheError):
+            TransactionalMemoryStore(self.store).load(source_root=self.root)
+        res = self._query()
+        self.assertEqual(json.loads(res.stdout)["status"], "stale_derived_cache")
+        self.assertEqual(res.returncode, 2)
+        load_store.build(self.root)  # rebuilding restores reads
+        self.assertEqual(json.loads(self._query().stdout)["status"], "ok")
+
+    def test_a_direct_write_to_the_derived_cache_is_refused(self):
+        from memory_core import Proposal, TransactionalMemoryStore
+        before = self.store.read_bytes()
+        prop = Proposal(writer_id="x", role="owner", action="add", proposal_id="px",
+                        record={"id": "F-X", "type": "fact", "status": "active", "scope": "S", "claim": "injected"})
+        with self.assertRaises(PermissionError):
+            TransactionalMemoryStore(self.store).apply_proposals([prop], trusted_role="owner")
+        self.assertEqual(self.store.read_bytes(), before)
+
+    def test_a_rebuild_keeps_the_same_lock_file_and_the_store_never_disappears(self):
+        lock = self.store.with_suffix(".jsonl.lock")
+        inode = os.stat(lock).st_ino
+        load_store.build(self.root)
+        self.assertEqual(os.stat(lock).st_ino, inode, "the lock file was replaced: processes would lock different inodes")
+        self.assertTrue(self.store.exists())
+
+    def test_concurrent_rebuilds_and_readers_never_see_a_partial_or_missing_store(self):
+        code = ("import sys, json; from pathlib import Path; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + '/memory');"
+                "import load_store; from memory_core import TransactionalMemoryStore\n"
+                "role, root = sys.argv[2], Path(sys.argv[1])\n"
+                "for _ in range(25):\n"
+                "    if role == 'build': load_store.build(root)\n"
+                "    else:\n"
+                "        recs, _a = TransactionalMemoryStore(root / 'memory' / 'store.jsonl').load(source_root=root)\n"
+                "        assert len(recs) == 7, len(recs)\n"
+                "print('done')\n")
+        procs = [subprocess.Popen([sys.executable, "-B", "-c", code, str(self.root), role], cwd=self.root,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) for role in ("build", "build", "read", "read", "read")]
+        for p in procs:
+            out, err = p.communicate(timeout=120)
+            self.assertEqual(p.returncode, 0, err.decode())
+        self.assertEqual(len(__import__("memory_core").TransactionalMemoryStore(self.store).load(source_root=self.root)[0]), 7)
+
+    def test_a_build_refuses_a_canonical_file_that_changes_while_it_is_read(self):
+        original = load_store.read_canonical
+
+        def racing(root):
+            recs = original(root)
+            (root / "memory" / "facts.jsonl").write_text((root / "memory" / "facts.jsonl").read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            return recs
+
+        load_store.read_canonical = racing
+        try:
+            with self.assertRaises(RuntimeError):
+                load_store.build(self.root)
+        finally:
+            load_store.read_canonical = original
 
 
 if __name__ == "__main__":
