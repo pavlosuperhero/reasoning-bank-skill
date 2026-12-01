@@ -13,13 +13,13 @@ A portable [Agent Skill](https://agentskills.io/specification) and stdlib-only d
 
 ```mermaid
 flowchart LR
-    T["Coding Task + Worktree<br/>(paths, symbols, versions)"] --> S1["1. Structural Retrieval<br/>Exact Path -> Symbol -> Lexical<br/>+ Anchor Dominance (<=3 ceiling)"]
-    S1 --> S2["2. Freshness & Eligibility<br/>Check live bytes / SHA-256<br/>3-tier rename policy<br/>Separate history vs current"]
-    S2 --> S3["3. Store-Wide Governance<br/>Hard depends_on cascade<br/>Full-store conflict_key,<br/>cannot_link, must_link"]
-    S3 --> S4{"4. Dual Read Modes"}
-    S4 -->|"current_evidence (default)"| OUT1["Compact Verified Context<br/>(<=3 records, ~1,800 chars)<br/>Escalate to code/tests before edits"]
-    S4 -->|"historical_research"| OUT2["Historical Postmortems &<br/>Hypotheses (Explicit Verdicts)"]
-    OUT1 --> H["5. Handoff Reconciliation<br/>No silent overwrites · Atomic POSIX commit"]
+    T["Coding Task and Worktree<br>paths, symbols, versions"] --> S1["Step 1: Structural Retrieval<br>Exact Path, Symbol, Lexical<br>Anchor Dominance, max 3"]
+    S1 --> S2["Step 2: Freshness and Eligibility<br>Live bytes and SHA-256<br>3-tier rename policy<br>History vs current"]
+    S2 --> S3["Step 3: Store-Wide Governance<br>Hard depends_on cascade<br>Full-store conflict_key,<br>cannot_link, must_link"]
+    S3 --> S4{"Step 4: Dual Read Modes"}
+    S4 -->|current_evidence| OUT1["Compact Verified Context<br>max 3 records, ~1,800 chars<br>Escalate to code/tests before edits"]
+    S4 -->|historical_research| OUT2["Historical Postmortems and<br>Hypotheses with Explicit Verdicts"]
+    OUT1 --> H["Step 5: Handoff Reconciliation<br>No silent overwrites, Atomic POSIX commit"]
 ```
 
 - **Why this matters empirically** ([full graphs & trial history](docs/TRIALS_HISTORY.md)): on Aider's real 54-query corpus, anchor dominance + relative cutoff boosted `Precision@3` from `42.4% → 84.0%` (`100%` on a 20-query unseen holdout) while cutting wasted context from `57.2% → 17.5%` (`0%` holdout) with zero recall loss (`46/49` = `93.9%` accessible via dual read modes). At `100,000` aged-bank records, warm lookup stays at `0.006 ms` median (`1.05 ms` p95) with `0` unsafe leaks.

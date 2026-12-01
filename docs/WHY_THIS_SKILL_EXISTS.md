@@ -33,36 +33,36 @@ Coding agents lose repository knowledge across sessions — architectural invari
 
 ```mermaid
 flowchart TD
-    Q["Task Prompt + Worktree Context<br/>(paths, qualified symbols, failure symptoms, tool versions)"] --> S1
+    Q["Task Prompt and Worktree Context<br>paths, qualified symbols, failure symptoms, tool versions"] --> S1
 
-    subgraph S1["Stage 1: Structural-First Retrieval (No LLM / No Embeddings)"]
+    subgraph S1["Stage 1: Structural-First Retrieval without LLM or Embeddings"]
         R1["Exact Path Anchor Match"] --> R2["Exact Symbol Match"]
-        R2 --> R3["Normalized Lexical Overlap + Optional Aliases"]
-        R3 --> R4["Anchor Dominance & Relative Cutoff (0.75x)<br/>Top-3 is a ceiling, never a fill quota"]
+        R2 --> R3["Normalized Lexical Overlap and Optional Aliases"]
+        R3 --> R4["Anchor Dominance and Relative Cutoff 0.75x<br>Top-3 is a ceiling, never a fill quota"]
     end
 
     S1 --> S2
 
-    subgraph S2["Stage 2: Per-Record Eligibility & Freshness (Read-Time)"]
-        E1["Check Working Tree Bytes & SHA-256<br/>(staged, unstaged, untracked)"]
-        E2["3-Tier Rename Check<br/>(unambiguous same-hash / ambiguous / deleted)"]
-        E3["Separate Historical Veracity<br/>from Current Task Applicability"]
+    subgraph S2["Stage 2: Per-Record Eligibility and Freshness at Read Time"]
+        E1["Check Working Tree Bytes and SHA-256<br>staged, unstaged, untracked"]
+        E2["3-Tier Rename Check<br>unambiguous same-hash, ambiguous, deleted"]
+        E3["Separate Historical Veracity<br>from Current Task Applicability"]
     end
 
     S2 --> S3
 
-    subgraph S3["Stage 3: Store-Wide Dependency Closure & Compatibility"]
-        G1["Hard depends_on Cascade (Acyclic)<br/>(related_episodes is navigation-only)"]
-        G2["Full-Store Lookup Outside Top-k:<br/>conflict_key, cannot_link, must_link, superseded_by"]
-        G3["Unsettled Conflict -> Abstain Component<br/>(never resolve by rank, age, or majority)"]
+    subgraph S3["Stage 3: Store-Wide Dependency Closure and Compatibility"]
+        G1["Hard depends_on Cascade Acyclic<br>related_episodes is navigation-only"]
+        G2["Full-Store Lookup Outside Top-k<br>conflict_key, cannot_link, must_link, superseded_by"]
+        G3["Unsettled Conflict triggers Component Abstention<br>never resolve by rank, age, or majority"]
     end
 
     S3 --> S4
 
-    subgraph S4["Stage 4: Dual Read Modes & Bounded Budget (<= 3 records, ~1,800 chars)"]
-        M1["current_evidence (default)<br/>Strict verified current facts & applicable advice"]
-        M2["historical_research<br/>Surfaces historical_only, hypothesis_only & superseded<br/>separately with explicit verdicts"]
-        M3["Selective Primary-Source Escalation<br/>(read source or run focused test before editing)"]
+    subgraph S4["Stage 4: Dual Read Modes and Bounded Budget max 3 records, ~1,800 chars"]
+        M1["current_evidence default<br>Strict verified current facts and applicable advice"]
+        M2["historical_research<br>Surfaces historical_only, hypothesis_only, and superseded<br>separately with explicit verdicts"]
+        M3["Selective Primary-Source Escalation<br>read source or run focused test before editing"]
     end
 ```
 
@@ -72,12 +72,12 @@ A permanent invariant of Memory Core v1 is that **historical veracity and curren
 
 ```mermaid
 flowchart LR
-    subgraph Stored["1. Stored Lifecycle Status (Persisted)"]
-        F["Facts:<br/>active | candidate | superseded | invalid"]
-        E["Episodes:<br/>unresolved | verified_offline | verified_on_fixtures<br/>historical_observation | historical_failure | historical_verified_repair"]
+    subgraph Stored["Stage A: Stored Lifecycle Status"]
+        F["Facts<br>active, candidate, superseded, invalid"]
+        E["Episodes<br>unresolved, verified_offline, verified_on_fixtures,<br>historical_observation, historical_failure, historical_verified_repair"]
     end
 
-    subgraph Elig["2. Per-Checkout Eligibility (Computed at Read Time)"]
+    subgraph Elig["Stage B: Per-Checkout Eligibility"]
         C1["current"]
         C2["needs_verification"]
         C3["historical_only"]
@@ -85,9 +85,9 @@ flowchart LR
         C5["unconfirmed"]
     end
 
-    subgraph App["3. Episode Applicability (Task-Specific)"]
+    subgraph App["Stage C: Episode Applicability"]
         A1["applicable_advice"]
-        A2["hypothesis_only (test idea)"]
+        A2["hypothesis_only test idea"]
         A3["trigger_absent"]
     end
 
@@ -99,12 +99,12 @@ flowchart LR
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Current: Source present & bytes/versions verified
-    Current --> Current: Tier 1: Unambiguous rename + identical SHA-256 + same scope\n(update provenance, zero cascade)
-    Current --> NeedsVerification: Tier 2: Bytes changed, dirty cited file,\nambiguous rename, scope change, or version drift
-    Current --> Blocked: Tier 3: Source deleted with no confirmed successor\nOR status becomes superseded / invalid
-    NeedsVerification --> Current: Revalidated against primary code/tests
-    NeedsVerification --> NeedsVerification: Cascades to hard depends_on dependents\n(never cascades across related_episodes)
+    [*] --> Current: Source present and bytes/versions verified
+    Current --> Current: Tier 1 unambiguous rename with same SHA-256 and scope
+    Current --> NeedsVerification: Tier 2 bytes changed, dirty file, ambiguous rename, or version drift
+    Current --> Blocked: Tier 3 source deleted with no successor or superseded/invalid
+    NeedsVerification --> Current: Revalidated against primary code and tests
+    NeedsVerification --> NeedsVerification: Cascades to hard depends_on dependents only
     Blocked --> NeedsVerification: Cascades to hard depends_on dependents
 ```
 
@@ -114,21 +114,21 @@ stateDiagram-v2
 sequenceDiagram
     participant W1 as Worker Agent A
     participant W2 as Worker Agent B
-    participant Coord as Coordinator / Writer (writer.py)
-    participant Store as TransactionalMemoryStore (store.py)
+    participant Coord as Coordinator / Writer
+    participant Store as TransactionalMemoryStore
 
     W1->>Coord: Proposal(actor="worker", active Fact F-10)
     W2->>Coord: Proposal(actor="worker", competing conflict_key Fact F-11)
-    Note over Coord: Never silently overwrite.<br/>Downgrade worker active Facts -> candidate.<br/>Keep competing conflict_key entries for store-wide abstention.
+    Note over Coord: Never silently overwrite.<br>Downgrade worker active Facts to candidate.<br>Keep competing conflict_key entries for store-wide abstention.
 
     Coord->>Store: Acquire POSIX fcntl.flock()
     Store->>Store: Deduplicate by proposal_id (idempotent)
-    Store->>Store: Write records + applied_proposal_ids to .tmp
-    Store->>Store: flush() + os.fsync(tmp_fd)
+    Store->>Store: Write records and applied_proposal_ids to .tmp
+    Store->>Store: flush() and os.fsync(tmp_fd)
     Store->>Store: Atomic os.replace(.tmp, store.json)
     Store->>Store: os.fsync(parent_dir)
     Store-->>Coord: CommitResult (0 lost updates, crash-recoverable)
-    Note over Store: If JSON is a derived_from YAML cache,<br/>direct mutations raise PermissionError.
+    Note over Store: If JSON is a derived_from YAML cache,<br>direct mutations raise PermissionError.
 ```
 
 ---

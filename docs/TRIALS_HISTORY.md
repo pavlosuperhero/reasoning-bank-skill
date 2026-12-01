@@ -10,12 +10,12 @@ Every metric below comes directly from executed runs recorded in [`DECISION.md`]
 
 ```mermaid
 flowchart LR
-    R0["Phase 0<br/>Research Audit<br/>Report A vs Report B<br/>+ Oracle Grounding"] --> R1
-    R1["Phase 1<br/>Synthetic Replay &<br/>Track 1 Live Sweep<br/>(agy 1.5.21, 48 runs)"] --> R2
-    R2["Phase 2<br/>Real Aider P1/P2 Audit<br/>Found: 7/7 drifted hashes<br/>& 64.1% wasted context"] --> R3
-    R3["Phase 3<br/>Real Aider + Qwen 3.6 35B<br/>P3/P4 Pilot (24 runs) &<br/>Frozen Ablation (20 runs)"] --> R4
-    R4["Phase 4<br/>Precision Pruning &<br/>Dual Read Modes<br/>Precision@3: 42% -> 84%"] --> R5
-    R5["Phase 5<br/>Memory Core v1 Freeze<br/>100k Scale (0.006ms p50)<br/>+ POSIX Crash Safety"]
+    R0["Phase 0<br>Research Audit<br>Report A vs Report B<br>and Oracle Grounding"] --> R1
+    R1["Phase 1<br>Synthetic Replay and<br>Track 1 Live Sweep<br>agy 1.5.21, 48 runs"] --> R2
+    R2["Phase 2<br>Real Aider P1/P2 Audit<br>7/7 drifted hashes<br>64.1% wasted context"] --> R3
+    R3["Phase 3<br>Real Aider + Qwen 3.6 35B<br>P3/P4 Pilot 24 runs<br>Frozen Ablation 20 runs"] --> R4
+    R4["Phase 4<br>Precision Pruning and<br>Dual Read Modes<br>Precision@3: 42% to 84%"] --> R5
+    R5["Phase 5<br>Memory Core v1 Freeze<br>100k Scale 0.006ms p50<br>POSIX Crash Safety"]
 ```
 
 ---
