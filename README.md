@@ -124,3 +124,10 @@ python3 -B -m unittest discover -s trials -v
 python3 -B evaluation/compare.py --details
 python3 -B trials/runner.py --preflight
 ```
+
+---
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE) — permissive open-source use with an explicit patent grant and contributor attribution, compatible with voluntary donations (see [.github/FUNDING.yml](.github/FUNDING.yml) to enable a Ko-fi Sponsor link).
+
