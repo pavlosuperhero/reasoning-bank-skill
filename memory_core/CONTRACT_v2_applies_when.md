@@ -80,12 +80,12 @@ Step B is a fixed pipeline. **The order is mandatory** (closes G2): two implemen
 | 2 | **Input integrity.** The claim set is non-empty; the task hash equals the hash of the task answered. Then, **per claim**: its witness is a code-point slice of the unmodified task | empty set → `unconfirmed/no_witness`; task-hash mismatch → `unconfirmed/witness_not_in_task` (whole set). A claim whose own witness is not a slice is **rejected** (reason `witness_not_in_task` in the trace); the other claims continue |
 | 3 | **Derived safety gates, per claim**, computed from the clause containing that claim's witness **whether or not the construction is supported**: negation / prohibition, explain-only, hypothetical, question | a claim whose clause is a proved negation or prohibition is **rejected** as `negated` / `prohibited` (verdict for that claim `excluded`); proved explain-only or hypothetical → rejected `explain_only` / `hypothetical_only` (`excluded`); question or undecidable intent → rejected `uncertain_intent` (`unconfirmed`). The other claims continue |
 | 4 | **Consistency between claims about the same pair** (G6) | two claims with the same `(action, target)` whose polarity differs make **both** rejected with `contradicting_claims`, wherever their witnesses lie. Hints are compared at two levels, and both are in force:
-| 4b | **Task-text contradiction scan** (plus unresolved cancellation; independent of which claims were submitted). For every claim still alive the verifier scans the **whole task text**, clause by clause, with the record's lexicon and the global lists, for any other mention of that claim's **target** outside its own witness and for any **unresolved cancellation / retraction** anywhere in the task | (a) another clause with a lexicon form of the claim's action and target, in the §2.3.2 order, **and** a negation form: *text contradiction*, the claim is rejected `contradicting_claims`, whether or not a claim was submitted for that clause; (b) **any other mention of the target that is not a recognised negated construction** (an action form the lexicon does not list, the target before the action, an un-negated repeat, or a second mention inside the claim's own clause) cannot be proved harmless: the claim is rejected `uncertain_intent`; (c) **unresolved cancellation or targetless retraction**: any clause containing a cancellation/retraction marker from §2.3.3, OR a negation form from §2.3.3 whose clause has no explicit non-pronoun object (bare negation or anaphoric object only, e.g. `Actually, cancel that.`, `Don't do that.`), cannot be proved not to retract the claim: the claim is rejected `uncertain_intent`; (d) a clause without the target, without a cancellation/retraction marker, and without a targetless/anaphoric negation (e.g. a negation of an explicit different object such as `Do not change logging.`) has no effect. The clause that contains the witness is judged at stage 3, identified by position, not by matching text |
+| 4b | **Task-text contradiction scan** (plus unresolved cancellation; independent of which claims were submitted). For every claim still alive the verifier scans the **whole task text**, clause by clause, with the record's lexicon and the global lists, for any **additional** mention of that claim's **target** outside its own witness and for any **unresolved cancellation / retraction** anywhere in the task | (a) another clause with a lexicon form of the claim's action and target, in the §2.3.2 order, **and** a negation form: *text contradiction*, the claim is rejected `contradicting_claims`, whether or not a claim was submitted for that clause; (b) **any other mention of the target outside the claim's witness that is not a recognised negated construction** (a mention in another clause — an action form the lexicon does not list, the target before the action, an un-negated repeat — or a second mention inside the claim's own clause when the witness already contains a bound target form) cannot be proved harmless: the claim is rejected `uncertain_intent`. If the witness itself contains **no** bound target form at all (e.g. a truncated witness like `E-09` whose sole target mention lies later in the same clause), stage 4b(b) does not preempt stage 5 (`binding_failed`); (c) **unresolved cancellation or targetless retraction**: any clause containing a cancellation/retraction marker from §2.3.3, OR a negation form from §2.3.3 whose clause has no explicit non-pronoun object (bare negation or anaphoric object only, e.g. `Actually, cancel that.`, `Don't do that.`), cannot be proved not to retract the claim: the claim is rejected `uncertain_intent`; (d) a clause without the target, without a cancellation/retraction marker, and without a targetless/anaphoric negation (e.g. a negation of an explicit different object such as `Do not change logging.`) has no effect. The clause that contains the witness is judged at stage 3, identified by position, not by matching text |
      - *Within one claim (§2.1):* a hint that disagrees with the derived value rejects that claim, reason `contradicting_claims` when the hint is `affirmed`/`negated`/`prohibited` against the opposite derived polarity, and also when the hint is `uncertain` (a classifier that doubts its own claim cannot confirm it). A derived `negated`/`prohibited` reading wins first at stage 3 and is reported as `excluded` regardless of the hint, because that is evidence from the text.
      - *Between two different claims:* opposite effective polarity on the same pair rejects both.
      A hint can never rescue a claim. Rejected claims never provide evidence for another claim |
-| 5 | **Construction binding** (§2.3.2) of each remaining claim | claim with no supported construction is marked *construction-failed* (`binding_failed` or `unsupported_construction`); the pipeline continues |
-| 6 | **Optional host confirmation** (§2.4), only for construction-failed claims | invalid confirmation → `unconfirmed/confirmation_invalid` |
+| 5 | **Construction binding** (§2.3.2) of each remaining claim, in two mutually exclusive sub-steps: **5a** lexicon binding of `ACTION_FORM` and `TARGET_FORM` inside the witness (`binding_failed`), then **5b** whole-clause syntactic construction check (`unsupported_construction`) | claim failing 5a is marked *construction-failed* (`binding_failed`); claim passing 5a but failing 5b is marked *construction-failed* (`unsupported_construction`); when both hold, 5a (`binding_failed`) applies first; the pipeline continues |
+| 6 | **Optional host confirmation** (§2.4), only for construction-failed claims and only when a separate trusted `host_context` (`source == "host_api"`) vouches for delivery | absent trusted host delivery → `confirmation` ignored completely (steps 2–6 not evaluated; stage 5 reason stands, or `needs_trusted_confirmation` if trusted `host_context` reports `confirmation_channel_available == true`); host-delivered confirmation failing §2.4.3 steps 2–4 or 6 → `unconfirmed/confirmation_invalid`; failing step 5 → `unconfirmed/rule_not_matched` |
 | 7 | **Rule match.** A bound or confirmed `(action, target)` is a pair of `applies_when.any`; `require` holds; no `excludes` entry matches | no pair → `unconfirmed/rule_not_matched`; `require` unmet → `unconfirmed/scope_mismatch`; `excludes` hit → `excluded/<exclude reason>`; otherwise `verified/ok` |
 | 8 | **v1 governance** (freshness, dependencies, conflicts, budget) | outside the applicability verdict (§6) |
 
@@ -162,7 +162,7 @@ applies_when:
 ```
 
 Rules:
-1. Forms are lowercase strings compared after Unicode NFC normalisation and case folding. No stemming, no fuzzy matching, no edit distance.
+1. Forms are lowercase strings compared at **whole-token (word) boundaries** after Unicode NFC normalisation and case folding. No stemming, no fuzzy matching, no edit distance, and no mid-word substring matching (for example, lexicon form `change` does not match `changed` or `unchanged`).
 2. A form belongs to exactly one `action` or one `target` within a record; a duplicate form is a schema error and the record has no usable rule (`unknown_schema_version`-style fail closed, reason `invalid_lexicon`).
 3. The lexicon is authored with the rule and reviewed like code. A classifier cannot add, remove or alter entries. Records without a `lexicon` have no supported construction, so only `trusted_confirmation` can verify them.
 4. Negation forms are a fixed, versioned, **global** list in this contract (§2.3.3), not per record.
@@ -189,6 +189,12 @@ and, in addition:
 6. `polarity` is derived by the verifier (`affirmed` iff rules 2–4 hold, `negated` if a negation form is present in the clause). The classifier's `polarity` field is ignored for verification.
 
 Anything else (passive voice, relative clauses, coordination or any other word between `ACTION_FORM` and `TARGET_FORM` that is not an allowed function word, any unlisted `clause_prefix`, pronoun targets, quoted text) is **not supported**. Text *after* `TARGET_FORM` (`trailing`) is not part of the construction and is not examined for binding, except for the clause-wide negation check of rule 4 and the stage 4b scan. It does not by itself make a construction unsupported.
+
+**Deterministic Stage 5 reason boundary (`binding_failed` vs `unsupported_construction`):** Stage 5 evaluates two mutually exclusive sub-steps in fixed order:
+1. **`binding_failed` (checked first):** in the witness, the verifier fails to bind a whole-token lexicon `ACTION_FORM` for the claimed `action` **or** fails to bind a whole-token lexicon `TARGET_FORM` for the claimed `target` (for example: an unlisted verb such as `alter`, `changed`, or `перепиши`; an unlisted or partial target such as `scoring` or `proposal logging`; a pronoun target such as `it`; or a target occurring only outside the witness).
+2. **`unsupported_construction` (checked only if both forms bound inside the witness):** both `ACTION_FORM` and `TARGET_FORM` are recognised in the record's lexicon inside the witness, **but** the clause fails a syntactic construction constraint (wrong order with target before action, disallowed `clause_prefix` such as `Stop`/`Skip`/`Припини`, unsupported `gap` exceeding two allowed function words or containing a non-function word, intervening lexicon form of another action/target, or a clause separator inside the witness).
+
+When both conditions hold (for example, passive voice `Proposal scoring should be changed` where `changed` is absent from the lexicon and the target also precedes the verb), `binding_failed` applies first.
 
 A clause that ends in `?`, or that begins with an interrogative or modal form (`should`, `could`, `would`, `can`, `may` and their UK counterparts) is a **question**: its `intent` is `unknown`.
 
@@ -222,11 +228,24 @@ The lists are part of the schema: extending one is an additive change requiring 
 
 #### 2.4.1 Trust boundary
 
-Memory Core **cannot tell whether a human or an agent started a process** when both have the same rights. Therefore no value inside the process can establish trust by itself. A confirmation counts only if it reaches the verifier through a **host channel that the model cannot write to**, and the host (not the JSON) vouches for `issuer_id`. If no such channel exists, `trusted_confirmation` is unavailable and the skill stays fail-closed: ambiguous tasks remain `unconfirmed`. The skill keeps working without any host adapter, because G1 does not need one.
+Memory Core **cannot tell whether a human or an agent started a process** when both have the same rights. Therefore no value inside the process — and no field inside the `confirmation` JSON object itself — can establish trust by itself. A confirmation counts only if it reaches the verifier through a **host channel that the model cannot write to**, attested by a separate trusted `host_context` input (`source == "host_api"`). Any `delivered_via`, `current_session_id`, `current_checkout_revision`, or `claimed_issuer` field placed inside the `confirmation` payload is **untrusted and ignored**: it proves neither authenticated delivery, nor issuer identity, nor current session/checkout state. If trusted `host_context` is absent (`null`) or has `source != "host_api"`, it is ignored as absent, `trusted_confirmation` is unavailable, and the skill stays fail-closed: ambiguous tasks remain `unconfirmed`. The skill keeps working without any host adapter, because G1 does not need one.
+
+Trusted `host_context` (separate host API input, never read from task text, claims, CLI flags, repo files, or the `confirmation` JSON):
+
+```yaml
+host_context:
+  source: host_api                           # any other value is untrusted and ignored as absent
+  confirmation_channel_available: true       # whether the host offers an authenticated channel
+  confirmation_delivered_via_host_channel: true  # host attests this confirmation arrived on that channel
+  current_session_id: "S-1"                  # live session id supplied by the host
+  current_checkout_revision: "rev-1"         # live checkout revision supplied by the host
+  attested_issuer_id: "verified_host_actor"  # issuer identity vouched for by the host
+```
 
 | Input path | Counts as confirmation? |
 | --- | --- |
-| Host-authenticated channel (out of the model's control) | **Yes**, if it validates (§2.4.3) |
+| Host-authenticated channel attested by trusted `host_context` (`source == "host_api"`, `confirmation_channel_available == true`, `confirmation_delivered_via_host_channel == true`) | **Yes**, if it validates (§2.4.3) |
+| Self-asserted JSON fields inside `confirmation` (e.g. `delivered_via: "host_channel"`, `current_session_id`, `current_checkout_revision`, `claimed_issuer`) without trusted `host_context` | **No** (ignored completely at Stage 6) |
 | LLM output, including a `trusted_source` / `issuer_id` field in it | **No** |
 | CLI flag such as `--trusted-role=owner`, or any argument the calling process supplies | **No** |
 | `AGENTS.md`, YAML, JSON or any file in the repository or working directory | **No** (the agent can edit them) |
@@ -239,7 +258,7 @@ Memory Core **cannot tell whether a human or an agent started a process** when b
 confirmation:
   schema_version: 1
   source_type: host_authenticated
-  issuer_id: <attested by the host, never taken from this JSON>
+  issuer_id: <attested by trusted host_context.attested_issuer_id, never taken from this JSON>
   session_id: "..."
   task_sha256: "..."            # hash of the task being answered
   episode_id: R-002
@@ -258,18 +277,18 @@ confirmation:
 
 #### 2.4.3 Validation (all must hold; checked in this order)
 
-1. Delivered through the host channel (§2.4.1); otherwise ignored entirely.
+1. **Authenticated host delivery gate:** a separate trusted `host_context` (`source == "host_api"`) is present with `confirmation_channel_available == true` and `confirmation_delivered_via_host_channel == true` (§2.4.1). Self-supplied fields inside `confirmation` (`delivered_via`, `current_session_id`, `current_checkout_revision`, `claimed_issuer`) never satisfy this check. If step 1 fails, `confirmation` is **ignored completely** (steps 2–6 are not evaluated, as if `confirmation` were absent).
 2. `schema_version == 1`, `source_type == host_authenticated`, `decision == confirm`, `scope == single_task`.
-3. `task_sha256`, `episode_id`, `episode_digest`, `checkout_revision` and `session_id` equal the values of the current task, record, and trusted `host_context` (`current_checkout_revision`, `current_session_id`).
+3. Trusted `host_context` supplies non-empty `current_checkout_revision`, `current_session_id`, and `attested_issuer_id`, and `task_sha256`, `episode_id`, `episode_digest`, `checkout_revision`, and `session_id` equal the values of the current task, record, and trusted `host_context` (`current_checkout_revision`, `current_session_id`).
 4. `evidence.witness` is a slice of the unmodified task (I-3) and `(evidence.action, evidence.target, evidence.witness)` matches a construction-failed claim from stage 5 (which already passed stages 2–4b).
 5. `(evidence.action, evidence.target)` is a pair in the record's `applies_when.any`; otherwise the result is `rule_not_matched`.
 6. `rule_id` names a rule whose pair equals the evidence pair.
 
-A confirmation that fails 2-4 or 6 gives `unconfirmed` / `confirmation_invalid`. Failure at 1 means the input is ignored, as if absent.
+A confirmation that passes step 1 and fails 2–4 or 6 gives `unconfirmed` / `confirmation_invalid`; failing step 5 gives `unconfirmed` / `rule_not_matched`. Failure at step 1 means the confirmation is ignored completely, as if absent (so the claim keeps its Stage 5 reason `binding_failed` or `unsupported_construction`, or `needs_trusted_confirmation` if trusted `host_context` reports `confirmation_channel_available == true` without a host-delivered confirmation).
 
 #### 2.4.4 What a confirmation may and may not do
 
-**Derived safety gates are evaluated on the task, independently of construction, and run before a confirmation is considered.** Negation (§2.3.2 rule 3), explain-only and hypothetical intent, and contradicting claims are derived from the clause that contains the witness *even when the construction itself is unsupported*; if any fires, the result is that reason and a confirmation is never looked at. (Found by the G10 cross-check on C-13: without this, "Do not alter the proposal scoring" had a construction failure that a confirmation could remove, silently dropping the negation. The full ordering of checks is gap G2 and is not decided here.)
+**Derived safety gates are evaluated on the task, independently of construction, and run before a confirmation is considered.** Negation (§2.3.2 rule 4), explain-only and hypothetical intent, and contradicting claims are derived from the clause that contains the witness *even when the construction itself is unsupported*; if any fires, the result is that reason and a confirmation is never looked at. (Found by the G10 cross-check on C-13: without this, "Do not alter the proposal scoring" had a construction failure that a confirmation could remove, silently dropping the negation. The full ordering of checks is gap G2 and is not decided here.)
 
 It may resolve only the **construction** failures of §2.3.2: `unsupported_construction` and `binding_failed` on a submitted claim (it covers wording the verifier cannot parse, and nothing more). It cannot create a claim from nothing, so `no_witness` is not overridable.
 

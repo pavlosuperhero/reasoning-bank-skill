@@ -1,12 +1,13 @@
 {
- "note": "Refrozen after independent audit round 3 amendments (115 cases; DRAFT_V2; no runtime verifier implemented). Any change invalidates the freeze and needs a new blind review.",
+ "note": "Refrozen after blind review round 3 adjudication (117 cases; G10 host_context trust boundary, mutually exclusive Stage 5, Stage 4b/E-09 clarification; DRAFT_V2; no runtime verifier implemented; holdout closed). Any change invalidates the freeze and needs a new blind review.",
  "files": {
   "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
-  "cases.jsonl": "17b42cfc7b3c0745af17eeb9afd030e03e94c91cc542c920019b56ee5b2d0ddd",
+  "cases.jsonl": "af8cc0555139b2190dfb823c3fc29c62d595e73712a8a2296b1ea7a4dd606ee0",
   "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
   "adjudication_g2_aggregation.json": "653fc7585d5e0df98614666eac8b954fe8024451eabf2719d866a0a8edfc4638",
   "adjudication_blind_round2.json": "5ece4bc743da0f1f3e0fcfc9ab25c370cc5f6763977ef9f91c2c8dbe5c9d83f3",
   "adjudication_audit_round3.json": "5b2d9cc45ff5f57f1e43f1a56ce2b3c008b471e9706bcdb77c9fa5d353f2ca02",
-  "CONTRACT_v2_applies_when.md": "e2620c3c8e86cf49a962cd753c6957e29ffc82b7d842d0b7ccea886d81357d7e"
+  "adjudication_blind_round3.json": "751ed5550cb64cdd37235c5bb571603e8fe9f38ffb729793d411b4f4a65cc090",
+  "CONTRACT_v2_applies_when.md": "5fbbb80ed4a2daf158c3d25ecf4be7a7c1ea35fc7fe960c3a8593d83bda33fdb"
  }
 }

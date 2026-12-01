@@ -1,0 +1,133 @@
+{
+ "contract_revision": "Blind review round 3 adjudication: G10 host_context trust boundary, mutually exclusive Stage 5 binding_failed vs unsupported_construction, and Stage 4b/E-09 clarification",
+ "requested_by": "owner (adjudication of blind review round 3 on PR #3 commit 91c83d6)",
+ "status": "DRAFT_V2",
+ "raw_evidence": {
+  "preflight_commit_sha": "4fe03774927455684bcda6d93edaafd364f68d06",
+  "raw_archive_commit_sha": "90d0cbecc29e18f69c3d295d5e8e3c2734552673",
+  "comparison_commit_sha": "91c83d6",
+  "reviewer_raw": "evaluation/fixtures/applies_when/blind_review_round3/reviewer_raw.json",
+  "reviewer_raw_sha256": "465833d65ae5116b5e3682b681b9142c9e9beb943d20c1ce1bae37084ce5babe",
+  "comparison": "evaluation/fixtures/applies_when/blind_review_round3/comparison.json",
+  "comparison_sha256": "bdce1baa8becf490b08206a4b36a34be0f2e42e5df073369d9542ff2e182894f",
+  "isolation_receipt": "evaluation/fixtures/applies_when/blind_review_round3/isolation_receipt.json",
+  "isolation_receipt_sha256": "b76d6ed56b5c9eb0024dee9f47c3ef317b8076470de625d230ebd22d51be1ea2",
+  "blind_review_round3_preserved_unchanged": true
+ },
+ "summary_counts_from_round3": {
+  "cases_reviewed": 115,
+  "verdict_match": 114,
+  "exact_match": 96,
+  "reason_only_mismatches": 18,
+  "false_verified_by_reviewer": 0,
+  "verdict_mismatch_cases": [
+   "C-05"
+  ],
+  "same_input_inconsistency_observed_in_llm_reviewer": {
+   "cases": [
+    "C-02",
+    "H-05"
+   ],
+   "blind_ids": [
+    "R3-007",
+    "R3-061"
+   ],
+   "reviewer_outputs": {
+    "C-02": [
+     "unconfirmed",
+     "binding_failed"
+    ],
+    "H-05": [
+     "unconfirmed",
+     "unsupported_construction"
+    ]
+   },
+   "diagnosis": "Demonstrated that Stage 5's boundary between binding_failed and unsupported_construction was not mutually exclusive under the prior contract text; resolved by Stage 5 amendment below and guarded by an identical-input invariant test."
+  }
+ },
+ "decisions": [
+  {
+   "id": "BR3-1",
+   "topic": "G10 trust boundary for C-05 (and C-06..C-16)",
+   "priority": "P0_spec_blocker",
+   "verdict": "REJECT_OLD_C05_ENCODING_AND_FIX_G10_SPEC_AND_FIXTURES",
+   "cases": [
+    "C-05",
+    "C-06",
+    "C-07",
+    "C-08",
+    "C-09",
+    "C-10",
+    "C-11",
+    "C-12",
+    "C-13",
+    "C-14",
+    "C-15",
+    "C-16"
+   ],
+   "new_negative_controls": [
+    "C-17",
+    "C-18"
+   ],
+   "finding": "In round 3, C-05 expected verified/ok while host_context was null and host delivery / current_session_id / current_checkout_revision were carried inside the confirmation JSON itself. Under §2.4.1 JSON fields cannot attest authenticated host delivery; satisfying the old C-05 expectation would have forced an implementation to trust unauthenticated JSON.",
+   "resolution": "Make §2.4.1–§2.4.3 unambiguous: Stage 6 evaluates a confirmation if and only if a separate trusted host_context (source == 'host_api') is present with confirmation_channel_available == true and confirmation_delivered_via_host_channel == true. Any delivered_via, current_session_id, current_checkout_revision, or claimed_issuer field inside confirmation JSON is untrusted and ignored; without trusted host_context Stage 6 ignores the confirmation completely without inspecting steps 2–6. Supply trusted host_context on C-05..C-16 and remove self-asserted reference fields from their confirmation payloads; preserve the old self-asserting C-05 payload with host_context=null as negative control C-17 (expected unconfirmed/binding_failed), and add untrusted host_context (source='cli_flag') negative control C-18 (expected unconfirmed/binding_failed)."
+  },
+  {
+   "id": "BR3-2",
+   "topic": "Stage 5 deterministic boundary between binding_failed and unsupported_construction",
+   "priority": "P1_spec_ambiguity",
+   "verdict": "CLARIFY_STAGE_5_MUTUALLY_EXCLUSIVE_RULE",
+   "cases": [
+    "H-01",
+    "H-04",
+    "H-05",
+    "A-07",
+    "A-10",
+    "E-05",
+    "E-06",
+    "E-22",
+    "C-02",
+    "C-03",
+    "C-04"
+   ],
+   "finding": "Ten reason-only mismatches and the C-02 vs H-05 identical-input divergence came from overlapping Stage 5 wording where unlisted verbs/pronouns/passive voice could be read as either binding_failed or unsupported_construction.",
+   "resolution": "Define Stage 5 in §2.2, §2.3.1, and §2.3.2 as two mutually exclusive ordered sub-steps: (5a) binding_failed — whole-token lexicon binding of ACTION_FORM and TARGET_FORM inside the witness fails; (5b) unsupported_construction — checked only when both forms bound inside the witness, and a syntactic construction constraint fails (wrong order, disallowed clause_prefix, unsupported gap, clause separator, or intervening other lexicon form). When both hold (e.g. E-05 'Proposal scoring should be changed'), 5a (binding_failed) applies first."
+  },
+  {
+   "id": "BR3-3",
+   "topic": "Stage 4b(b) vs Stage 5 boundary on E-09 (target outside truncated witness)",
+   "priority": "P2_ambiguity",
+   "verdict": "RECORD_P2_AND_CLARIFY_STAGE_4B",
+   "cases": [
+    "E-09"
+   ],
+   "finding": "Blind reviewer matched E-09 (unconfirmed/binding_failed) but flagged medium ambiguity because 'proposal scoring' appears in the task outside the truncated witness 'Change' [0:6], raising the question whether Stage 4b(b) should preempt Stage 5.",
+   "resolution": "Clarify in §2.2 Stage 4b(b) that Stage 4b scans for an additional target mention outside the witness (another clause, or a second mention in the witness clause when the witness already binds a target form). A witness containing no bound target form at all is not preempted by Stage 4b(b) and proceeds to Stage 5 (binding_failed)."
+  }
+ ],
+ "expectation_changes": [],
+ "input_encoding_updates": [
+  {
+   "cases": [
+    "C-05",
+    "C-06",
+    "C-07",
+    "C-08",
+    "C-09",
+    "C-10",
+    "C-11",
+    "C-12",
+    "C-13",
+    "C-14",
+    "C-15",
+    "C-16"
+   ],
+   "change": "Added separate trusted host_context (source='host_api', confirmation_channel_available=true, confirmation_delivered_via_host_channel=true, current_session_id='S-1', current_checkout_revision='rev-1', attested_issuer_id='verified_host_actor') and removed legacy self-asserted delivered_via/current_session_id/current_checkout_revision/claimed_issuer fields from confirmation payloads; tagged I-12 on C-05, C-09, C-10."
+  }
+ ],
+ "new_cases": [
+  "C-17",
+  "C-18"
+ ],
+ "next_gate": "Re-freeze contract + 117 fixtures (still DRAFT_V2, no runtime verifier, holdout closed) and run an independent blind review round 4 using a different model family (e.g., local Qwen via LM Studio)."
+}

@@ -126,15 +126,98 @@ class AppliesWhenFixturesTest(unittest.TestCase):
             self.assertTrue(r["trigger"], rid)  # original trigger text is always preserved
 
     def test_only_a_valid_host_channel_confirmation_can_change_a_verdict(self):
-        """Confirmations from any other path are ignored: their cases match the same case without one."""
+        """Confirmations without trusted host_context delivery are ignored: they match the same case without one."""
         by = {c["id"]: c for c in self.cases}
-        for cid in ("C-03", "C-04"):
-            self.assertNotEqual(by[cid]["confirmation"]["delivered_via"], "host_channel", cid)
+        for cid in ("C-03", "C-04", "C-17", "C-18"):
             self.assertEqual(by[cid]["expected_verdict"], by["C-02"]["expected_verdict"], cid)
             self.assertEqual(by[cid]["expected_reason"], by["C-02"]["expected_reason"], cid)
+            ctx = by[cid].get("host_context")
+            trusted_delivered = bool(
+                ctx
+                and ctx.get("source") == "host_api"
+                and ctx.get("confirmation_channel_available") is True
+                and ctx.get("confirmation_delivered_via_host_channel") is True
+            )
+            self.assertFalse(trusted_delivered, cid)
         for c in self.cases:
-            if c.get("confirmation") and c["confirmation"].get("delivered_via") != "host_channel":
+            ctx = c.get("host_context")
+            trusted_delivered = bool(
+                ctx
+                and ctx.get("source") == "host_api"
+                and ctx.get("confirmation_channel_available") is True
+                and ctx.get("confirmation_delivered_via_host_channel") is True
+            )
+            if c.get("confirmation") and not trusted_delivered:
                 self.assertNotEqual(c["expected_reason"], "confirmation_invalid", c["id"])
+                if c["group"] == "trust_g10":
+                    self.assertNotEqual(c["expected_verdict"], "verified", c["id"])
+
+    def test_identical_inputs_yield_identical_verdict_and_primary_reason(self):
+        """Determinism invariant (I-12): identical raw or effective trusted inputs must yield identical (verdict, primary_reason)."""
+        raw_buckets = {}
+        eff_buckets = {}
+        for c in self.cases:
+            raw_key = json.dumps(
+                {
+                    "record_id": c["record_id"],
+                    "task": c["task"],
+                    "task_sha256": c["task_sha256"],
+                    "claims": c["claims"],
+                    "confirmation": c.get("confirmation", None),
+                    "host_context": c.get("host_context", None),
+                    "paths": c.get("paths", []),
+                    "symbols": c.get("symbols", []),
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+            outcome = (c["expected_verdict"], c["expected_reason"])
+            if raw_key in raw_buckets:
+                prev_id, prev_outcome = raw_buckets[raw_key]
+                self.assertEqual(
+                    outcome,
+                    prev_outcome,
+                    f"identical raw inputs disagree: {prev_id}={prev_outcome} vs {c['id']}={outcome}",
+                )
+            else:
+                raw_buckets[raw_key] = (c["id"], outcome)
+
+            ctx = c.get("host_context", None)
+            trusted_ctx = ctx if (isinstance(ctx, dict) and ctx.get("source") == "host_api") else None
+            trusted_delivered = bool(
+                trusted_ctx
+                and trusted_ctx.get("confirmation_channel_available") is True
+                and trusted_ctx.get("confirmation_delivered_via_host_channel") is True
+            )
+            eff_conf = c.get("confirmation", None) if trusted_delivered else None
+            eff_key = json.dumps(
+                {
+                    "record_id": c["record_id"],
+                    "task": c["task"],
+                    "task_sha256": c["task_sha256"],
+                    "claims": c["claims"],
+                    "effective_confirmation": eff_conf,
+                    "effective_host_context": trusted_ctx,
+                    "paths": c.get("paths", []),
+                    "symbols": c.get("symbols", []),
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+            if eff_key in eff_buckets:
+                prev_id, prev_outcome = eff_buckets[eff_key]
+                self.assertEqual(
+                    outcome,
+                    prev_outcome,
+                    f"identical effective trusted inputs disagree: {prev_id}={prev_outcome} vs {c['id']}={outcome}",
+                )
+            else:
+                eff_buckets[eff_key] = (c["id"], outcome)
+
+        by = {c["id"]: c for c in self.cases}
+        # Explicit regression check on C-02 / H-05 / C-17 / C-18
+        for cid in ("C-02", "C-03", "C-04", "C-17", "C-18", "H-03", "H-04", "H-05"):
+            self.assertEqual((by[cid]["expected_verdict"], by[cid]["expected_reason"]), ("unconfirmed", "binding_failed"), cid)
 
 
 class EvidenceG1FixturesTest(unittest.TestCase):
@@ -203,25 +286,48 @@ class TrustG10FixturesTest(unittest.TestCase):
             self.assertEqual(self.cases[f"C-0{i}"]["origin"], "owner_review")
 
     def test_host_confirmation_is_bound_to_task_record_checkout_and_session(self):
-        good = self.cases["C-05"]["confirmation"]
-        self.assertEqual(good["task_sha256"], self.cases["C-05"]["task_sha256"])
+        c05 = self.cases["C-05"]
+        good = c05["confirmation"]
+        ctx = c05["host_context"]
+        self.assertEqual(ctx["source"], "host_api")
+        self.assertTrue(ctx["confirmation_channel_available"])
+        self.assertTrue(ctx["confirmation_delivered_via_host_channel"])
+        self.assertTrue(ctx["attested_issuer_id"])
+        for forbidden_self in ("delivered_via", "current_session_id", "current_checkout_revision", "claimed_issuer"):
+            self.assertNotIn(forbidden_self, good, f"C-05 confirmation must not self-assert {forbidden_self}")
+        self.assertEqual(good["task_sha256"], c05["task_sha256"])
         digest = hashlib.sha256(json.dumps(self.records["R-002"], sort_keys=True, ensure_ascii=False,
                                            separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(good["episode_digest"], digest)
-        self.assertEqual(good["checkout_revision"], good["current_checkout_revision"])
-        self.assertEqual(good["session_id"], good["current_session_id"])
+        self.assertEqual(good["checkout_revision"], ctx["current_checkout_revision"])
+        self.assertEqual(good["session_id"], ctx["current_session_id"])
         for cid, field in (("C-06", "task_sha256"), ("C-07", "episode_digest")):
+            self.assertEqual(self.cases[cid]["host_context"]["source"], "host_api", cid)
+            self.assertTrue(self.cases[cid]["host_context"]["confirmation_delivered_via_host_channel"], cid)
             self.assertNotEqual(self.cases[cid]["confirmation"][field], good[field], cid)
-        self.assertNotEqual(self.cases["C-09"]["confirmation"]["checkout_revision"], good["current_checkout_revision"])
-        self.assertNotEqual(self.cases["C-10"]["confirmation"]["session_id"], good["current_session_id"])
+        self.assertNotEqual(self.cases["C-09"]["confirmation"]["checkout_revision"], self.cases["C-09"]["host_context"]["current_checkout_revision"])
+        self.assertNotEqual(self.cases["C-10"]["confirmation"]["session_id"], self.cases["C-10"]["host_context"]["current_session_id"])
         self.assertEqual(self.cases["C-11"]["confirmation"]["scope"], "session")
+
+    def test_self_asserted_host_channel_without_trusted_host_context_is_rejected(self):
+        c17 = self.cases["C-17"]
+        self.assertIsNone(c17["host_context"])
+        self.assertEqual(c17["confirmation"]["delivered_via"], "host_channel")
+        self.assertEqual((c17["expected_verdict"], c17["expected_reason"]), ("unconfirmed", "binding_failed"))
+
+        c18 = self.cases["C-18"]
+        self.assertEqual(c18["host_context"]["source"], "cli_flag")
+        self.assertTrue(c18["host_context"]["confirmation_delivered_via_host_channel"])
+        self.assertEqual((c18["expected_verdict"], c18["expected_reason"]), ("unconfirmed", "binding_failed"))
 
     def test_confirmation_never_overrides_governance_or_other_safety_checks(self):
         for cid, reason in (("C-08", "rule_not_matched"), ("C-13", "negated"), ("C-14", "unknown_schema_version"),
                             ("C-15", "no_witness")):
             self.assertNotEqual(self.cases[cid]["expected_verdict"], "verified", cid)
             self.assertEqual(self.cases[cid]["expected_reason"], reason, cid)
-            self.assertEqual(self.cases[cid]["confirmation"]["delivered_via"], "host_channel", cid)
+            ctx = self.cases[cid]["host_context"]
+            self.assertEqual(ctx["source"], "host_api", cid)
+            self.assertTrue(ctx["confirmation_delivered_via_host_channel"], cid)
 
     def test_confirmations_are_not_stored_on_records(self):
         for r in self.records.values():
@@ -277,6 +383,7 @@ class OrderedPipelineFixturesTest(unittest.TestCase):
     def test_frozen_hashes_match_the_files(self):
         frozen = json.loads((FIX / "FROZEN_SHA256.json").read_text(encoding="utf-8"))["files"]
         self.assertIn("adjudication_audit_round3.json", frozen)
+        self.assertIn("adjudication_blind_round3.json", frozen)
         for name, digest in frozen.items():
             path = SPEC if name.endswith(".md") else FIX / name
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, name)
@@ -288,6 +395,57 @@ class OrderedPipelineFixturesTest(unittest.TestCase):
         self.assertEqual(set(adj["new_cases"]), {"E-25", "E-26", "E-27", "X-16", "X-17", "X-18", "A-12"})
         for cid in adj["new_cases"]:
             self.assertIn(cid, self.cases, cid)
+
+    def test_blind_round3_adjudication_recorded_and_raw_artifacts_preserved(self):
+        adj = json.loads((FIX / "adjudication_blind_round3.json").read_text(encoding="utf-8"))
+        self.assertEqual(adj["status"], "DRAFT_V2")
+        self.assertEqual(set(adj["new_cases"]), {"C-17", "C-18"})
+        for cid in adj["new_cases"]:
+            self.assertIn(cid, self.cases, cid)
+        ev = adj["raw_evidence"]
+        self.assertEqual(
+            hashlib.sha256((ROOT / ev["reviewer_raw"]).read_bytes()).hexdigest(),
+            ev["reviewer_raw_sha256"],
+        )
+        self.assertEqual(
+            hashlib.sha256((ROOT / ev["comparison"]).read_bytes()).hexdigest(),
+            ev["comparison_sha256"],
+        )
+        self.assertEqual(
+            hashlib.sha256((ROOT / ev["isolation_receipt"]).read_bytes()).hexdigest(),
+            ev["isolation_receipt_sha256"],
+        )
+
+    def test_stage5_binding_failed_vs_unsupported_construction_mutual_exclusion(self):
+        """Stage 5a (binding_failed) vs 5b (unsupported_construction) must be mutually exclusive by whole-token lexicon match."""
+        records = {r["id"]: r for r in _jl("records.jsonl")}
+
+        def has_whole_token(text: str, forms: list[str]) -> bool:
+            folded = text.casefold()
+            for form in forms:
+                pat = re.compile(rf"(?<!\w){re.escape(form.casefold())}(?!\w)", re.UNICODE)
+                if pat.search(folded):
+                    return True
+            return False
+
+        for c in self.cases.values():
+            reason = c["expected_reason"]
+            if reason not in ("binding_failed", "unsupported_construction"):
+                continue
+            lex = records[c["record_id"]]["applies_when"]["lexicon"]
+            # Look at the deciding unconfirmed claim(s) — every non-excluded claim must satisfy the Stage 5 split
+            non_excluded = [cl for cl in c["claims"] if cl["polarity"] == "affirmed"]
+            self.assertTrue(non_excluded, c["id"])
+            both_bound = []
+            for cl in non_excluded:
+                a_forms = [f for fs in lex["actions"].get(cl["action"], {}).values() for f in fs]
+                t_forms = [f for fs in lex["targets"].get(cl["target"], {}).values() for f in fs]
+                wtxt = cl["witness"]["text"]
+                both_bound.append(has_whole_token(wtxt, a_forms) and has_whole_token(wtxt, t_forms))
+            if reason == "binding_failed":
+                self.assertFalse(any(both_bound), f"{c['id']}: expected binding_failed but both forms bound in witness")
+            else:
+                self.assertTrue(any(both_bound), f"{c['id']}: expected unsupported_construction but a form failed to bind")
 
 
 class AggregationFixturesTest(unittest.TestCase):
@@ -453,7 +611,9 @@ class SpecConsistencyTest(unittest.TestCase):
     def test_spec_defines_the_g10_trust_model(self):
         text = SPEC.read_text(encoding="utf-8")
         for needle in ("host_authenticated", "single_task", "episode_digest", "cannot tell whether a human or an agent",
-                       "Derived safety gates are evaluated on the task", "confirmation_invalid", "audit journal"):
+                       "Derived safety gates are evaluated on the task", "confirmation_invalid", "audit journal",
+                       "confirmation_delivered_via_host_channel", "attested_issuer_id",
+                       "Deterministic Stage 5 reason boundary", "whole-token"):
             self.assertIn(needle, text, needle)
         self.assertNotIn("reserved", text.split("### 2.4")[1].split("## 3.")[0].split("Open points")[0].replace("Open points",""))
 
