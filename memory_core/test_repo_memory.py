@@ -128,6 +128,53 @@ class RepoMemoryTest(unittest.TestCase):
         self.assertEqual(res.stdout.strip(), "")
 
 
+def _documented_commands() -> list[list[str]]:
+    """Every `python3 -m memory_core.cli ...` command quoted in AGENTS.md, as an argv list, with placeholders filled in."""
+    import re
+    import shlex
+    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    fill = {"<task>": "trusted role for propose", "<ID>": "F-002", "<repo-relative path>": "memory_core/cli.py", "<symbol>": "MEMORY_CORE_TRUSTED_ROLE"}
+    out = []
+    for m in re.finditer(r"`(python3 -m memory_core\.cli [^`]+)`", text):
+        cmd = m.group(1)
+        cmd = re.sub(r"\[[^\]]*\]", "", cmd)  # drop optional [--path ...] groups
+        for k, v in fill.items():
+            cmd = cmd.replace(f'"{k}"', shlex.quote(v)).replace(k, shlex.quote(v))
+        out.append(shlex.split(cmd)[1:])  # drop the leading python3
+    return out
+
+
+class DocumentedCommandsTest(unittest.TestCase):
+    """The commands written in AGENTS.md must work, verbatim, on a freshly built cache."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        _copy_repo_memory(self.root)
+        (self.root / "AGENTS.md").write_text((ROOT / "AGENTS.md").read_text(encoding="utf-8"), encoding="utf-8")
+        load_store.build(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_agents_md_documents_query_get_and_verify_cache(self):
+        subcommands = {argv[2] for argv in _documented_commands()}
+        self.assertEqual(subcommands, {"query", "get", "verify-cache"})
+
+    def test_every_documented_command_succeeds_on_a_fresh_cache(self):
+        for argv in _documented_commands():
+            res = subprocess.run([sys.executable, "-B", *argv], cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f"{' '.join(argv)}\n{res.stdout}{res.stderr}")
+            self.assertEqual(json.loads(res.stdout)["status"], "ok", " ".join(argv))
+
+    def test_get_and_verify_cache_without_a_root_fail_loudly_not_silently(self):
+        """Documents why --source-root is required: without it the digests resolve against memory/, and the cache is reported stale."""
+        for sub, extra in (("get", ["--id", "F-001"]), ("verify-cache", [])):
+            res = subprocess.run([sys.executable, "-B", "-m", "memory_core.cli", sub, "--store", "memory/store.jsonl", *extra],
+                                 cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(json.loads(res.stdout)["status"], "stale_derived_cache", sub)
+            self.assertNotEqual(res.returncode, 0, sub)
+
+
 def _copy_repo_memory(dest: Path) -> None:
     for part in ("memory_core", "memory"):
         shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns("store.jsonl*", "__pycache__"))
