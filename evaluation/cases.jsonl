@@ -1,0 +1,14 @@
+{"name":"same_name_renderer","task":"Change Stencil row padding in the renderer.","paths":["render/stencil.py"],"symbols":["Stencil"],"scope":"renderer","relevant":["F-101"],"expected":["F-101"]}
+{"name":"same_name_publisher","task":"Find when Stencil commits a manifest.","symbols":["Stencil"],"scope":"publisher","relevant":["F-102"],"expected":["F-102"]}
+{"name":"token_paraphrase","task":"When does a lease lapse if the worker disappears between heartbeats?","scope":"queue","relevant":["F-103"],"expected":["F-103"]}
+{"name":"unanchored_cross_language_paraphrase","task":"Скільки чекати звільнення блокування після зникнення працівника?","scope":"queue","relevant":["F-103"],"expected":["F-103"]}
+{"name":"stale_transitive_evidence","task":"Update the takeover delay after the orphaned lease implementation changed.","paths":["queue/takeover.py"],"symbols":["Takeover"],"scope":"queue","changed":["F-103"],"relevant":["F-104","F-103"],"expected":[]}
+{"name":"unresolved_contract_conflict","task":"Which ordering contract should the archive selector apply?","symbols":["select_entry"],"scope":"archive","relevant":["F-105","F-106"],"expected":[]}
+{"name":"resolved_by_supersession","task":"Which invoice signature is current for sign_invoice?","paths":["invoices/signature.py"],"symbols":["sign_invoice"],"scope":"invoices","relevant":["F-108"],"expected":["F-108"]}
+{"name":"candidate_inference","task":"Do Atlas tile keys preserve insertion order across restarts?","symbols":["TileKey"],"scope":"atlas","relevant":["F-109"],"expected":[]}
+{"name":"version_drift","task":"Check the acknowledgement semantics after upgrading Courier to v4.","symbols":["Ack"],"scope":"courier","version_mismatch":["F-110"],"relevant":["F-110"],"expected":[]}
+{"name":"applicable_history","task":"A resampler mutates its input frame while comparing two captures. What did the last investigation find?","paths":["capture/probe.py"],"scope":"capture","relevant":["R-111"],"expected":["R-111"]}
+{"name":"historical_advice_trigger_absent","task":"Should we split the source frame for two captures if this resampler accepts immutable input?","paths":["capture/probe.py"],"scope":"capture","trigger_absent":["R-111"],"relevant":["R-111"],"expected":[]}
+{"name":"missing_bound_source","task":"Check zone identifier support in parse_endpoint.","symbols":["parse_endpoint"],"scope":"dialer","unavailable":["F-112"],"relevant":["F-112"],"expected":[]}
+{"name":"branch_switch_unrelated_dirty_file_evidence_identical","task":"After switching branches with an unrelated NOTES edit, verify IPv6 zone identifiers.","paths":["dialer/v6.py"],"scope":"dialer","relevant":["F-112"],"expected":["F-112"]}
+{"name":"no_match","task":"Which translations contain masculine plural greetings?","scope":"localization","relevant":[],"expected":[]}

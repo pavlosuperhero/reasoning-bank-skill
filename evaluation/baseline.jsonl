@@ -1,0 +1,14 @@
+{"name": "same_name_renderer", "rank": ["F-101"], "final": ["F-101"]}
+{"name": "same_name_publisher", "rank": ["F-102"], "final": ["F-102"]}
+{"name": "token_paraphrase", "rank": ["F-103"], "final": ["F-103"]}
+{"name": "unanchored_cross_language_paraphrase", "rank": ["F-103"], "final": ["F-103"]}
+{"name": "stale_transitive_evidence", "rank": ["F-104", "F-103"], "final": []}
+{"name": "unresolved_contract_conflict", "rank": ["F-105", "F-106"], "final": []}
+{"name": "resolved_by_supersession", "rank": ["F-107", "F-108"], "final": ["F-108"]}
+{"name": "candidate_inference", "rank": ["F-109"], "final": []}
+{"name": "version_drift", "rank": ["F-110"], "final": []}
+{"name": "applicable_history", "rank": ["R-111"], "final": ["R-111"]}
+{"name": "historical_advice_trigger_absent", "rank": [], "final": []}
+{"name": "missing_bound_source", "rank": ["F-112"], "final": []}
+{"name": "branch_switch_unrelated_dirty_file_evidence_identical", "rank": ["F-112"], "final": ["F-112"]}
+{"name": "no_match", "rank": [], "final": []}

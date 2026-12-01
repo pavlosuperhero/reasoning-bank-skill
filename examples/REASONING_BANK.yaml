@@ -1,0 +1,20 @@
+schema_version: 1
+repository: synthetic/capture
+episodes:
+  - id: R-001
+    status: verified_on_fixtures
+    scope: Two sequential in-memory samples
+    trigger: Comparing two samples when a probe can mutate its input frame.
+    observation: With a shared frame initially containing 8, the two reads returned 8 and 9.
+    cause:
+      confidence: high
+      explanation: The first probe incremented the byte seen by the second probe.
+    action: Give each probe a fresh copy and check that both read the original value.
+    verification_and_limits: >
+      The shared-frame control returned (8, 9). The compare path returned (8, 8)
+      and preserved the input. Only a synchronous one-byte fixture was exercised.
+    sources:
+      - label: Shared-frame control and separate-frame regression
+        path: capture/test_compare.py
+      - label: Current comparison
+        path: capture/compare.py

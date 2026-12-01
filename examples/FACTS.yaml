@@ -1,0 +1,12 @@
+schema_version: 1
+repository: synthetic/capture
+facts:
+  - id: F-001
+    scope: In-memory capture comparison
+    status: active
+    claim: compare passes each probe its own bytearray initialized from the input frame.
+    sources:
+      - label: compare implementation
+        path: capture/compare.py
+      - label: Two reads and preservation of the input
+        path: capture/test_compare.py

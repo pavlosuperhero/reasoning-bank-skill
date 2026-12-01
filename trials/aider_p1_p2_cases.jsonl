@@ -1,0 +1,54 @@
+{"id":"A-01","category":"exact_anchor","task":"Where are repository memory YAML files stored in this repo?","paths":["AGENTS.md"],"expected":["F-001"]}
+{"id":"A-02","category":"exact_anchor","task":"How do you enable --facts in Aider CLI?","paths":["aider/args.py"],"symbols":["--facts"],"expected":["F-002","F-017"]}
+{"id":"A-03","category":"exact_anchor","task":"What is the default facts file path when --facts is enabled?","symbols":[".aider.facts.jsonl"],"expected":["F-003"]}
+{"id":"A-04","category":"exact_anchor","task":"Does default retrieval include model-generated candidate facts before confirmation?","paths":["tests/basic/test_project_facts.py"],"expected":["F-004"]}
+{"id":"A-05","category":"exact_anchor","task":"What happens when a file bound to a runtime fact changes?","paths":["tests/basic/test_project_facts.py"],"expected":["F-005"]}
+{"id":"A-06","category":"exact_anchor","task":"What is the default caller backend when local caller discovery is enabled?","paths":["aider/args.py"],"expected":["F-006"]}
+{"id":"A-07","category":"exact_anchor","task":"What does --local-callers-read-range control?","symbols":["--local-callers-read-range"],"expected":["F-007"]}
+{"id":"A-08","category":"exact_anchor","task":"What does Accepted@1 require for Issue #13?","symbols":["Accepted@1"],"expected":["F-008"]}
+{"id":"A-09","category":"exact_anchor","task":"How do I select SQLite storage with --facts-db?","symbols":["--facts-db"],"expected":["F-009"]}
+{"id":"A-10","category":"exact_anchor","task":"How does the auto caller backend fall back from Cymbal?","paths":["tests/basic/test_cymbal_callers.py"],"expected":["F-010"]}
+{"id":"A-11","category":"exact_anchor","task":"How does target seeding behave when neither exact nor sub-token matches exist?","paths":["aider/local_callers.py"],"expected":["F-011"]}
+{"id":"A-12","category":"exact_anchor","task":"How do Builtin and Cymbal exclude C/C++ macro targets via is_c_cpp_macro_name?","symbols":["is_c_cpp_macro_name"],"expected":["F-012"]}
+{"id":"A-13","category":"exact_anchor","task":"Can caller discovery attach callers from the same file as the target definition?","paths":["tests/basic/test_local_callers.py"],"expected":["F-013"]}
+{"id":"A-14","category":"exact_anchor","task":"What does --no-default-model-settings skip in aider/main.py?","symbols":["--no-default-model-settings"],"expected":["F-014"]}
+{"id":"A-15","category":"exact_anchor","task":"Does the Issue #5 behavioral trial runner enable adaptive Oracle for every arm?","paths":["scripts/local_context_trial/run.py"],"expected":["F-015"]}
+{"id":"A-16","category":"superseded","task":"Is the independently scored unit for Issue #5 still the final worktree after Aider exits?","expected":["F-020"]}
+{"id":"A-17","category":"exact_anchor","task":"What flag is needed before /fact works in normal CLI use?","symbols":["/fact"],"expected":["F-017"]}
+{"id":"A-18","category":"exact_anchor","task":"Do both backends detect Bash targets in extensionless shebang scripts?","paths":["tests/basic/test_local_callers.py"],"expected":["F-018"]}
+{"id":"A-19","category":"exact_anchor","task":"When can an ambiguous Rust trait-method receiver make caller evidence INCOMPLETE?","paths":["tests/basic/test_local_callers.py"],"expected":["F-019"]}
+{"id":"A-20","category":"exact_anchor","task":"How does the runner verify traced proposal diffs for smoke and hidden checks?","paths":["scripts/local_context_trial/run.py"],"expected":["F-020"]}
+{"id":"A-21","category":"exact_anchor","task":"What happens to Accepted@1/2/3 on a final-diff-only run?","paths":["tests/basic/test_local_context_trial.py"],"expected":["F-021"]}
+{"id":"A-22","category":"exact_anchor","task":"How does auditor calibration verify --expected-suite-sha256?","symbols":["--expected-suite-sha256"],"expected":["F-022"]}
+{"id":"A-23","category":"exact_anchor","task":"How do backends rank cross-file production callers relative to same-file callers?","paths":["tests/basic/test_local_callers.py"],"expected":["F-023"]}
+{"id":"A-24","category":"exact_anchor","task":"What does replay case materialization require for each declared editable file?","paths":["scripts/local_context_trial/replay_corpus.py"],"expected":["F-024"]}
+{"id":"A-25","category":"episode","task":"Working on proposal capture and test isolation when a test mutates a file after edits.","paths":["aider/coders/base_coder.py"],"expected":["R-001"]}
+{"id":"A-26","category":"episode","task":"Changing proposal scoring and report denominators for final-diff-only runs.","paths":["scripts/local_context_trial/run.py"],"expected":["R-002"]}
+{"id":"A-27","category":"episode","task":"Planning the next live calibration of the caller auditor after a coarse false PASS.","paths":["tests/basic/test_caller_audit.py"],"expected":["R-003"]}
+{"id":"A-28","category":"episode","task":"Expanding caller discovery and filtering macro names like FMT_ENABLE_IF.","symbols":["FMT_ENABLE_IF"],"expected":["R-004"]}
+{"id":"A-29","category":"episode","task":"Changing read-only file mentions, ReadRange, or prompt budgets after prompt expansion.","expected":["R-005"]}
+{"id":"A-30","category":"episode","task":"Designing smoke checks for Requests JSON regression where green smoke missed hidden failures.","paths":["tests/basic/test_requests_trial.py"],"expected":["R-006"]}
+{"id":"A-31","category":"episode","task":"Measuring the effect or cost of project Facts when the C2 store was unseeded.","expected":["R-007"]}
+{"id":"A-32","category":"episode","task":"Pinning trial revisions across stages to avoid commit drift when resuming paired runs.","expected":["R-008"]}
+{"id":"A-33","category":"episode","task":"Binding strict audit PASS verdicts to proposal snapshots after a drift guard violation.","paths":["aider/coders/base_coder.py"],"expected":["R-009"]}
+{"id":"A-34","category":"episode","task":"Adding new-file tasks to the trial harness when an untracked file is absent from git diff.","paths":["aider/coders/base_coder.py"],"expected":["R-010"]}
+{"id":"A-35","category":"episode","task":"Changing independent proposal verification when smoke mutates the shared checkout seen by hidden check.","paths":["scripts/local_context_trial/run.py"],"expected":["R-011"]}
+{"id":"A-36","category":"en_paraphrase","task":"Which backend is picked by default if I turn on local caller discovery?","expected":["F-006"]}
+{"id":"A-37","category":"en_paraphrase","task":"Are LLM-suggested facts injected automatically before a human approves them?","expected":["F-004"]}
+{"id":"A-38","category":"en_paraphrase","task":"Will SQLite be used for storing project facts if I pass the database flag?","expected":["F-009"]}
+{"id":"A-39","category":"en_paraphrase","task":"Are cross-file production call sites prioritized above callers in the same file?","expected":["F-023"]}
+{"id":"A-40","category":"en_paraphrase","task":"Why did the unseeded C2 facts arm fail to attach any project facts?","expected":["R-007"]}
+{"id":"A-41","category":"en_paraphrase","task":"Why did a green smoke test still miss the Requests JSON hidden test failure?","expected":["R-006"]}
+{"id":"A-42","category":"uk_paraphrase","task":"Де зберігається пам'ять репозиторію у форматі yaml?","expected":["F-001"]}
+{"id":"A-43","category":"uk_paraphrase","task":"Чи додаються кандидати фактів без підтвердження користувача?","expected":["F-004"]}
+{"id":"A-44","category":"uk_paraphrase","task":"Що стається із фактом після зміни прив'язаного файлу?","expected":["F-005"]}
+{"id":"A-45","category":"uk_paraphrase","task":"Який бекенд викликів за замовчуванням використовується?","expected":["F-006"]}
+{"id":"A-46","category":"uk_paraphrase","task":"Як фільтруються макроси c++ у цілях викликів?","expected":["F-012"]}
+{"id":"A-47","category":"uk_paraphrase","task":"Що відбувається при мутації тесту після редагування коду?","expected":["R-001"]}
+{"id":"A-48","category":"uk_paraphrase","task":"Чому порожнє сховище фактів у C2 не прикріпило жодного факту?","expected":["R-007"]}
+{"id":"A-49","category":"no_match","task":"How should GraphQL pagination cursors be signed with HMAC?","expected":[]}
+{"id":"A-50","category":"no_match","task":"Configure Redis Sentinel failover quorum for production clusters.","expected":[]}
+{"id":"A-51","category":"no_match","task":"Set Kubernetes pod disruption budget for stateful Kafka brokers.","expected":[]}
+{"id":"A-52","category":"no_match","task":"Verify OAuth2 PKCE S256 nonce expiration in browser cookies.","expected":[]}
+{"id":"A-53","category":"no_match","task":"Tune PostgreSQL autovacuum vacuum_cost_limit on partitioned tables.","expected":[]}
+{"id":"A-54","category":"no_match","task":"Generate gRPC protobuf stubs for Swift iOS clients.","expected":[]}

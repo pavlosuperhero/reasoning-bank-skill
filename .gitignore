@@ -1,0 +1,12 @@
+# Local caches & editor files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Local code-graph index (never commit)
+/graft/
+
+# Local lock / temp persistence files
+*.lock
+.*.tmp
