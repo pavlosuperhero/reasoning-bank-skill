@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Standard JSON CLI bridge connecting Agent Skills (`SKILL.md`) to Memory Core v1.
+
+Zero external dependencies (Python standard library only). All commands emit
+machine-readable JSON to stdout and fail closed on stale derived caches,
+unauthorized mutations, or unchecked verification evidence.
+"""
+import argparse
+from dataclasses import asdict
+import json
+from pathlib import Path
+import sys
+
+from memory_core.engine import EligibilityVerdict, WorktreeState
+from memory_core.store import StaleDerivedCacheError, TransactionalMemoryStore
+from memory_core.writer import Proposal, VALID_ROLES
+
+
+def _parse_versions(items: list[str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for raw in items:
+        if "=" not in raw:
+            raise ValueError(f"Expected tool=version, got: {raw!r}")
+        k, v = raw.split("=", 1)
+        out[k.strip()] = v.strip()
+    return out
+
+
+def _verdict_to_dict(v: EligibilityVerdict) -> dict:
+    return asdict(v)
+
+
+def _cmd_query(args: argparse.Namespace) -> int:
+    store = TransactionalMemoryStore(Path(args.store))
+    source_root = Path(args.source_root) if args.source_root else (Path(args.repo) if args.repo else None)
+    try:
+        records, _ = store.load(source_root=source_root, verify_derived=True)
+        idx = store.build_index(source_root=source_root, verify_derived=True)
+    except StaleDerivedCacheError as exc:
+        print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
+        return 2
+
+    versions = _parse_versions(args.version or [])
+    confirmed_triggers = set(args.confirm_trigger) if args.confirm_trigger else None
+    if args.require_trigger_confirmation and confirmed_triggers is None:
+        confirmed_triggers = set()
+
+    if args.repo:
+        state = WorktreeState.from_worktree(
+            Path(args.repo),
+            records,
+            versions=versions,
+            changed_paths=set(args.changed or ()),
+            trigger_absent_ids=set(args.trigger_absent or ()),
+            confirmed_trigger_ids=confirmed_triggers,
+        )
+    else:
+        state = WorktreeState(
+            changed_paths=set(args.changed or ()),
+            versions=versions,
+            trigger_absent_ids=set(args.trigger_absent or ()),
+            confirmed_trigger_ids=confirmed_triggers,
+        )
+
+    res = idx.query(
+        args.task,
+        paths=args.path or (),
+        symbols=args.symbol or (),
+        state=state,
+        mode=args.mode,
+        max_records=args.max_records,
+        max_chars=args.max_chars,
+        anchor_dominance=not args.no_anchor_dominance,
+        relative_cutoff=args.relative_cutoff,
+        require_trigger_confirmation=args.require_trigger_confirmation,
+    )
+
+    payload = {
+        "status": "ok",
+        "mode": res.mode,
+        "budget": {"max_records": args.max_records, "max_chars": args.max_chars},
+        "selected": res.selected,
+        "historical": [
+            {"record": rec, "verdict": _verdict_to_dict(verdict)}
+            for rec, verdict in res.historical
+        ],
+        "withheld": [_verdict_to_dict(v) for v in res.withheld],
+        "provenance_updates": res.provenance_updates,
+    }
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _load_proposals_arg(raw: str) -> list[Proposal]:
+    text = Path(raw[1:]).read_text(encoding="utf-8") if raw.startswith("@") else raw
+    data = json.loads(text)
+    items = data if isinstance(data, list) else [data]
+    proposals: list[Proposal] = []
+    for item in items:
+        proposals.append(
+            Proposal(
+                writer_id=item["writer_id"],
+                role=item["role"],
+                action=item["action"],
+                record=item.get("record"),
+                target_id=item.get("target_id"),
+                reason=item.get("reason", ""),
+                proposal_id=item.get("proposal_id"),
+            )
+        )
+    return proposals
+
+
+def _cmd_propose(args: argparse.Namespace) -> int:
+    store = TransactionalMemoryStore(Path(args.store))
+    proposals = _load_proposals_arg(args.proposal_json)
+    try:
+        merged, audit_log = store.apply_proposals(
+            proposals,
+            trusted_role=args.trusted_role,
+        )
+    except PermissionError as exc:
+        print(json.dumps({"status": "permission_denied", "error": str(exc)}, indent=2))
+        return 3
+    print(
+        json.dumps(
+            {
+                "status": "ok",
+                "trusted_role": args.trusted_role,
+                "records_count": len(merged),
+                "audit_log": audit_log,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+    return 0
+
+
+def _cmd_verify_cache(args: argparse.Namespace) -> int:
+    store = TransactionalMemoryStore(Path(args.store))
+    source_root = Path(args.source_root) if args.source_root else None
+    try:
+        digests = store.verify_derived_cache(source_root=source_root)
+    except StaleDerivedCacheError as exc:
+        print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({"status": "ok", "derived_from": digests}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_recover(args: argparse.Namespace) -> int:
+    store = TransactionalMemoryStore(Path(args.store))
+    removed = store.recover_orphan_temps()
+    print(json.dumps({"status": "ok", "removed_orphan_temps": removed}, indent=2))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    q = sub.add_parser("query", help="Run fail-closed retrieval and store-wide governance")
+    q.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
+    q.add_argument("--repo", help="Git worktree root used to compute live SHA-256 digests and missing paths")
+    q.add_argument("--source-root", help="Canonical YAML root for derived cache freshness check")
+    q.add_argument("--task", required=True, help="Task description or query text")
+    q.add_argument("--path", action="append", help="Exact repo-relative path anchor (repeatable)")
+    q.add_argument("--symbol", action="append", help="Exact symbol anchor (repeatable)")
+    q.add_argument("--version", action="append", help="Verified runtime/tool version as tool=ver (repeatable)")
+    q.add_argument("--changed", action="append", help="Known modified/dirty repo-relative path (repeatable)")
+    q.add_argument("--trigger-absent", action="append", help="Episode ID whose trigger is absent (repeatable)")
+    q.add_argument("--confirm-trigger", action="append", help="Episode ID whose trigger is confirmed (repeatable)")
+    q.add_argument("--require-trigger-confirmation", action="store_true", help="Fail closed on unconfirmed episode triggers")
+    q.add_argument("--mode", choices=("current_evidence", "historical_research"), default="current_evidence")
+    q.add_argument("--max-records", type=int, default=3)
+    q.add_argument("--max-chars", type=int, default=1800)
+    q.add_argument("--relative-cutoff", type=float, default=0.60)
+    q.add_argument("--no-anchor-dominance", action="store_true")
+    q.set_defaults(func=_cmd_query)
+
+    p = sub.add_parser("propose", help="Apply proposals through TransactionalMemoryStore with role boundary")
+    p.add_argument("--store", required=True, help="Path to canonical JSON store")
+    p.add_argument("--proposal-json", required=True, help="Proposal JSON string or @/path/to/proposals.json")
+    p.add_argument(
+        "--trusted-role",
+        choices=sorted(VALID_ROLES),
+        default="worker",
+        help="Host-authenticated role boundary (defaults fail-closed to 'worker')",
+    )
+    p.set_defaults(func=_cmd_propose)
+
+    vc = sub.add_parser("verify-cache", help="Verify derived cache digests against canonical YAML sources")
+    vc.add_argument("--store", required=True, help="Path to derived cache JSON")
+    vc.add_argument("--source-root", help="Directory containing canonical YAML files")
+    vc.set_defaults(func=_cmd_verify_cache)
+
+    rec = sub.add_parser("recover", help="Safely remove orphan .tmp files under exclusive POSIX lock")
+    rec.add_argument("--store", required=True, help="Path to JSON store")
+    rec.set_defaults(func=_cmd_recover)
+
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

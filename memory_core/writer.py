@@ -2,6 +2,13 @@
 from copy import deepcopy
 from dataclasses import dataclass
 
+VALID_ROLES = frozenset({"worker", "coordinator", "owner"})
+PRIVILEGED_ROLES = frozenset({"coordinator", "owner"})
+VALID_ACTIONS = frozenset({"add", "supersede", "flag_needs_verification"})
+UNPRIVILEGED_EPISODE_STATUSES = frozenset(
+    {"unresolved", "historical_observation", "historical_failure"}
+)
+
 
 @dataclass(frozen=True)
 class Proposal:
@@ -18,19 +25,31 @@ def reconcile_proposals(
     base_records: list[dict],
     proposals: list[Proposal],
     applied_proposal_ids: set[str] | None = None,
+    *,
+    trusted_role: str | None = None,
 ) -> tuple[list[dict], list[str]]:
     """Reconcile concurrent/sequential memory proposals without silent overwrites.
 
-    Invariants enforced:
-    - Parallel workers never silently overwrite an existing active record or earlier episode observation.
-    - Any worker may flag a record `needs_verification` (fail closed).
-    - Only `owner` or `coordinator` may promote a record to `active` or mark a predecessor `superseded`.
-    - Worker-proposed new facts default to `candidate` until owner confirmation.
-    - Concurrent active proposals on the same `conflict_key` with different values are BOTH preserved
-      so store-wide compatibility abstains until resolved by the owner.
+    Invariants enforced (fail-closed):
+    - Every proposal `role` must be in `VALID_ROLES` (`worker`, `coordinator`, `owner`);
+      unknown/unfamiliar roles are rejected rather than treated as privileged.
+    - When the host supplies `trusted_role` (authenticated boundary), proposals claiming
+      higher privilege than `trusted_role` are rejected fail-closed.
+    - Parallel workers never silently overwrite an existing active record or earlier
+      episode observation.
+    - Any valid role may flag a record `needs_verification` (fail closed).
+    - Only `owner` or `coordinator` may promote a Fact to `active`, certify an episode as
+      `verified_*`, or mark a predecessor `superseded`.
+    - Unprivileged new Facts default/downgrade to `candidate`; unprivileged new Episodes
+      claiming verified statuses downgrade to `unresolved` pending owner/coordinator review.
+    - Concurrent active proposals on the same `conflict_key` with different values are BOTH
+      preserved so store-wide compatibility abstains until resolved by the owner.
     - Existing unknown fields on superseded records are preserved verbatim.
     - Replaying an already-applied `proposal_id` is an idempotent no-op.
     """
+    if trusted_role is not None and trusted_role not in VALID_ROLES:
+        raise ValueError(f"Invalid trusted_role: {trusted_role!r}")
+
     store = {r["id"]: deepcopy(r) for r in base_records}
     order = [r["id"] for r in base_records]
     audit_log: list[str] = []
@@ -48,6 +67,25 @@ def reconcile_proposals(
             audit_log.append(f"SKIPPED idempotent replay of proposal_id={prop.proposal_id}")
             continue
 
+        if prop.role not in VALID_ROLES:
+            audit_log.append(f"REJECTED invalid role={prop.role!r} by {prop.writer_id}")
+            continue
+
+        if prop.action not in VALID_ACTIONS:
+            audit_log.append(f"REJECTED invalid action={prop.action!r} by {prop.writer_id}")
+            continue
+
+        if trusted_role is not None:
+            if trusted_role not in PRIVILEGED_ROLES and prop.role in PRIVILEGED_ROLES:
+                audit_log.append(
+                    f"REJECTED privilege escalation by {prop.writer_id}: "
+                    f"claimed role={prop.role!r} exceeds trusted_role={trusted_role!r}"
+                )
+                continue
+            effective_role = trusted_role
+        else:
+            effective_role = prop.role
+
         if prop.action == "flag_needs_verification":
             tid = prop.target_id
             if tid and tid in store:
@@ -58,7 +96,7 @@ def reconcile_proposals(
             continue
 
         if prop.action == "supersede":
-            if prop.role not in {"owner", "coordinator"}:
+            if effective_role not in PRIVILEGED_ROLES:
                 audit_log.append(f"REJECTED supersede by {prop.writer_id}: requires owner/coordinator role")
                 continue
             tid = prop.target_id
@@ -93,9 +131,21 @@ def reconcile_proposals(
                 )
                 continue
             is_episode = new_rec.get("type") == "episode" or "trigger" in new_rec
-            if not is_episode and prop.role == "worker" and new_rec.get("status") == "active":
-                new_rec["status"] = "candidate"
-                audit_log.append(f"DOWNGRADED worker fact {new_id} to candidate pending owner confirmation")
+            if effective_role not in PRIVILEGED_ROLES:
+                if not is_episode:
+                    if new_rec.get("status") != "candidate":
+                        orig = new_rec.get("status")
+                        new_rec["status"] = "candidate"
+                        audit_log.append(
+                            f"DOWNGRADED worker fact {new_id} ({orig!r} -> 'candidate') pending owner confirmation"
+                        )
+                else:
+                    orig = new_rec.get("status")
+                    if orig not in UNPRIVILEGED_EPISODE_STATUSES:
+                        new_rec["status"] = "unresolved"
+                        audit_log.append(
+                            f"DOWNGRADED worker episode {new_id} ({orig!r} -> 'unresolved') pending owner/coordinator verification"
+                        )
             store[new_id] = new_rec
             order.append(new_id)
             if prop.proposal_id:

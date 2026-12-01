@@ -20,10 +20,11 @@
 
 | Component | Module | Responsibility |
 | --- | --- | --- |
-| Retrieval & Governance Engine | `memory_core/engine.py` | Inverted-indexed structural retrieval (`by_path`, `by_symbol`, `by_token`), anchor dominance + relative cutoff (top-3 as ceiling, never a quota), dual read modes (`current_evidence` / `historical_research`), per-record eligibility, acyclic hard `depends_on` closure, and O(1) store-wide compatibility (`conflict_key`, `cannot_link`, `must_link`) |
-| Logical Reconciler | `memory_core/writer.py` | Deterministic `reconcile_proposals()`: blocks silent overwrites, downgrades worker-proposed active Facts to `candidate`, requires `owner`/`coordinator` for supersession while preserving unknown fields verbatim, retains competing active `conflict_key` proposals, and deduplicates replays by `proposal_id` |
-| Transactional Persistence | `memory_core/store.py` | `TransactionalMemoryStore`: single-transaction atomic commits of `records` + `applied_proposal_ids` via temp file + `flush()` + `os.fsync(tmp)` + `os.replace()` + `os.fsync(parent_dir)`, serialized across OS processes with `fcntl.flock`, plus orphan `.tmp` recovery |
-| Agent Interaction Contract | `reasoning-bank/SKILL.md` | Portable Agent Skills specification for Claude Code, Codex, Google Antigravity (`agy`), and GitHub Copilot |
+| Retrieval & Governance Engine | `memory_core/engine.py` | Inverted-indexed structural retrieval (`by_path`, `by_symbol`, `by_token`), anchor dominance + relative cutoff (top-3 as ceiling, never a quota), fail-closed verification (`verified` / `mismatch` / `not_checked` for missing hashes, versions, and trigger evidence), dual read modes (`current_evidence` / `historical_research`), acyclic hard `depends_on` closure, O(1) store-wide compatibility (`conflict_key`, `cannot_link`), atomic symmetric transitive `must_link` group inclusion, and hard `max_records` / `max_chars` budget enforcement |
+| Logical Reconciler | `memory_core/writer.py` | Deterministic `reconcile_proposals()`: strict `VALID_ROLES` validation (unknown roles rejected fail-closed), host-authenticated `trusted_role` boundary (prevents role spoofing/escalation), blocks silent overwrites, downgrades unprivileged active Facts to `candidate` and unprivileged verified Episodes to `unresolved`, requires `owner`/`coordinator` for supersession while preserving unknown fields verbatim, retains competing active `conflict_key` proposals, and deduplicates replays by `proposal_id` |
+| Transactional Persistence | `memory_core/store.py` | `TransactionalMemoryStore`: single-transaction atomic commits of `records` + `applied_proposal_ids` via temp file + `flush()` + `os.fsync(tmp)` + `os.replace()` + `os.fsync(parent_dir)`, serialized across OS processes with `fcntl.flock` for both writes AND `recover_orphan_temps()`, plus mandatory derived-cache freshness verification (`StaleDerivedCacheError`) on `load()` and `build_index()` |
+| Skill → Core CLI Bridge | `memory_core/cli.py` | Zero-dependency JSON CLI (`query`, `propose`, `verify-cache`, `recover`) bundled by `install.py` into `<skill-dir>/scripts/memory_core_cli.py` so installed skills execute Memory Core v1 deterministically with live worktree hashing |
+| Agent Interaction Contract | `reasoning-bank/SKILL.md` | Portable Agent Skills specification invoking bundled `scripts/memory_core_cli.py` when a store exists and enforcing identical fail-closed rules on YAML-only repositories |
 
 ---
 
@@ -33,7 +34,7 @@ A repository **must never maintain two editable sources of truth**. Exactly one 
 
 1. **Mode 1 — YAML-Canonical (default for Git-tracked human-reviewable repos & portable skill)**:
    - Root `FACTS.yaml` and `REASONING_BANK.yaml` are the sole canonical source of truth.
-   - Any JSON index/snapshot built for `MemoryIndex` is a **read-only derived cache** written via `TransactionalMemoryStore.write_derived_cache(records, source_digests)` with `"derived_from": {...}` hashes. Direct `apply_proposals()` mutations against a `derived_from` cache raise `PermissionError`.
+   - Any JSON index/snapshot built for `MemoryIndex` is a **read-only derived cache** written via `TransactionalMemoryStore.write_derived_cache(records, source_digests, source_root=...)` with `"derived_from": {...}` hashes. Direct `apply_proposals()` mutations against a `derived_from` cache raise `PermissionError`, and `load()` / `build_index()` verify canonical source digests before returning data, failing closed with `StaleDerivedCacheError` if any source file is missing or modified.
 2. **Mode 2 — JSON-Canonical (standalone zero-dependency `memory_core` runtime)**:
    - One canonical JSON store file managed exclusively by `TransactionalMemoryStore`, committing `records` and `applied_proposal_ids` together in a single atomic transaction with zero third-party dependencies.
 

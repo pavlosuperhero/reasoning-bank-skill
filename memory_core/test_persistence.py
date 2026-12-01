@@ -6,7 +6,13 @@ import sys
 import tempfile
 import unittest
 
-from memory_core import MemoryIndex, Proposal, TransactionalMemoryStore
+from memory_core import (
+    MemoryIndex,
+    Proposal,
+    StaleDerivedCacheError,
+    TransactionalMemoryStore,
+    compute_file_sha256,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -223,24 +229,34 @@ for p in props:
             self.assertEqual(res.selected, [])
             self.assertTrue(any("store_wide_conflict_key:shared.retry_mode" in w.reason for w in res.withheld))
 
-    def test_derived_cache_rejects_direct_mutations(self):
-        """Prevent dual sources of truth: derived YAML caches cannot be mutated directly."""
+    def test_derived_cache_rejects_direct_mutations_and_detects_stale_yaml(self):
+        """Prevent dual sources of truth AND fail closed when canonical YAML changes."""
         with tempfile.TemporaryDirectory(prefix="rb-cache-") as tmp:
-            cache_path = Path(tmp) / "derived_cache.json"
+            root = Path(tmp)
+            facts_yaml = root / "FACTS.yaml"
+            rb_yaml = root / "REASONING_BANK.yaml"
+            facts_yaml.write_text("schema_version: 1\nfacts: [F-OLD]\n", encoding="utf-8")
+            rb_yaml.write_text("schema_version: 1\nepisodes: []\n", encoding="utf-8")
+
+            cache_path = root / ".cache" / "derived_cache.json"
             store = TransactionalMemoryStore(cache_path)
             store.write_derived_cache(
                 records=[
                     {
-                        "id": "F-1", "type": "fact", "status": "active",
+                        "id": "F-OLD", "type": "fact", "status": "active",
                         "scope": "Auth", "claim": "Uses Ed25519.",
                         "sources": [{"path": "auth.py"}],
                     }
                 ],
-                source_digests={"FACTS.yaml": "sha256_facts", "REASONING_BANK.yaml": "sha256_rb"},
+                source_digests={
+                    "FACTS.yaml": compute_file_sha256(facts_yaml),
+                    "REASONING_BANK.yaml": compute_file_sha256(rb_yaml),
+                },
+                source_root=root,
             )
-            # Reading and building index works normally
+            # Reading and building index succeeds while canonical YAML matches digests
             idx = store.build_index()
-            self.assertEqual([r["id"] for r in idx.query("Auth Ed25519", paths=["auth.py"]).selected], ["F-1"])
+            self.assertEqual([r["id"] for r in idx.query("Auth Ed25519", paths=["auth.py"]).selected], ["F-OLD"])
 
             # Direct write against derived cache MUST fail closed
             with self.assertRaisesRegex(PermissionError, "Refusing to mutate derived cache"):
@@ -251,6 +267,156 @@ for p in props:
                         proposal_id="bad-write",
                     )
                 ])
+
+            # Mutating canonical YAML MUST cause load() and build_index() to fail closed!
+            facts_yaml.write_text("schema_version: 1\nfacts: [F-NEW]\n", encoding="utf-8")
+            with self.assertRaises(StaleDerivedCacheError):
+                store.load()
+            with self.assertRaises(StaleDerivedCacheError):
+                store.build_index()
+
+            # Rebuilding derived cache with fresh digests restores reading
+            store.write_derived_cache(
+                records=[
+                    {
+                        "id": "F-NEW", "type": "fact", "status": "active",
+                        "scope": "Auth", "claim": "Uses Ed448.",
+                        "sources": [{"path": "auth.py"}],
+                    }
+                ],
+                source_digests={
+                    "FACTS.yaml": compute_file_sha256(facts_yaml),
+                    "REASONING_BANK.yaml": compute_file_sha256(rb_yaml),
+                },
+                source_root=root,
+            )
+            idx_new = store.build_index()
+            self.assertEqual([r["id"] for r in idx_new.query("Auth Ed448", paths=["auth.py"]).selected], ["F-NEW"])
+
+    def test_p1_concurrent_recovery_waits_for_active_writer_lock(self):
+        """Calling recover_orphan_temps() from another process during an active commit must NOT delete its .tmp."""
+        with tempfile.TemporaryDirectory(prefix="rb-rec-lock-") as tmp:
+            store_path = Path(tmp) / "memory.json"
+            store = TransactionalMemoryStore(store_path)
+            store.apply_proposals([
+                Proposal(
+                    "owner", "owner", "add",
+                    record={"id": "F-1", "type": "fact", "status": "active", "scope": "S", "claim": "Initial"},
+                    proposal_id="init-1",
+                )
+            ])
+
+            recovery_proc: list[subprocess.Popen] = []
+
+            def run_recovery_while_in_flight(tmp_file: Path):
+                # Spawn a second OS process that invokes recover_orphan_temps() right before os.replace()
+                rec_script = (
+                    "import sys; from pathlib import Path; "
+                    "sys.path.insert(0, sys.argv[1]); "
+                    "from memory_core import TransactionalMemoryStore; "
+                    "print(TransactionalMemoryStore(Path(sys.argv[2])).recover_orphan_temps())"
+                )
+                proc = subprocess.Popen(
+                    [sys.executable, "-B", "-c", rec_script, str(REPO_ROOT), str(store_path)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+                recovery_proc.append(proc)
+                # Give recovery process time to hit LOCK_EX while we still hold it
+                import time
+                time.sleep(0.2)
+                self.assertTrue(tmp_file.is_file(), "Concurrent recovery deleted in-flight temp file!")
+
+            # Active writer MUST succeed without FileNotFoundError!
+            store.apply_proposals(
+                [
+                    Proposal(
+                        "owner", "owner", "add",
+                        record={"id": "F-2", "type": "fact", "status": "active", "scope": "S", "claim": "Committed"},
+                        proposal_id="commit-2",
+                    )
+                ],
+                crash_hook=run_recovery_while_in_flight,
+            )
+            out, err = recovery_proc[0].communicate(timeout=15)
+            self.assertEqual(recovery_proc[0].returncode, 0, msg=err)
+            self.assertEqual(out.strip(), "0")
+            recs, _ = store.load()
+            self.assertEqual([r["id"] for r in recs], ["F-1", "F-2"])
+
+    def test_cli_bridge_query_propose_verify_and_fail_closed(self):
+        """Verify standard Skill -> Memory Core JSON CLI bridge end-to-end."""
+        with tempfile.TemporaryDirectory(prefix="rb-cli-") as tmp:
+            root = Path(tmp)
+            src_file = root / "src" / "parser.py"
+            src_file.parent.mkdir(parents=True)
+            src_file.write_text("STRICT = True\n", encoding="utf-8")
+            sha = compute_file_sha256(src_file)
+            store_path = root / "memory.json"
+
+            # 1. Propose via CLI as trusted owner
+            prop_payload = json.dumps({
+                "writer_id": "owner-cli",
+                "role": "owner",
+                "action": "add",
+                "proposal_id": "p-1",
+                "record": {
+                    "id": "F-CLI",
+                    "type": "fact",
+                    "status": "active",
+                    "scope": "Parser",
+                    "claim": "Parser runs in strict mode.",
+                    "symbols": ["STRICT"],
+                    "required_versions": {"python": "3.12"},
+                    "sources": [{"path": "src/parser.py", "sha256": sha}],
+                },
+            })
+            p_res = subprocess.run(
+                [
+                    sys.executable, "-B", "-m", "memory_core.cli",
+                    "propose", "--store", str(store_path),
+                    "--trusted-role", "owner",
+                    "--proposal-json", prop_payload,
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(json.loads(p_res.stdout)["records_count"], 1)
+
+            # 2. Query WITHOUT --version -> fail-closed (withheld as version_not_checked)
+            q_miss = subprocess.run(
+                [
+                    sys.executable, "-B", "-m", "memory_core.cli",
+                    "query", "--store", str(store_path), "--repo", str(root),
+                    "--task", "Check STRICT mode", "--path", "src/parser.py", "--symbol", "STRICT",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            q_miss_data = json.loads(q_miss.stdout)
+            self.assertEqual(q_miss_data["selected"], [])
+            self.assertEqual(q_miss_data["withheld"][0]["verification_status"], "not_checked")
+
+            # 3. Query WITH --repo (live hash check) AND --version python=3.12 -> verified current!
+            q_ok = subprocess.run(
+                [
+                    sys.executable, "-B", "-m", "memory_core.cli",
+                    "query", "--store", str(store_path), "--repo", str(root),
+                    "--task", "Check STRICT mode", "--path", "src/parser.py", "--symbol", "STRICT",
+                    "--version", "python=3.12",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            q_ok_data = json.loads(q_ok.stdout)
+            self.assertEqual([r["id"] for r in q_ok_data["selected"]], ["F-CLI"])
 
     def test_parent_directory_fsync_called_after_replace(self):
         """Verify POSIX durability calls parent-directory fsync after os.replace."""

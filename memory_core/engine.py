@@ -5,16 +5,20 @@ governance lookups (conflict_key, cannot_link, must_link, depends_on, source_pat
 
   1. Retrieval (structural-first + anchor dominance + relative cutoff; top-3 is a
      ceiling, never a quota).
-  2. Per-record eligibility (separates stored lifecycle_status, per-checkout
+  2. Per-record eligibility (fail-closed verification distinguishing verified,
+     mismatch, and not_checked; separates stored lifecycle_status, per-checkout
      eligibility_result, and episode applicability_result; historical_before_state
      digests never mark historical episodes invalid).
   3. Dependency closure (store-wide acyclic hard `depends_on` propagation;
      `related_episodes` is navigation-only and never cascades).
-  4. Store-wide compatibility (`conflict_key`, `cannot_link`, complete `must_link`
-     resolved across the entire store, independent of retrieval top-k).
+  4. Store-wide compatibility (`conflict_key`, `cannot_link`, and atomic transitive
+     `must_link` groups resolved across the entire store, independent of retrieval
+     top-k, under a hard `max_records` and `max_chars` budget).
 """
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
+import hashlib
+from pathlib import Path
 import re
 from typing import Iterable
 
@@ -54,7 +58,16 @@ class RenameEvent:
 
 @dataclass
 class WorktreeState:
-    """Snapshot of source-file hashes, missing paths, renames, versions, and absent triggers."""
+    """Snapshot of source-file hashes, missing paths, renames, versions, and trigger evidence.
+
+    Fail-closed contract:
+    - If a record declares a source `sha256`, `provenance.*_sha256` (non-`before_*`),
+      or `required_versions`, absence from `file_hashes` / `versions` is treated as
+      `not_checked` -> `needs_verification` (never promoted to `current`).
+    - If `confirmed_trigger_ids` is provided (not `None`), an episode not present in
+      `confirmed_trigger_ids` is treated as `trigger_not_confirmed` -> `historical_only`
+      + `hypothesis_only`.
+    """
 
     file_hashes: dict[str, str] = field(default_factory=dict)
     changed_paths: set[str] = field(default_factory=set)
@@ -62,6 +75,57 @@ class WorktreeState:
     renames: dict[str, RenameEvent] = field(default_factory=dict)
     versions: dict[str, str] = field(default_factory=dict)
     trigger_absent_ids: set[str] = field(default_factory=set)
+    confirmed_trigger_ids: set[str] | None = None
+
+    @classmethod
+    def from_worktree(
+        cls,
+        repo_root: Path,
+        records: Iterable[dict],
+        *,
+        versions: dict[str, str] | None = None,
+        renames: dict[str, RenameEvent] | None = None,
+        changed_paths: set[str] | None = None,
+        trigger_absent_ids: set[str] | None = None,
+        confirmed_trigger_ids: set[str] | None = None,
+    ) -> "WorktreeState":
+        """Inspect a real checkout on disk and compute live SHA-256 digests and missing paths."""
+        root = Path(repo_root)
+        rename_map = dict(renames or {})
+        paths_to_check: set[str] = set()
+        for rec in records:
+            for p in record_source_paths(rec):
+                paths_to_check.add(p)
+                if p in rename_map:
+                    paths_to_check.add(rename_map[p].new_path)
+            prov = rec.get("provenance") or {}
+            for pkey in ("artifact_path",):
+                pp = prov.get(pkey)
+                if pp:
+                    paths_to_check.add(pp)
+            if "coder_sha256" in prov:
+                paths_to_check.add("aider/coders/base_coder.py")
+            if "runner_sha256" in prov:
+                paths_to_check.add("scripts/local_context_trial/run.py")
+
+        file_hashes: dict[str, str] = {}
+        missing_paths: set[str] = set()
+        for rel in sorted(paths_to_check):
+            target = root / rel
+            if target.is_file():
+                file_hashes[rel] = hashlib.sha256(target.read_bytes()).hexdigest()
+            elif rel not in rename_map:
+                missing_paths.add(rel)
+
+        return cls(
+            file_hashes=file_hashes,
+            changed_paths=set(changed_paths or ()),
+            missing_paths=missing_paths,
+            renames=rename_map,
+            versions=dict(versions or {}),
+            trigger_absent_ids=set(trigger_absent_ids or ()),
+            confirmed_trigger_ids=set(confirmed_trigger_ids) if confirmed_trigger_ids is not None else None,
+        )
 
 
 @dataclass(frozen=True)
@@ -72,6 +136,7 @@ class EligibilityVerdict:
     applicability_result: str | None  # applicable_advice | hypothesis_only | trigger_absent | None
     reason: str
     updated_paths: dict[str, str] = field(default_factory=dict)
+    verification_status: str = "verified"  # verified | mismatch | not_checked
 
 
 @dataclass(frozen=True)
@@ -157,8 +222,11 @@ class MemoryIndex:
             self.cannot_link_of[rid].add(partner)
             self.cannot_link_of[partner].add(rid)
 
+        # Symmetric bidirectional must_link group membership
         for companion in rec.get("must_link", ()):
-            self.must_link_of[rid].add(companion)
+            if companion != rid:
+                self.must_link_of[rid].add(companion)
+                self.must_link_of[companion].add(rid)
 
         # Only explicit hard `depends_on` forms invalidation edges (`related_episodes` never cascades!)
         for dep in rec.get("depends_on", ()):
@@ -178,7 +246,42 @@ class MemoryIndex:
             seen.add(succ)
             cur = succ
 
-    def _evaluate_record_direct(self, rid: str, state: WorktreeState) -> EligibilityVerdict:
+    def _must_link_closure(self, rid: str) -> list[str]:
+        """Return deterministic transitive closure of symmetric `must_link` companions.
+
+        The anchor `rid` appears first, followed by all transitively linked IDs sorted
+        for deterministic budget accounting and output order.
+        """
+        if rid not in self.must_link_of:
+            return [rid]
+        visited = {rid}
+        queue: deque[str] = deque([rid])
+        others: list[str] = []
+        while queue:
+            cur = queue.popleft()
+            for comp in sorted(self.must_link_of.get(cur, ())):
+                if comp not in visited:
+                    visited.add(comp)
+                    others.append(comp)
+                    queue.append(comp)
+        others.sort()
+        return [rid, *others]
+
+    @staticmethod
+    def _estimate_chars(rec: dict) -> int:
+        rid = rec["id"]
+        body = rec.get("claim") or " ".join(
+            str(rec.get(k, "")) for k in ("observation", "action", "verification_and_limits")
+        )
+        return len(f"{rid} [{rec.get('scope', '')}] {body}")
+
+    def _evaluate_record_direct(
+        self,
+        rid: str,
+        state: WorktreeState,
+        *,
+        require_trigger_confirmation: bool = False,
+    ) -> EligibilityVerdict:
         rec = self.by_id[rid]
         lifecycle = rec.get("status", "unknown")
         is_episode = rec.get("type") == "episode" or "trigger" in rec
@@ -186,15 +289,20 @@ class MemoryIndex:
         # Lifecycle gates
         if lifecycle in {"superseded", "invalid"} or rec.get("superseded_by"):
             return EligibilityVerdict(
-                rid, lifecycle, "blocked", None, "superseded_or_invalid"
+                rid, lifecycle, "blocked", None, "superseded_or_invalid", verification_status="verified"
             )
         if not is_episode and lifecycle in {"candidate", "unconfirmed"}:
             return EligibilityVerdict(
-                rid, lifecycle, "unconfirmed", None, "unconfirmed_candidate"
+                rid, lifecycle, "unconfirmed", None, "unconfirmed_candidate", verification_status="not_checked"
             )
         if not is_episode and lifecycle != "active":
             return EligibilityVerdict(
-                rid, lifecycle, "unconfirmed", None, f"unfamiliar_status:{lifecycle}"
+                rid,
+                lifecycle,
+                "unconfirmed",
+                None,
+                f"unfamiliar_status:{lifecycle}",
+                verification_status="not_checked",
             )
 
         # Explicit worker/coordinator revalidation flag (fail closed)
@@ -205,21 +313,32 @@ class MemoryIndex:
                 "needs_verification",
                 "hypothesis_only" if is_episode else None,
                 "flagged_needs_verification",
+                verification_status="not_checked",
             )
 
-        # Version constraints
+        # Version constraints (fail closed when required version is not checked!)
         for tool, req_ver in (rec.get("required_versions") or {}).items():
             cur_ver = state.versions.get(tool)
-            if cur_ver is not None and cur_ver != req_ver:
+            if cur_ver is None:
+                return EligibilityVerdict(
+                    rid,
+                    lifecycle,
+                    "needs_verification",
+                    "hypothesis_only" if is_episode else None,
+                    f"version_not_checked:{tool}(required={req_ver})",
+                    verification_status="not_checked",
+                )
+            if cur_ver != req_ver:
                 return EligibilityVerdict(
                     rid,
                     lifecycle,
                     "needs_verification",
                     "trigger_absent" if is_episode else None,
                     f"version_mismatch:{tool}({cur_ver}!={req_ver})",
+                    verification_status="mismatch",
                 )
 
-        # Source presence, 3-tier rename policy, and SHA-256 worktree freshness
+        # Source presence, 3-tier rename policy, and fail-closed SHA-256 freshness
         updated_paths: dict[str, str] = {}
         for src in rec.get("sources", ()):
             if not isinstance(src, dict) or not src.get("path"):
@@ -237,6 +356,7 @@ class MemoryIndex:
                         "needs_verification",
                         "hypothesis_only" if is_episode else None,
                         f"rename_requires_revalidation:{path}->{ev.new_path}",
+                        verification_status="mismatch",
                     )
             if path in state.missing_paths:
                 return EligibilityVerdict(
@@ -245,6 +365,7 @@ class MemoryIndex:
                     "blocked",
                     "trigger_absent" if is_episode else None,
                     f"missing_source:{path}",
+                    verification_status="mismatch",
                 )
             if path in state.changed_paths:
                 return EligibilityVerdict(
@@ -253,16 +374,28 @@ class MemoryIndex:
                     "needs_verification",
                     "hypothesis_only" if is_episode else None,
                     f"source_changed:{path}",
+                    verification_status="mismatch",
                 )
             expected_sha = src.get("sha256")
-            if expected_sha and path in state.file_hashes and state.file_hashes[path] != expected_sha:
-                return EligibilityVerdict(
-                    rid,
-                    lifecycle,
-                    "needs_verification",
-                    "hypothesis_only" if is_episode else None,
-                    f"digest_mismatch:{path}",
-                )
+            if expected_sha:
+                if path not in state.file_hashes:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "needs_verification",
+                        "hypothesis_only" if is_episode else None,
+                        f"digest_not_checked:{path}",
+                        verification_status="not_checked",
+                    )
+                if state.file_hashes[path] != expected_sha:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "needs_verification",
+                        "hypothesis_only" if is_episode else None,
+                        f"digest_mismatch:{path}",
+                        verification_status="mismatch",
+                    )
 
         # Provenance digests on episodes: distinguish historical before_* digests from worktree digests!
         prov = rec.get("provenance") or {}
@@ -278,103 +411,189 @@ class MemoryIndex:
                 "runner_sha256": "scripts/local_context_trial/run.py",
             }
             rel = pmap.get(k)
-            if rel and (
-                rel in state.changed_paths
-                or (rel in state.file_hashes and state.file_hashes[rel] != expected_sha)
-            ):
-                return EligibilityVerdict(
-                    rid,
-                    lifecycle,
-                    "needs_verification",
-                    "hypothesis_only" if is_episode else None,
-                    f"provenance_digest_drifted:{rel}",
-                )
+            if rel:
+                if rel in state.changed_paths:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "needs_verification",
+                        "hypothesis_only" if is_episode else None,
+                        f"provenance_digest_drifted:{rel}",
+                        verification_status="mismatch",
+                    )
+                if rel not in state.file_hashes:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "needs_verification",
+                        "hypothesis_only" if is_episode else None,
+                        f"provenance_digest_not_checked:{rel}",
+                        verification_status="not_checked",
+                    )
+                if state.file_hashes[rel] != expected_sha:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "needs_verification",
+                        "hypothesis_only" if is_episode else None,
+                        f"provenance_digest_drifted:{rel}",
+                        verification_status="mismatch",
+                    )
 
         if is_episode:
             # Permanent invariant: episode historical observation is always preserved; applicability is separate.
             if rid in state.trigger_absent_ids:
                 return EligibilityVerdict(
-                    rid, lifecycle, "historical_only", "trigger_absent", "trigger_absent", updated_paths
+                    rid,
+                    lifecycle,
+                    "historical_only",
+                    "trigger_absent",
+                    "trigger_absent",
+                    updated_paths,
+                    verification_status="verified",
                 )
             if lifecycle == "unresolved":
                 return EligibilityVerdict(
-                    rid, lifecycle, "historical_only", "hypothesis_only", "unresolved_episode", updated_paths
+                    rid,
+                    lifecycle,
+                    "historical_only",
+                    "hypothesis_only",
+                    "unresolved_episode",
+                    updated_paths,
+                    verification_status="not_checked",
+                )
+            # Fail-closed trigger evidence check when confirmed_trigger_ids is supplied or required
+            needs_trigger_proof = (
+                require_trigger_confirmation
+                or bool(rec.get("require_trigger_confirmation"))
+                or state.confirmed_trigger_ids is not None
+            )
+            if needs_trigger_proof and (
+                state.confirmed_trigger_ids is None or rid not in state.confirmed_trigger_ids
+            ):
+                return EligibilityVerdict(
+                    rid,
+                    lifecycle,
+                    "historical_only",
+                    "hypothesis_only",
+                    "trigger_not_confirmed",
+                    updated_paths,
+                    verification_status="not_checked",
                 )
             return EligibilityVerdict(
-                rid, lifecycle, "current", "applicable_advice", "verified_applicable", updated_paths
+                rid,
+                lifecycle,
+                "current",
+                "applicable_advice",
+                "verified_applicable",
+                updated_paths,
+                verification_status="verified",
             )
 
-        return EligibilityVerdict(rid, lifecycle, "current", None, "verified_current", updated_paths)
+        return EligibilityVerdict(
+            rid, lifecycle, "current", None, "verified_current", updated_paths, verification_status="verified"
+        )
 
     def propagate_source_changes(self, state: WorktreeState) -> dict[str, EligibilityVerdict]:
         """Compute O(|affected|) blast radius of changed/missing/renamed sources across hard `depends_on`."""
-        affected_roots: set[str] = set()
-        for p in state.changed_paths | state.missing_paths | set(state.renames):
-            affected_roots |= self.by_source_path.get(p, set())
-        for p, h in state.file_hashes.items():
-            for rid in self.by_source_path.get(p, ()):
+        changed_files = set(state.changed_paths) | set(state.missing_paths) | set(state.renames)
+        seed_ids: set[str] = set()
+        for path in changed_files:
+            seed_ids |= self.by_source_path.get(path, set())
+
+        # Include only records whose recorded digest actually mismatches state.file_hashes
+        for path, live_sha in state.file_hashes.items():
+            for rid in self.by_source_path.get(path, ()):
                 rec = self.by_id[rid]
-                for s in rec.get("sources", ()):
-                    if isinstance(s, dict) and s.get("path") == p and s.get("sha256") and s["sha256"] != h:
-                        affected_roots.add(rid)
+                for src in rec.get("sources", ()):
+                    if isinstance(src, dict) and src.get("path") == path:
+                        exp = src.get("sha256")
+                        if exp and exp != live_sha:
+                            seed_ids.add(rid)
                 prov = rec.get("provenance") or {}
-                for k, v in prov.items():
-                    if k.endswith("_sha256") and not k.startswith("before_") and v != h:
-                        affected_roots.add(rid)
+                if prov.get("artifact_path") == path and prov.get("artifact_sha256") not in (None, live_sha):
+                    seed_ids.add(rid)
 
         verdicts: dict[str, EligibilityVerdict] = {}
         queue: deque[str] = deque()
-
-        for rid in affected_roots:
+        for rid in sorted(seed_ids):
             v = self._evaluate_record_direct(rid, state)
             verdicts[rid] = v
-            if v.eligibility_result in {"needs_verification", "blocked", "unconfirmed"}:
+            if v.eligibility_result != "current":
                 queue.append(rid)
 
+        # Cascade strictly along declared hard `depends_on` edges (NEVER `related_episodes`)
         while queue:
-            src_id = queue.popleft()
-            for dep_id in self.dependents_of.get(src_id, ()):
-                if dep_id in verdicts and verdicts[dep_id].eligibility_result != "current":
+            upstream = queue.popleft()
+            up_v = verdicts[upstream]
+            for dep_rid in self.dependents_of.get(upstream, ()):
+                if dep_rid in verdicts:
                     continue
-                rec = self.by_id[dep_id]
-                verdicts[dep_id] = EligibilityVerdict(
-                    dep_id,
+                rec = self.by_id[dep_rid]
+                verdicts[dep_rid] = EligibilityVerdict(
+                    dep_rid,
                     rec.get("status", "unknown"),
                     "needs_verification",
                     None,
-                    f"cascaded_from:{src_id}",
+                    f"dependency_cascade:{upstream}({up_v.eligibility_result})",
+                    verification_status="mismatch",
                 )
-                queue.append(dep_id)
+                queue.append(dep_rid)
+
         return verdicts
 
-    def _check_store_wide_governance(
-        self, rid: str, state: WorktreeState, cache: dict[str, EligibilityVerdict], stack: set[str]
+    def _check_node_governance(
+        self,
+        rid: str,
+        state: WorktreeState,
+        node_cache: dict[str, EligibilityVerdict],
+        dep_stack: set[str],
+        *,
+        require_trigger_confirmation: bool = False,
     ) -> EligibilityVerdict:
-        """Evaluate record + transitive acyclic depends_on + store-wide conflict_key/cannot_link/must_link."""
-        if rid in cache:
-            return cache[rid]
-        if rid in stack:
-            rec = self.by_id[rid]
+        """Check direct eligibility, hard `depends_on`, store-wide `conflict_key`, and `cannot_link`."""
+        if rid in node_cache:
+            return node_cache[rid]
+        if rid in dep_stack:
+            rec = self.by_id.get(rid, {})
             return EligibilityVerdict(
-                rid, rec.get("status", "unknown"), "needs_verification", None, "cyclic_depends_on"
+                rid,
+                rec.get("status", "unknown"),
+                "needs_verification",
+                None,
+                "dependency_cycle",
+                verification_status="mismatch",
             )
 
-        direct = self._evaluate_record_direct(rid, state)
+        direct = self._evaluate_record_direct(
+            rid, state, require_trigger_confirmation=require_trigger_confirmation
+        )
         if direct.eligibility_result != "current":
-            cache[rid] = direct
+            node_cache[rid] = direct
             return direct
 
-        stack.add(rid)
+        dep_stack.add(rid)
         try:
-            # 1. Acyclic hard `depends_on` closure across entire store
+            # 1. Hard `depends_on` closure (store-wide, acyclic)
             for dep_id in self.depends_on.get(rid, ()):
                 if dep_id not in self.by_id:
                     v = EligibilityVerdict(
-                        rid, direct.lifecycle_status, "needs_verification", None, f"missing_dependency:{dep_id}"
+                        rid,
+                        direct.lifecycle_status,
+                        "needs_verification",
+                        None,
+                        f"missing_dependency:{dep_id}",
+                        verification_status="mismatch",
                     )
-                    cache[rid] = v
+                    node_cache[rid] = v
                     return v
-                dep_v = self._check_store_wide_governance(dep_id, state, cache, stack)
+                dep_v = self._check_node_governance(
+                    dep_id,
+                    state,
+                    node_cache,
+                    dep_stack,
+                    require_trigger_confirmation=require_trigger_confirmation,
+                )
                 if dep_v.eligibility_result != "current":
                     v = EligibilityVerdict(
                         rid,
@@ -382,8 +601,9 @@ class MemoryIndex:
                         "needs_verification",
                         None,
                         f"dependency_ungrounded:{dep_id}({dep_v.eligibility_result})",
+                        verification_status=dep_v.verification_status,
                     )
-                    cache[rid] = v
+                    node_cache[rid] = v
                     return v
 
             # 2. Store-wide `conflict_key` lookup (independent of retrieval top-k!)
@@ -397,7 +617,9 @@ class MemoryIndex:
                     partner_rec = self.by_id[partner_id]
                     if partner_rec.get("conflict_value") == my_val:
                         continue
-                    partner_direct = self._evaluate_record_direct(partner_id, state)
+                    partner_direct = self._evaluate_record_direct(
+                        partner_id, state, require_trigger_confirmation=require_trigger_confirmation
+                    )
                     if partner_direct.eligibility_result == "current":
                         v = EligibilityVerdict(
                             rid,
@@ -405,15 +627,18 @@ class MemoryIndex:
                             "blocked",
                             None,
                             f"store_wide_conflict_key:{ck}(partner={partner_id})",
+                            verification_status="mismatch",
                         )
-                        cache[rid] = v
+                        node_cache[rid] = v
                         return v
 
             # 3. Store-wide `cannot_link` lookup (independent of retrieval top-k!)
             for partner_id in self.cannot_link_of.get(rid, ()):
                 if partner_id not in self.by_id:
                     continue
-                partner_direct = self._evaluate_record_direct(partner_id, state)
+                partner_direct = self._evaluate_record_direct(
+                    partner_id, state, require_trigger_confirmation=require_trigger_confirmation
+                )
                 if partner_direct.eligibility_result == "current":
                     v = EligibilityVerdict(
                         rid,
@@ -421,34 +646,78 @@ class MemoryIndex:
                         "blocked",
                         None,
                         f"store_wide_cannot_link:{partner_id}",
+                        verification_status="mismatch",
                     )
-                    cache[rid] = v
+                    node_cache[rid] = v
                     return v
 
-            # 4. Store-wide complete `must_link` lookup
-            for comp_id in self.must_link_of.get(rid, ()):
+            node_cache[rid] = direct
+            return direct
+        finally:
+            dep_stack.discard(rid)
+
+    def _check_store_wide_governance(
+        self,
+        rid: str,
+        state: WorktreeState,
+        group_cache: dict[str, EligibilityVerdict],
+        node_cache: dict[str, EligibilityVerdict],
+        *,
+        require_trigger_confirmation: bool = False,
+    ) -> EligibilityVerdict:
+        """Evaluate node governance AND atomic transitive `must_link` group completeness."""
+        if rid in group_cache:
+            return group_cache[rid]
+
+        node_v = self._check_node_governance(
+            rid,
+            state,
+            node_cache,
+            set(),
+            require_trigger_confirmation=require_trigger_confirmation,
+        )
+        if node_v.eligibility_result != "current":
+            group_cache[rid] = node_v
+            return node_v
+
+        # 4. Store-wide transitive `must_link` group completeness (supports mutual links safely!)
+        closure = self._must_link_closure(rid)
+        if len(closure) > 1:
+            for comp_id in closure:
+                if comp_id == rid:
+                    continue
                 if comp_id not in self.by_id:
                     v = EligibilityVerdict(
-                        rid, direct.lifecycle_status, "blocked", None, f"missing_must_link:{comp_id}"
+                        rid,
+                        node_v.lifecycle_status,
+                        "blocked",
+                        None,
+                        f"missing_must_link:{comp_id}",
+                        verification_status="mismatch",
                     )
-                    cache[rid] = v
+                    group_cache[rid] = v
                     return v
-                comp_v = self._check_store_wide_governance(comp_id, state, cache, stack)
+                comp_v = self._check_node_governance(
+                    comp_id,
+                    state,
+                    node_cache,
+                    set(),
+                    require_trigger_confirmation=require_trigger_confirmation,
+                )
                 if comp_v.eligibility_result != "current":
                     v = EligibilityVerdict(
                         rid,
-                        direct.lifecycle_status,
+                        node_v.lifecycle_status,
                         "blocked",
                         None,
                         f"incomplete_must_link:{comp_id}({comp_v.eligibility_result})",
+                        verification_status=comp_v.verification_status,
                     )
-                    cache[rid] = v
+                    group_cache[rid] = v
                     return v
 
-            cache[rid] = direct
-            return direct
-        finally:
-            stack.discard(rid)
+        group_cache[rid] = node_v
+        return node_v
 
     def query(
         self,
@@ -463,12 +732,13 @@ class MemoryIndex:
         anchor_dominance: bool = True,
         relative_cutoff: float = 0.60,
         max_token_df_ratio: float = 0.50,
+        require_trigger_confirmation: bool = False,
     ) -> GovernanceResult:
         """Retrieve bounded candidates using inverted indexes and govern them store-wide.
 
         Modes:
         - `current_evidence` (default): only `current` records enter `selected`; all
-          historical/hypothesis/superseded/stale/conflicting items go to `withheld`.
+          historical/hypothesis/superseded/stale/conflicting/over-budget items go to `withheld`.
         - `historical_research`: keeps `selected` strictly for `current` records AND
           additionally surfaces `historical_only` / `hypothesis_only` / `superseded`
           items in `historical` with their explicit EligibilityVerdict labels (never
@@ -556,32 +826,63 @@ class MemoryIndex:
                 seen.add(resolved)
 
         # Store-wide governance evaluation (O(1) per constraint, independent of top-k!)
-        verdict_cache: dict[str, EligibilityVerdict] = {}
+        group_cache: dict[str, EligibilityVerdict] = {}
+        node_cache: dict[str, EligibilityVerdict] = {}
         selected: list[dict] = []
+        selected_ids: set[str] = set()
         historical: list[tuple[dict, EligibilityVerdict]] = []
         withheld: list[EligibilityVerdict] = []
         provenance_updates: dict[str, dict[str, str]] = {}
         char_used = 0
+        hist_chars = 0
 
         for rec in shortlist:
             rid = rec["id"]
-            v = self._check_store_wide_governance(rid, worktree, verdict_cache, set())
+            if rid in selected_ids:
+                continue
+            v = self._check_store_wide_governance(
+                rid,
+                worktree,
+                group_cache,
+                node_cache,
+                require_trigger_confirmation=require_trigger_confirmation,
+            )
             if v.updated_paths:
                 provenance_updates[rid] = v.updated_paths
             if v.eligibility_result == "current":
-                body = rec.get("claim") or " ".join(
-                    str(rec.get(k, "")) for k in ("observation", "action", "verification_and_limits")
-                )
-                est_chars = len(f"{rid} [{rec.get('scope', '')}] {body}")
-                if len(selected) < max_records and (char_used + est_chars <= max_chars or not selected):
-                    selected.append(rec)
-                    char_used += est_chars
+                # Atomic transitive must_link group inclusion under hard max_records & max_chars budget
+                group_ids = self._must_link_closure(rid)
+                to_add = [self.by_id[mid] for mid in group_ids if mid not in selected_ids]
+                group_chars = sum(self._estimate_chars(item) for item in to_add)
+                if len(selected) + len(to_add) <= max_records and char_used + group_chars <= max_chars:
+                    for item in to_add:
+                        mid = item["id"]
+                        selected.append(item)
+                        selected_ids.add(mid)
+                        mv = node_cache.get(mid)
+                        if mv and mv.updated_paths:
+                            provenance_updates[mid] = mv.updated_paths
+                    char_used += group_chars
+                else:
+                    withheld.append(
+                        EligibilityVerdict(
+                            rid,
+                            v.lifecycle_status,
+                            "blocked",
+                            None,
+                            f"budget_exceeded:group_size={len(to_add)},chars={group_chars},"
+                            f"remaining_chars={max(max_chars - char_used, 0)},max_records={max_records}",
+                            verification_status="verified",
+                        )
+                    )
             elif mode == "historical_research" and (
                 v.eligibility_result == "historical_only"
                 or v.reason == "superseded_or_invalid"
             ):
-                if len(historical) < max_records:
+                est = self._estimate_chars(rec)
+                if len(historical) < max_records and hist_chars + est <= max_chars:
                     historical.append((rec, v))
+                    hist_chars += est
                 withheld.append(v)
             else:
                 withheld.append(v)

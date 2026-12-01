@@ -10,17 +10,18 @@ Single-source-of-truth contract:
   OR as a read-only derived cache built from canonical `FACTS.yaml` / `REASONING_BANK.yaml`
   (Mode 1: marked with `"derived_from": {...}` digests). Direct mutations against a
   `derived_from` cache are mechanically rejected with `PermissionError` to prevent dual
-  sources of truth.
+  sources of truth, and reads (`load()` / `build_index()`) fail closed with
+  `StaleDerivedCacheError` whenever any canonical source digest has drifted or is missing.
 
 Guarantees:
-- Exclusive POSIX advisory locking (`fcntl.flock`) serializes concurrent OS processes.
+- Exclusive POSIX advisory locking (`fcntl.flock`) serializes concurrent OS processes across
+  writes AND orphan-temp recovery (`recover_orphan_temps()`).
 - All-or-nothing atomic commits via temp file + `flush()` + `os.fsync(tmp)` + `os.replace()`
   + `os.fsync(parent_dir)` commit `records` and `applied_proposal_ids` in ONE transaction.
 - Persisted `applied_proposal_ids` ledger guarantees idempotent replay of `Proposal`s.
-- Recovery ignores/cleans orphan `.tmp` files and rebuilds `MemoryIndex` identically
-  from canonical storage.
 """
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,15 @@ from typing import Callable
 
 from memory_core.engine import MemoryIndex
 from memory_core.writer import Proposal, reconcile_proposals
+
+
+class StaleDerivedCacheError(RuntimeError):
+    """Raised when a derived cache's canonical source files are missing or have changed."""
+
+
+def compute_file_sha256(path: Path) -> str:
+    """Compute SHA-256 hex digest of a file on disk."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def _fsync_directory(directory: Path) -> None:
@@ -55,9 +65,35 @@ class TransactionalMemoryStore:
             return {"schema_version": 1, "applied_proposal_ids": [], "records": []}
         return json.loads(raw)
 
-    def _read_unlocked(self) -> tuple[list[dict], set[str]]:
-        payload = self._read_payload_unlocked()
-        return list(payload.get("records", [])), set(payload.get("applied_proposal_ids", []))
+    def _verify_derived_freshness_unlocked(
+        self,
+        payload: dict,
+        *,
+        source_root: Path | None = None,
+    ) -> None:
+        derived_from = payload.get("derived_from")
+        if not derived_from:
+            return
+        if source_root is not None:
+            base_dir = Path(source_root)
+        elif payload.get("source_root"):
+            base_dir = Path(payload["source_root"])
+        else:
+            base_dir = self.store_path.parent
+
+        for rel_path, expected_digest in derived_from.items():
+            p = Path(rel_path)
+            src_path = p if p.is_absolute() else (base_dir / p)
+            if not src_path.is_file():
+                raise StaleDerivedCacheError(
+                    f"Derived cache canonical source missing: {src_path} (expected sha256={expected_digest})"
+                )
+            actual_digest = compute_file_sha256(src_path)
+            if actual_digest != expected_digest:
+                raise StaleDerivedCacheError(
+                    f"Derived cache stale for {rel_path}: expected {expected_digest}, got {actual_digest}. "
+                    "Rebuild derived cache from canonical sources."
+                )
 
     def _write_atomic_unlocked(
         self,
@@ -65,6 +101,7 @@ class TransactionalMemoryStore:
         applied_ids: set[str],
         *,
         derived_from: dict[str, str] | None = None,
+        source_root: Path | None = None,
         crash_hook: Callable[[Path], None] | None = None,
     ) -> None:
         self.store_path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,6 +112,8 @@ class TransactionalMemoryStore:
         }
         if derived_from is not None:
             payload["derived_from"] = dict(derived_from)
+            if source_root is not None:
+                payload["source_root"] = str(Path(source_root).resolve())
         serialized = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
         fd, tmp_name = tempfile.mkstemp(
             dir=self.store_path.parent,
@@ -92,10 +131,16 @@ class TransactionalMemoryStore:
             os.replace(tmp_path, self.store_path)
             _fsync_directory(self.store_path.parent)
         except BaseException:
-            # Keep store_path untouched; callers may also inspect or clean orphan .tmp on recovery
+            # Keep store_path untouched; callers may clean orphan .tmp safely under LOCK_EX
             raise
 
-    def write_derived_cache(self, records: list[dict], source_digests: dict[str, str]) -> None:
+    def write_derived_cache(
+        self,
+        records: list[dict],
+        source_digests: dict[str, str],
+        *,
+        source_root: Path | None = None,
+    ) -> None:
         """Atomically rebuild a read-only derived cache from canonical YAML source digests."""
         if not source_digests:
             raise ValueError("source_digests must record canonical source file hashes")
@@ -103,39 +148,76 @@ class TransactionalMemoryStore:
         with self.lock_path.open("a+", encoding="utf-8") as lock_fh:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
             try:
-                self._write_atomic_unlocked(records, set(), derived_from=source_digests)
+                self._write_atomic_unlocked(
+                    records,
+                    set(),
+                    derived_from=source_digests,
+                    source_root=source_root,
+                )
             finally:
                 fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
     def recover_orphan_temps(self) -> int:
-        """Remove any leftover `.tmp` files from an interrupted commit."""
+        """Safely remove leftover `.tmp` files while holding the exclusive writer lock."""
         if not self.store_path.parent.exists():
             return 0
-        removed = 0
-        prefix = f".{self.store_path.name}."
-        for entry in self.store_path.parent.iterdir():
-            if entry.name.startswith(prefix) and entry.name.endswith(".tmp"):
-                entry.unlink(missing_ok=True)
-                removed += 1
-        return removed
+        self.store_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.lock_path.open("a+", encoding="utf-8") as lock_fh:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+            try:
+                removed = 0
+                prefix = f".{self.store_path.name}."
+                for entry in self.store_path.parent.iterdir():
+                    if entry.name.startswith(prefix) and entry.name.endswith(".tmp"):
+                        entry.unlink(missing_ok=True)
+                        removed += 1
+                return removed
+            finally:
+                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
-    def load(self) -> tuple[list[dict], set[str]]:
+    def verify_derived_cache(self, *, source_root: Path | None = None) -> dict[str, str]:
+        """Verify that a derived cache matches its canonical source files on disk."""
         self.store_path.parent.mkdir(parents=True, exist_ok=True)
         with self.lock_path.open("a+", encoding="utf-8") as lock_fh:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_SH)
             try:
-                return self._read_unlocked()
+                payload = self._read_payload_unlocked()
+                self._verify_derived_freshness_unlocked(payload, source_root=source_root)
+                return dict(payload.get("derived_from", {}))
             finally:
                 fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
-    def build_index(self) -> MemoryIndex:
-        records, _ = self.load()
+    def load(
+        self,
+        *,
+        source_root: Path | None = None,
+        verify_derived: bool = True,
+    ) -> tuple[list[dict], set[str]]:
+        self.store_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.lock_path.open("a+", encoding="utf-8") as lock_fh:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_SH)
+            try:
+                payload = self._read_payload_unlocked()
+                if verify_derived:
+                    self._verify_derived_freshness_unlocked(payload, source_root=source_root)
+                return list(payload.get("records", [])), set(payload.get("applied_proposal_ids", []))
+            finally:
+                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+    def build_index(
+        self,
+        *,
+        source_root: Path | None = None,
+        verify_derived: bool = True,
+    ) -> MemoryIndex:
+        records, _ = self.load(source_root=source_root, verify_derived=verify_derived)
         return MemoryIndex(records)
 
     def apply_proposals(
         self,
         proposals: list[Proposal],
         *,
+        trusted_role: str | None = None,
         crash_hook: Callable[[Path], None] | None = None,
     ) -> tuple[list[dict], list[str]]:
         """Atomically lock, read latest state, reconcile proposals, and commit."""
@@ -152,7 +234,10 @@ class TransactionalMemoryStore:
                 applied_ids = set(payload.get("applied_proposal_ids", []))
                 before_ids = set(applied_ids)
                 merged, audit_log = reconcile_proposals(
-                    base_records, proposals, applied_proposal_ids=applied_ids
+                    base_records,
+                    proposals,
+                    applied_proposal_ids=applied_ids,
+                    trusted_role=trusted_role,
                 )
                 if merged != base_records or applied_ids != before_ids or not self.store_path.exists():
                     self._write_atomic_unlocked(merged, applied_ids, crash_hook=crash_hook)

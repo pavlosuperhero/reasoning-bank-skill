@@ -40,10 +40,21 @@ class InstallerTest(unittest.TestCase):
             repo.mkdir()
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
 
-            # Universal installs one canonical copy in .agents/skills/
+            # Universal installs one canonical copy in .agents/skills/ + bundled stdlib Memory Core CLI
             uni = install_skill("project", ["universal"], project_root=repo)
             self.assertEqual(len(uni), 1)
             self.assertTrue(uni[0]["path"].endswith(".agents/skills/reasoning-bank/SKILL.md"))
+            cli_launcher = Path(uni[0]["path"]).parent / "scripts" / "memory_core_cli.py"
+            self.assertTrue(cli_launcher.is_file())
+
+            # Smoke-run the bundled CLI launcher directly from the installed skill directory!
+            proc = subprocess.run(
+                ["python3", "-B", str(cli_launcher), "recover", "--store", str(repo / "mem.json")],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn('"status": "ok"', proc.stdout)
 
             # Extended popular CLIs in user scope
             ext = install_skill("user", ["gemini", "cursor", "opencode", "windsurf", "cline"], home_dir=fake_home)

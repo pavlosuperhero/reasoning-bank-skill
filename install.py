@@ -13,6 +13,24 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parent
 CANONICAL_SKILL = REPO_ROOT / "reasoning-bank" / "SKILL.md"
+MEMORY_CORE_SRC = REPO_ROOT / "memory_core"
+MEMORY_CORE_RUNTIME_FILES: tuple[str, ...] = (
+    "__init__.py",
+    "engine.py",
+    "writer.py",
+    "store.py",
+    "cli.py",
+)
+CLI_LAUNCHER_CONTENT = (
+    "#!/usr/bin/env python3\n"
+    '"""Bundled stdlib Memory Core v1 CLI launcher for the reasoning-bank skill."""\n'
+    "from pathlib import Path\n"
+    "import sys\n\n"
+    "sys.path.insert(0, str(Path(__file__).resolve().parent))\n"
+    "from memory_core.cli import main\n\n"
+    'if __name__ == "__main__":\n'
+    "    raise SystemExit(main())\n"
+)
 SKILL_NAME = "reasoning-bank"
 
 ALL_CLIENTS: tuple[str, ...] = (
@@ -111,6 +129,19 @@ def compute_destinations(
     return list(grouped.items())
 
 
+def _planned_bundle_files(dest_skill_md: Path, *, include_core: bool) -> list[tuple[Path, bytes, bool]]:
+    """Return [(dest_path, expected_bytes, make_executable)] for one skill directory."""
+    skill_dir = dest_skill_md.parent
+    files: list[tuple[Path, bytes, bool]] = [(dest_skill_md, CANONICAL_SKILL.read_bytes(), False)]
+    if include_core:
+        scripts_dir = skill_dir / "scripts"
+        core_dest = scripts_dir / "memory_core"
+        for fname in MEMORY_CORE_RUNTIME_FILES:
+            files.append((core_dest / fname, (MEMORY_CORE_SRC / fname).read_bytes(), False))
+        files.append((scripts_dir / "memory_core_cli.py", CLI_LAUNCHER_CONTENT.encode("utf-8"), True))
+    return files
+
+
 def install_skill(
     scope: str,
     clients: list[str],
@@ -119,33 +150,46 @@ def install_skill(
     home_dir: Path | None = None,
     force: bool = False,
     dry_run: bool = False,
+    include_core: bool = True,
 ) -> list[dict]:
-    canonical_bytes = CANONICAL_SKILL.read_bytes()
     destinations = compute_destinations(scope, clients, project_root=project_root, home_dir=home_dir)
     results = []
 
     for dest_file, client_keys in destinations:
-        status = "installed"
-        if dest_file.exists():
-            if dest_file.read_bytes() == canonical_bytes:
-                status = "up_to_date"
-            elif not force:
-                raise FileExistsError(
-                    f"Existing skill differs at {dest_file}. Re-run with --force to replace after reviewing diff."
-                )
-            else:
-                status = "updated"
+        bundle = _planned_bundle_files(dest_file, include_core=include_core)
+        any_missing = False
+        any_differs = False
+        for target_path, expected_bytes, _ in bundle:
+            if not target_path.exists():
+                any_missing = True
+            elif target_path.read_bytes() != expected_bytes:
+                if not force:
+                    raise FileExistsError(
+                        f"Existing skill file differs at {target_path}. Re-run with --force to replace after reviewing diff."
+                    )
+                any_differs = True
+
+        if not any_missing and not any_differs:
+            status = "up_to_date"
+        elif any_differs:
+            status = "updated"
+        else:
+            status = "installed"
 
         if not dry_run and status in {"installed", "updated"}:
-            dest_file.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(CANONICAL_SKILL, dest_file)
-            if dest_file.read_bytes() != canonical_bytes:
-                raise RuntimeError(f"Post-install byte verification failed for {dest_file}")
+            for target_path, expected_bytes, make_exec in bundle:
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                target_path.write_bytes(expected_bytes)
+                if make_exec:
+                    target_path.chmod(0o755)
+                if target_path.read_bytes() != expected_bytes:
+                    raise RuntimeError(f"Post-install byte verification failed for {target_path}")
 
         results.append(
             {
                 "path": str(dest_file),
                 "clients": client_keys,
+                "bundled_core": include_core,
                 "status": f"dry_run:{status}" if dry_run else status,
             }
         )
@@ -207,8 +251,13 @@ def main() -> None:
         help="Comma-separated clients: claude,codex,agy,gemini,copilot,cursor,opencode,windsurf,cline,universal,all",
     )
     parser.add_argument("--target", type=Path, help="Target Git repository path (required/used for --scope project)")
-    parser.add_argument("--force", action="store_true", help="Overwrite an existing modified SKILL.md")
+    parser.add_argument("--force", action="store_true", help="Overwrite an existing modified skill file")
     parser.add_argument("--dry-run", action="store_true", help="Show planned install paths without writing files")
+    parser.add_argument(
+        "--no-core",
+        action="store_true",
+        help="Install only SKILL.md without the bundled stdlib scripts/memory_core CLI",
+    )
     args = parser.parse_args()
 
     if not args.scope and not args.client:
@@ -231,6 +280,7 @@ def main() -> None:
         project_root=project_root,
         force=args.force,
         dry_run=args.dry_run,
+        include_core=not args.no_core,
     )
     print("\nInstallation result:")
     used_clients: list[str] = []
