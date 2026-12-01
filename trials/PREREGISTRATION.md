@@ -136,3 +136,11 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
 ### A1 second blind review
 
 `trials/audit/trigger_audit_a1_second_blind.jsonl`: 12 pairs in randomized order (seed 20261201), reviewer saw neither `expected` labels, nor the first decision, nor algorithm output. Agreement 9/12. **Limitation:** the second reviewer is the same model family as the first, so agreement is not independent human ground truth. Disagreements (A-48, A-40, A-21) stay unadjudicated; the predicate is not changed.
+
+### A1 third blind review and owner adjudication queue
+
+`trials/audit/trigger_audit_a1_third_blind.jsonl`: new random order (seed 20261202), verbatim witness required for every `applicable`. **Not independent by model family** (same family as reviewers 1 and 2; a different-family reviewer was requested but not run). Agreement across all three reviewers is not majority-voted into ground truth.
+
+Owner adjudication required (reviewers differ): A-40 and A-48 (R-007: diagnosing a zero-attachment result vs 'measuring the effect or cost'; reviewers 2 and 3 say applicable, reviewer 1 insufficient), A-21 and A-08 (R-002: a question about scoring behaviour vs 'changing proposal scoring'; no reviewer says applicable). Open question for the contract owner: should R-007's trigger be widened to cover result diagnosis, backed by historical evidence, instead of loosening the global predicate?
+
+Until the owner decides, these four stay unadjudicated and the predicate is unchanged. No new reviewers will be added.
