@@ -1,8 +1,9 @@
 {
- "note": "Frozen DRAFT_SPEC for CLI response schema v2 (18 cases; no runtime CLI/engine implementation yet).",
+ "note": "Refrozen DRAFT_SPEC for CLI response schema v2 (22 cases + verbatim v1 golden baseline; confirmation_basis added; no runtime CLI/engine implementation yet).",
  "files": {
-  "records.jsonl": "a4e3cb58968effdd6b72eff2545a8fcd673c6c10d3e0657d63143e67cd35ae8a",
-  "cases.jsonl": "b2d55f9597767c8d037a6a1f69701ed3ef54f7c82cda73dcf35be2ed398aa79f",
-  "CONTRACT_cli_response_v2.md": "0dcd8b473bca921f47730c36f526d18a60c0e5b7c3b146432886ba264af4d079"
+  "records.jsonl": "d0c948728a0dd9a16402cfda7aceb36912b5a0ca0f24f45dea8e2b38d9ef06c1",
+  "cases.jsonl": "8291778dc47ac8a2f49a709011eafd21a9a2cbb7169df057fe2f7ecba88fa28f",
+  "v1_baseline_golden.json": "8e40e6f435f7f28a9f8c8c2ebd108b7d2e5cc29f99caabbdbc96cef1b1493e36",
+  "CONTRACT_cli_response_v2.md": "843c488408e70b6265b6b89bcc708c5d9849f4d58747fbaff1d7411aa1398e60"
  }
 }

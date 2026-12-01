@@ -21,7 +21,7 @@ Response schema v2 resolves all three issues behind an explicit, opt-in CLI flag
 | ID | Invariant | Normative Requirement |
 | --- | --- | --- |
 | **R-1** | **Fact-only `selected`** | `selected` contains **strictly verified current Facts** (`type == "fact"`, `lifecycle_status == "active"`, `eligibility_result == "current"`). No Episode — of any lifecycle status — ever enters `selected` under `--response-schema 2`. |
-| **R-2** | **Separated `applicable_advice` with preserved historical provenance** | `applicable_advice` contains **Episodes with confirmed task applicability** (`applicability_result == "applicable_advice"`) that passed all store-wide governance checks. All three `historical_*` statuses (`historical_observation`, `historical_failure`, `historical_verified_repair`) **permanently preserve `eligibility_result == "historical_only"`** — a historical observation never becomes a current fact. |
+| **R-2** | **Separated `applicable_advice` with preserved historical provenance & explicit `confirmation_basis`** | `applicable_advice` contains **Episodes admitted under an explicitly declared `confirmation_basis`** (`applicability_result == "applicable_advice"`) that passed all store-wide governance checks. Admission to `applicable_advice` does **not** by itself imply semantic proof by an independent verifier. All three `historical_*` statuses (`historical_observation`, `historical_failure`, `historical_verified_repair`) **permanently preserve `eligibility_result == "historical_only"`** — a historical observation never becomes a current fact. |
 | **R-3** | **Non-promoting `historical` access** | `historical` is always `[]` in `current_evidence` mode. In `historical_research` mode, `historical` surfaces unconfirmed (`hypothesis_only`), `trigger_absent`, `unresolved`, and `superseded` records with explicit verdicts without ever confirming applicability or promoting them to `applicable_advice` or `selected`. |
 | **R-4** | **Single global context budget** | All injected categories together (`selected` + `applicable_advice` + `historical`) obey **one** shared hard budget: `len(selected) + len(applicable_advice) + len(historical) <= max_records` and `sum(projected_chars) <= max_chars`. |
 | **R-5** | **Strict v1 backwards compatibility (PEP 387)** | Without `--response-schema 2` (omitted flag or `--response-schema 1`), CLI output, exit codes, and engine behavior remain **byte-for-byte identical to frozen v1**. Unknown `--response-schema` values fail closed with a non-zero exit code and never silently fall back to v1. |
@@ -95,7 +95,7 @@ Every injected item uses a structured projection tailored to its record type so 
    - Never contains `applicability_result` or `epistemic_role`.
    - `eligibility_result` is always `"current"`.
 
-2. **Episode item in `applicable_advice`** (strictly confirmed applicable Episodes):
+2. **Episode item in `applicable_advice`** (strictly Episodes admitted under an explicit `confirmation_basis`):
    ```json
    {
      "id": "R-003",
@@ -103,6 +103,7 @@ Every injected item uses a structured projection tailored to its record type so 
      "lifecycle_status": "historical_observation",
      "eligibility_result": "historical_only",
      "applicability_result": "applicable_advice",
+     "confirmation_basis": "caller_asserted",
      "epistemic_role": "observation_advice",
      "scope": "Trust boundary for caller identity",
      "observation": "...",
@@ -110,7 +111,19 @@ Every injected item uses a structured projection tailored to its record type so 
      "verification_and_limits": "..."
    }
    ```
-   - Separates historical provenance (`lifecycle_status`, `eligibility_result`, `observation`), current-task applicability (`applicability_result`, `epistemic_role`, `action`), and open limits (`verification_and_limits`).
+   - Separates three orthogonal properties:
+     1. **What happened historically** (`lifecycle_status`, `eligibility_result`, `observation`, `verification_and_limits`).
+     2. **Whether the lesson is actionable for the current task** (`applicability_result`, `epistemic_role`, `action`).
+     3. **Who/what attested its applicability** (`confirmation_basis`).
+   - `applicable_advice` means **advice admitted under the explicitly declared `confirmation_basis`**, NOT necessarily semantically proved by an independent verifier.
+   - Closed `confirmation_basis` vocabulary:
+
+     | `confirmation_basis` | Source / Authority | Trust Boundary |
+     | --- | --- | --- |
+     | `caller_asserted` | v1 CLI `--confirm-trigger <ID>` or caller-supplied `WorktreeState.confirmed_trigger_ids` | **Not independent proof of applicability.** Any calling agent/process can pass `--confirm-trigger`. Until the v2 verifier is implemented, `--confirm-trigger` may produce **only** `caller_asserted` and must never emit `deterministic_witness` or `host_attested`. |
+     | `deterministic_witness` | Future `applies_when` v2 deterministic verifier (task-bound witness passing all v2 stages) | Verifier-produced only; cannot be self-asserted via CLI flags, environment variables, or model JSON. |
+     | `host_attested` | Future authenticated host channel out of the model's control (`CONTRACT_v2_applies_when.md` §2.4) | Host-channel only; cannot be self-asserted via CLI flags, repo files, or model JSON. |
+
    - Closed `epistemic_role` mapping by `lifecycle_status`:
 
      | Episode `lifecycle_status` | `eligibility_result` | `epistemic_role` | Client Interpretation |
@@ -119,7 +132,9 @@ Every injected item uses a structured projection tailored to its record type so 
      | `historical_failure` | `historical_only` | `failure_guardrail` | Recorded past failure/postmortem; preventive warning, not proof the bug still exists today. |
      | `historical_verified_repair` | `historical_only` | `verified_repair_pattern` | Past repair verified before/after at a historical revision; strongest reusable advice, still historically scoped. |
      | `verified_offline` | `current` | `verified_episode_advice` | Offline-verified reusable episode; actionable advice, still distinct from a repository Fact. |
-     | `verified_on_fixtures` | `current` | `verified_episode_advice` | Fixture-verified reusable episode; actionable advice, still distinct from a repository Fact. |
+     | `verified_on_fixtures` | `current` | `verified_episode_advice` | Verified on a fixture set only (not universal correctness of the recommendation); still distinct from a repository Fact. |
+
+   - **Important distinction for `eligibility_result: "current"` on verified Episodes:** For `verified_offline` and `verified_on_fixtures` Episodes, `eligibility_result: "current"` denotes **admissibility of using the advice in the current task** (freshness and store-wide governance passed) — it is **never** proof that the episode's historical `observation` holds in the current checkout. Specifically, `verified_on_fixtures` means verification succeeded on a fixture suite, not general proof of the recommendation across arbitrary repositories. For `historical_observation`, `historical_failure`, and `historical_verified_repair`, `eligibility_result` remains `"historical_only"` permanently.
 
 3. **Entry in `historical`** (`mode == "historical_research"` only):
    ```json
@@ -194,7 +209,7 @@ Following PEP 387 (*Backwards Compatibility Policy*, Lines 95–147 — soft dep
 ### Client Consumption Checklist for `--response-schema 2`
 1. Check `response["response_schema_version"] == 2`.
 2. Treat `selected` as verified current repository claims (still inspect primary evidence before editing high-risk behavior).
-3. Treat `applicable_advice` as **historical lessons applicable to the current task** — inspect `epistemic_role` and `verification_and_limits` before acting, and never cite `observation` as verified current code state.
+3. Treat `applicable_advice` as **advice admitted under the declared `confirmation_basis`** — inspect `confirmation_basis`, `epistemic_role`, and `verification_and_limits` before acting, never treat `caller_asserted` as independent verification, and never cite `observation` as verified current code state.
 4. Treat `historical` (`historical_research` mode) strictly as unconfirmed background/research context.
 5. Respect `withheld` reasons (`needs_verification`, `blocked`, `trigger_not_confirmed`, `budget_exceeded`).
 
@@ -202,12 +217,12 @@ Following PEP 387 (*Backwards Compatibility Policy*, Lines 95–147 — soft dep
 
 ## 8. Fixtures & Acceptance Criteria for Implementation
 
-Fixtures live in `evaluation/fixtures/cli_response_v2/` (`records.jsonl`, `cases.jsonl`, `FROZEN_SHA256.json`). A future CLI/engine implementation PR is accepted only if it:
+Fixtures live in `evaluation/fixtures/cli_response_v2/` (`records.jsonl`, `cases.jsonl`, `v1_baseline_golden.json`, `FROZEN_SHA256.json`). A future CLI/engine implementation PR is accepted only if it:
 
 1. Satisfies **every** fixture in `evaluation/fixtures/cli_response_v2/cases.jsonl` under `--response-schema 2`.
-2. Keeps **100% of existing v1 tests** (`memory_core`, `evaluation`, `examples/capture`, `trials`) passing unchanged when `--response-schema` is omitted or set to `1`.
+2. Passes **byte-for-byte v1 compatibility** against the pre-change golden snapshot (`v1_baseline_golden.json`): identical full `stdout` (record order, JSON formatting, keys) and `exit_code` for both omitted `--response-schema` and explicit `--response-schema 1`, plus 100% of existing v1 tests unchanged.
 3. Never places any Episode into `selected` under `--response-schema 2` (`R-1`).
-4. Never reports `eligibility_result == "current"` for `historical_observation`, `historical_failure`, or `historical_verified_repair` under `--response-schema 2` (`R-2`).
+4. Never reports `eligibility_result == "current"` for `historical_observation`, `historical_failure`, or `historical_verified_repair` under `--response-schema 2`, and always emits `confirmation_basis: "caller_asserted"` (never `deterministic_witness` or `host_attested`) for `--confirm-trigger` (`R-2`).
 5. Enforces `used_records <= max_records` and `used_chars <= max_chars` across `selected + applicable_advice + historical` (`R-4`).
 6. Fails closed on unknown `--response-schema` values (`R-5`).
 7. Preserves Python stdlib-only runtime.
