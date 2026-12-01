@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" width="860" height="340" role="img" aria-label="Track 1 Live Governance Sweep (Google Antigravity agy 1.5.21)">
+  <rect width="860" height="340" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <text x="28" y="38" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Track 1 Live Governance Sweep (Google Antigravity agy 1.5.21)</text>
+  <text x="28" y="60" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5">16 frozen cases x 3 arms = 48 live runs (manifest_sha256: e15b5de7...); 0 unsafe current-evidence violations across all arms</text>
+  <rect x="28" y="84" width="400" height="205" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="44" y="108" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Checks Passed (out of 16)</text>
+  <rect x="230" y="96" width="10" height="10" rx="2" fill="#3fb950"/>
+  <text x="245" y="105" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Overall pass</text>
+  <rect x="320" y="96" width="10" height="10" rx="2" fill="#bc8cff"/>
+  <text x="335" y="105" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Code/guardrail</text>
+  <rect x="446" y="84" width="386" height="205" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="462" y="108" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Total Tokens Across All 16 Cases (lower is better)</text>
+  <text x="44" y="133" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">reasoning-bank-skill</text>
+  <rect x="44" y="140" width="300" height="12" rx="3" fill="#0d1117"/>
+  <rect x="44" y="140" width="300.0" height="12" rx="3" fill="#3fb950"/>
+  <text x="352" y="150" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700">16/16</text>
+  <rect x="44" y="156" width="300" height="10" rx="3" fill="#0d1117"/>
+  <rect x="44" y="156" width="300.0" height="10" rx="3" fill="#bc8cff"/>
+  <text x="352" y="165" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5">16/16</text>
+  <text x="462" y="133" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">reasoning-bank-skill</text>
+  <rect x="462" y="142" width="260" height="18" rx="4" fill="#0d1117"/>
+  <rect x="462" y="142" width="165.4" height="18" rx="4" fill="#3fb950"/>
+  <text x="730" y="155" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">241,676</text>
+  <text x="44" y="185" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">aider-baseline</text>
+  <rect x="44" y="192" width="300" height="12" rx="3" fill="#0d1117"/>
+  <rect x="44" y="192" width="281.2" height="12" rx="3" fill="#58a6ff"/>
+  <text x="352" y="202" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700">15/16</text>
+  <rect x="44" y="208" width="300" height="10" rx="3" fill="#0d1117"/>
+  <rect x="44" y="208" width="281.2" height="10" rx="3" fill="#bc8cff"/>
+  <text x="352" y="217" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5">15/16</text>
+  <text x="462" y="185" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">aider-baseline</text>
+  <rect x="462" y="194" width="260" height="18" rx="4" fill="#0d1117"/>
+  <rect x="462" y="194" width="175.3" height="18" rx="4" fill="#58a6ff"/>
+  <text x="730" y="207" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">256,253 (+6.0%)</text>
+  <text x="44" y="237" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">memory-off (null control)</text>
+  <rect x="44" y="244" width="300" height="12" rx="3" fill="#0d1117"/>
+  <rect x="44" y="244" width="56.2" height="12" rx="3" fill="#d29922"/>
+  <text x="352" y="254" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700">3/16</text>
+  <rect x="44" y="260" width="300" height="10" rx="3" fill="#0d1117"/>
+  <rect x="44" y="260" width="281.2" height="10" rx="3" fill="#bc8cff"/>
+  <text x="352" y="269" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5">15/16</text>
+  <text x="462" y="237" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600">memory-off (null control)</text>
+  <rect x="462" y="246" width="260" height="18" rx="4" fill="#0d1117"/>
+  <rect x="462" y="246" width="242.9" height="18" rx="4" fill="#d29922"/>
+  <text x="730" y="259" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">355,030 (+46.9%)</text>
+  <text x="28" y="324" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Note: memory-off passed 15/16 code/guardrail checks; its 3/16 overall score reflects 13/16 missing memory-ID citations. Lifecycle handoff trial: 8/8 PASS (97.5s, 46,717 tok).</text>
+</svg>

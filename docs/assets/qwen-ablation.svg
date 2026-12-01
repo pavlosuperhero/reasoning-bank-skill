@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 390" width="860" height="390" role="img" aria-label="Local Qwen 3.6 35B Causal Ablation (20 Runs, Frozen Provenance)">
+  <rect width="860" height="390" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <text x="28" y="38" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Local Qwen 3.6 35B Causal Ablation (20 Runs, Frozen Provenance)</text>
+  <text x="28" y="60" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5">Real Aider + lm_studio/qwen/qwen3.6-35b-a3b (Q4_K_M) on episode_retry_mutation (4 modes x 5 repeats, seed 20261202)</text>
+  <rect x="28" y="86" width="290" height="248" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="42" y="110" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Pass Rate (Accepted@1)</text>
+  <rect x="334" y="86" width="240" height="248" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="348" y="110" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Mean Tokens / Run</text>
+  <rect x="590" y="86" width="242" height="248" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="604" y="110" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Mean Latency (sec)</text>
+  <text x="42" y="126" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">core-plus-episode (P0 compact R-301)</text>
+  <rect x="42" y="134" width="210" height="16" rx="4" fill="#0d1117"/>
+  <rect x="42" y="134" width="168.0" height="16" rx="4" fill="#3fb950"/>
+  <text x="260" y="146" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700">4/5</text>
+  <rect x="348" y="134" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="348" y="134" width="98.3" height="16" rx="4" fill="#3fb950"/>
+  <text x="510" y="146" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">3,488</text>
+  <rect x="604" y="134" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="604" y="134" width="39.6" height="16" rx="4" fill="#3fb950"/>
+  <text x="767" y="146" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">17.9s</text>
+  <text x="42" y="174" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">aider-current (minimal AGENTS.md + R-301)</text>
+  <rect x="42" y="182" width="210" height="16" rx="4" fill="#0d1117"/>
+  <rect x="42" y="182" width="168.0" height="16" rx="4" fill="#58a6ff"/>
+  <text x="260" y="194" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700">4/5</text>
+  <rect x="348" y="182" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="348" y="182" width="104.0" height="16" rx="4" fill="#58a6ff"/>
+  <text x="510" y="194" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">3,690</text>
+  <rect x="604" y="182" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="604" y="182" width="43.8" height="16" rx="4" fill="#58a6ff"/>
+  <text x="767" y="194" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">19.8s</text>
+  <text x="42" y="222" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">only-episode (R-301 only, no prompt rules)</text>
+  <rect x="42" y="230" width="210" height="16" rx="4" fill="#0d1117"/>
+  <rect x="42" y="230" width="126.0" height="16" rx="4" fill="#d29922"/>
+  <text x="260" y="242" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700">3/5</text>
+  <rect x="348" y="230" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="348" y="230" width="103.2" height="16" rx="4" fill="#d29922"/>
+  <text x="510" y="242" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">3,661</text>
+  <rect x="604" y="230" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="604" y="230" width="43.2" height="16" rx="4" fill="#d29922"/>
+  <text x="767" y="242" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">19.5s</text>
+  <text x="42" y="270" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">governance-no-episode (full SKILL.md --read, no R-301)</text>
+  <rect x="42" y="278" width="210" height="16" rx="4" fill="#0d1117"/>
+  <rect x="42" y="278" width="84.0" height="16" rx="4" fill="#f85149"/>
+  <text x="260" y="290" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700">2/5*</text>
+  <rect x="348" y="278" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="348" y="278" width="137.0" height="16" rx="4" fill="#f85149"/>
+  <text x="510" y="290" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">4,860</text>
+  <rect x="604" y="278" width="155" height="16" rx="4" fill="#0d1117"/>
+  <rect x="604" y="278" width="140.8" height="16" rx="4" fill="#f85149"/>
+  <text x="767" y="290" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">63.6s</text>
+  <text x="28" y="366" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Key takeaway: Pre-filtered compact episode injection (core-plus-episode) matched aider-current (4/5) with -5.5% tokens and -9.6% latency.</text>
+  <text x="28" y="382" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">* Injecting full SKILL.md via Aider --read without pre-filtering added +39.3% tokens, 3.6x latency, and 1 timeout (180s).</text>
+</svg>

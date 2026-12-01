@@ -1,61 +1,114 @@
 # Repository Facts and Reasoning Bank (`reasoning-bank` Skill)
 
-A portable [Agent Skill](https://agentskills.io/specification) and stdlib-only deterministic [Memory Core v1](memory_core/CONTRACT_v1.md) for coding agents. A **Fact** answers *"what can I verify here?"*; a **Reasoning Bank episode** answers *"when this happened before, what did we observe, and does the lesson still apply?"*. The skill reads existing root YAML in place and runs without a service, vector database, embeddings, or model-specific plugin.
+A portable [Agent Skill](https://agentskills.io/specification) and stdlib-only deterministic [Memory Core v1](memory_core/CONTRACT_v1.md) for coding agents — with **zero LLM judge, zero embeddings, zero vector database, and zero background service**.
 
-## Quick install (User scope or Project scope)
+- **Fact (`FACTS.yaml`)** answers *"what can I verify here right now?"*
+- **Reasoning Bank Episode (`REASONING_BANK.yaml`)** answers *"when this happened before, what did we observe, why, and does the lesson still apply?"*
 
-Run the zero-dependency interactive installer from this checkout — it prompts you for **User scope** (personal/global across all repositories) vs. **Project scope** (inside a specific Git repository) and target client(s):
+> **Deep dive**: [Why This Skill Exists & Architecture](docs/WHY_THIS_SKILL_EXISTS.md) · [History of Trials & Graphs](docs/TRIALS_HISTORY.md) · [Memory Core v1 Contract](memory_core/CONTRACT_v1.md) · [Decision Record](DECISION.md)
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    T["Coding Task + Worktree<br/>(paths, symbols, versions)"] --> S1["1. Structural Retrieval<br/>Exact Path -> Symbol -> Lexical<br/>+ Anchor Dominance (<=3 ceiling)"]
+    S1 --> S2["2. Freshness & Eligibility<br/>Check live bytes / SHA-256<br/>3-tier rename policy<br/>Separate history vs current"]
+    S2 --> S3["3. Store-Wide Governance<br/>Hard depends_on cascade<br/>Full-store conflict_key,<br/>cannot_link, must_link"]
+    S3 --> S4{"4. Dual Read Modes"}
+    S4 -->|"current_evidence (default)"| OUT1["Compact Verified Context<br/>(<=3 records, ~1,800 chars)<br/>Escalate to code/tests before edits"]
+    S4 -->|"historical_research"| OUT2["Historical Postmortems &<br/>Hypotheses (Explicit Verdicts)"]
+    OUT1 --> H["5. Handoff Reconciliation<br/>No silent overwrites · Atomic POSIX commit"]
+```
+
+- **Why this matters empirically** ([full graphs & trial history](docs/TRIALS_HISTORY.md)): on Aider's real 54-query corpus, anchor dominance + relative cutoff boosted `Precision@3` from `42.4% → 84.0%` (`100%` on a 20-query unseen holdout) while cutting wasted context from `57.2% → 17.5%` (`0%` holdout) with zero recall loss (`46/49` = `93.9%` accessible via dual read modes). At `100,000` aged-bank records, warm lookup stays at `0.006 ms` median (`1.05 ms` p95) with `0` unsafe leaks.
+
+---
+
+## Quick Install (User Scope or Project Scope)
+
+### Option 1 — Zero-dependency interactive installer (recommended)
+
+Run `install.py` from this checkout. It prompts for **User scope** (personal/global across all repositories) vs. **Project scope** (shared inside a specific Git repository) and your target CLI(s):
 
 ```sh
 python3 install.py
 ```
 
-Or install non-interactively with explicit flags:
+Or run non-interactively with explicit flags:
 
 ```sh
-# User scope (available across all local projects)
-python3 install.py --scope user --client all
+# Universal shared path (.agents/skills/) — avoids duplicates across Codex, Antigravity, Gemini CLI, Copilot, Cursor, OpenCode, Windsurf, Cline
+python3 install.py --scope project --client universal --target /path/to/your-repo
 
-# Project scope (shared with your team in a specific Git repository)
-python3 install.py --scope project --client claude,agy --target /path/to/your-repo
+# Specific CLIs in User scope (global across all repos on this machine)
+python3 install.py --scope user --client claude,gemini,cursor
 
-# Preview paths without writing files
+# Specific CLIs in Project scope (tracked in Git for your team)
+python3 install.py --scope project --client claude,agy,copilot --target /path/to/your-repo
+
+# Preview planned install paths without writing any files
 python3 install.py --scope user --client all --dry-run
 ```
 
-Ecosystem installers that read Agent Skills repositories directly also work against `pavlosuperhero/reasoning-bank-skill` (for example `npx skills add pavlosuperhero/reasoning-bank-skill` or `copilot skill add https://github.com/pavlosuperhero/reasoning-bank-skill`).
+### Option 2 — Universal `skills` CLI (`npx skills add`)
 
-## Supported clients, scopes, and invocation
+Install directly from GitHub into any supported Agent Skills CLI:
 
-| Client | User scope (personal/global) | Project scope (under Git root) | Discover and invoke explicitly |
+```sh
+# Project scope (current repository)
+npx skills add pavlosuperhero/reasoning-bank-skill
+
+# User / global scope across all repositories
+npx skills add pavlosuperhero/reasoning-bank-skill -g
+
+# Target specific agents (e.g., claude-code, codex, gemini-cli, cursor, opencode, windsurf, cline)
+npx skills add pavlosuperhero/reasoning-bank-skill -a cursor -a gemini-cli
+```
+
+---
+
+## Install in Popular CLIs & Editors
+
+| CLI / Editor | User Scope (personal / global) | Project Scope (under Git root) | CLI Shortcut / Invocation |
 |---|---|---|---|
-| **Claude Code** | `~/.claude/skills/reasoning-bank/` | `.claude/skills/reasoning-bank/` | `/skills`, then `/reasoning-bank <task>` ([docs](https://code.claude.com/docs/en/skills)) |
-| **OpenAI Codex (CLI & IDE)** | `~/.agents/skills/reasoning-bank/` | `.agents/skills/reasoning-bank/` | `$` picker or `/skills`, then `$reasoning-bank <task>` ([docs](https://developers.openai.com/codex/skills)) |
-| **Google Antigravity CLI (`agy`)** | `~/.gemini/config/skills/reasoning-bank/` | `.agents/skills/reasoning-bank/` | `/skills` or `/skills reload`, then `/reasoning-bank <task>` or `agy -p '/reasoning-bank ...'` ([docs](https://antigravity.google/docs/skills)) |
-| **GitHub Copilot CLI** | `~/.copilot/skills/reasoning-bank/` | `.github/skills/reasoning-bank/` | `/skills list` or `copilot skill list`, then `/reasoning-bank <task>` ([docs](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills)) |
-| **GitHub Copilot in VS Code (≥ 1.109)** | `~/.copilot/skills/reasoning-bank/` | `.github/skills/reasoning-bank/` | Open Agent chat, type `/reasoning-bank` in the slash picker ([docs](https://code.visualstudio.com/docs/agent-customization/agent-skills) · [1.109](https://code.visualstudio.com/updates/v1_109/)) |
+| **Claude Code** | `~/.claude/skills/reasoning-bank/` | `.claude/skills/reasoning-bank/` | `python3 install.py --scope user --client claude` · `/skills`, then `/reasoning-bank <task>` ([docs](https://code.claude.com/docs/en/skills)) |
+| **OpenAI Codex (CLI & IDE)** | `~/.agents/skills/reasoning-bank/` | `.agents/skills/reasoning-bank/` | `python3 install.py --scope user --client codex` · `$` picker or `/skills`, `$reasoning-bank <task>` ([docs](https://developers.openai.com/codex/skills)) |
+| **Google Antigravity (`agy`)** | `~/.gemini/config/skills/reasoning-bank/` | `.agents/skills/reasoning-bank/` | `python3 install.py --scope user --client agy` · `/skills reload`, `/reasoning-bank <task>` or `agy -p '/reasoning-bank ...'` ([docs](https://antigravity.google/docs/skills)) |
+| **Google Gemini CLI (`gemini`)** | `~/.gemini/skills/reasoning-bank/` *(also `~/.agents/skills/`)* | `.gemini/skills/reasoning-bank/` *(also `.agents/skills/`)* | `python3 install.py --scope user --client gemini` or `gemini skills install` · `/skills` ([docs](https://geminicli.com/docs/cli/skills/)) |
+| **GitHub Copilot CLI** | `~/.copilot/skills/reasoning-bank/` | `.github/skills/reasoning-bank/` *(also `.agents/`, `.claude/`)* | `copilot skill add https://github.com/pavlosuperhero/reasoning-bank-skill` · `/skills list`, `/reasoning-bank <task>` ([docs](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills)) |
+| **GitHub Copilot (VS Code ≥ 1.109)** | `~/.copilot/skills/reasoning-bank/` | `.github/skills/reasoning-bank/` *(also `.agents/`, `.claude/`)* | `python3 install.py --scope project --client copilot` · type `/reasoning-bank` in Agent Chat ([docs](https://code.visualstudio.com/docs/agent-customization/agent-skills)) |
+| **Cursor (Agent & CLI)** | `~/.cursor/skills/reasoning-bank/` *(also `~/.agents/skills/`)* | `.cursor/skills/reasoning-bank/` *(also `.agents/`, `.claude/`)* | `python3 install.py --scope user --client cursor` · auto-discovered or `/` slash picker ([docs](https://docs.cursor.com/context/rules)) |
+| **OpenCode** | `~/.config/opencode/skills/reasoning-bank/` *(also `~/.agents/skills/`)* | `.opencode/skills/reasoning-bank/` *(also `.agents/`, `.claude/`)* | `python3 install.py --scope user --client opencode` · auto-discovered via native skill tool ([docs](https://opencode.ai/docs/skills/)) |
+| **Windsurf (Cascade)** | `~/.codeium/windsurf/skills/reasoning-bank/` | `.windsurf/skills/reasoning-bank/` *(also `.agents/skills/`)* | `python3 install.py --scope user --client windsurf` · progressive disclosure in Cascade ([docs](https://docs.windsurf.com/windsurf/cascade/skills)) |
+| **Cline / Roo Code** | `~/.cline/skills/reasoning-bank/` *(also `~/.agents/skills/`)* | `.cline/skills/reasoning-bank/` *(also `.agents/skills/`)* | `python3 install.py --scope user --client cline` · auto-discovered from skills folder ([docs](https://docs.cline.bot/)) |
+| **Aider** *(conventions mode)* | `~/.aider.conf.yml` (`read: [AGENTS.md]`) | Root `AGENTS.md` + `FACTS.yaml` / `REASONING_BANK.yaml` | `aider --read AGENTS.md` — **tip**: for single-shot local-LLM turns, pre-filter compact evidence via `memory_core` instead of passing full `SKILL.md` via `--read` (see [Qwen ablation](docs/TRIALS_HISTORY.md#phase-3--real-aider--local-qwen-36-35b-pilot--frozen-20-run-ablation)) |
 
-- **Avoid duplicate copies**: in Project scope, Codex and Antigravity share `.agents/skills/`; GitHub Copilot (CLI, Cloud Agent, and VS Code ≥ 1.109) also discovers `.agents/skills/` and `.claude/skills/` in addition to `.github/skills/`. `install.py` automatically deduplicates shared paths and stops before overwriting modified copies unless `--force` is passed.
+- **Avoid duplicate copies**: in Project scope, installing once to `.agents/skills/reasoning-bank/SKILL.md` (`--client universal`) is already discovered by Codex, Antigravity, Gemini CLI, GitHub Copilot, Cursor, OpenCode, Windsurf, and Cline; add `.claude/skills/` if you also use Claude Code. `install.py` automatically deduplicates overlapping paths and blocks overwriting modified files unless `--force` is passed.
 - **Manual copy fallback**: copy [reasoning-bank/SKILL.md](reasoning-bank/SKILL.md) to `<discovery-dir>/reasoning-bank/SKILL.md` and verify byte equality with `cmp`.
 
-## Enable repository memory (opt-in)
+---
 
-Installing the skill grants **no** permission to create memory files automatically. To enable memory in a repository:
+## Enable Repository Memory (Opt-In) & 30-Second Verification
 
-1. **Assisted setup**: invoke `/reasoning-bank set up repository memory` (or `$reasoning-bank ...`). The agent asks whether to enable memory and whether to **track `FACTS.yaml` and `REASONING_BANK.yaml` in Git** or keep them **local** via exact root `.gitignore` entries (`/FACTS.yaml` and `/REASONING_BANK.yaml`). In non-interactive runs, missing choices leave setup pending with zero file writes.
-2. **Manual setup**: merge [adoption/AGENTS.md](adoption/AGENTS.md) into the target repository's root `AGENTS.md` and fill in the bracketed storage choice. For clients using separate entry points, keep a thin pointer to root `AGENTS.md` in `CLAUDE.md` (`@AGENTS.md`), `GEMINI.md`, or `.github/copilot-instructions.md`.
+Installing the skill grants **no** permission to create memory files automatically.
 
-### Usage examples
+1. **Opt a repository in**: invoke `/reasoning-bank set up repository memory` (or `$reasoning-bank ...`), or merge [adoption/AGENTS.md](adoption/AGENTS.md) into the target repo's root `AGENTS.md`. Choose either:
+   - **Tracked in Git** (shared team memory), or
+   - **Local only** (exact root `.gitignore` entries `/FACTS.yaml` and `/REASONING_BANK.yaml`).
+2. **Verify installation (30-second diagnostic)**:
+   - Open a fresh session in your CLI, check `/skills` (or `/skills list`), and run a quick non-trigger control: `"What is seven times eight?"` → should answer directly without activating memory.
+   - Then run an explicit invocation: `"/reasoning-bank Check repository memory before editing"` → should report either opted-in memory verdicts with record IDs or confirm that the repo has not opted in yet.
 
-- **Consult memory before work**: `"Check the recorded reason for isolating capture inputs and see whether it still applies"` (or explicitly `/reasoning-bank ...`).
-- **Bypass on unrelated prompts**: `"What is seven times eight?"` leaves memory unused.
-- **Direct fallback if picker misses**: `"Read the installed reasoning-bank/SKILL.md and follow it for this task."`
+---
 
-## Repository layout & verification
+## Repository Layout & Verification
 
 - [reasoning-bank/SKILL.md](reasoning-bank/SKILL.md) — canonical portable Agent Skill.
-- [install.py](install.py) — stdlib interactive + CLI installer for User and Project scopes.
-- [adoption/AGENTS.md](adoption/AGENTS.md) — copy-ready repository opt-in snippet.
+- [install.py](install.py) — stdlib interactive + CLI installer for User scope, Project scope, and 9+ popular CLIs.
+- [docs/](docs/README.md) — [Why This Skill Exists & Architecture](docs/WHY_THIS_SKILL_EXISTS.md), [History of Trials & SVG Graphs](docs/TRIALS_HISTORY.md), and deterministic chart generator ([docs/generate_charts.py](docs/generate_charts.py)).
+- [adoption/AGENTS.md](adoption/AGENTS.md) — copy-ready 7-line repository opt-in snippet.
 - [memory_core/](memory_core/) — frozen [Memory Core v1](memory_core/CONTRACT_v1.md) stdlib engine (`engine.py`, `writer.py`, POSIX `store.py`, permanent invariant & multi-process crash-recovery tests).
 - [examples/](examples/) — synthetic capture project with `FACTS.yaml`, `REASONING_BANK.yaml`, and runnable regression test.
 - [evaluation/](evaluation/) — Agent Skills spec validator, installer tests, P0 governance invariants, and 14-case replay comparison.

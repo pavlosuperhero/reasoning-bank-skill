@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
-from install import CANONICAL_SKILL, compute_destinations, install_skill
+from install import ALL_CLIENTS, CANONICAL_SKILL, compute_destinations, install_skill
 
 
 class InstallerTest(unittest.TestCase):
@@ -14,14 +14,14 @@ class InstallerTest(unittest.TestCase):
             repo.mkdir()
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
 
-            dests = compute_destinations("project", ["all"], project_root=repo)
+            dests = compute_destinations("project", ["claude", "codex", "agy", "copilot"], project_root=repo)
             paths = [p for p, _ in dests]
             # .claude/skills, .agents/skills (codex+agy), .github/skills -> 3 deduplicated files
             self.assertEqual(len(paths), 3)
             agents_entry = next(clients for p, clients in dests if ".agents/skills" in str(p))
             self.assertEqual(agents_entry, ["codex", "agy"])
 
-            res = install_skill("project", ["all"], project_root=repo)
+            res = install_skill("project", ["claude", "codex", "agy", "copilot"], project_root=repo)
             self.assertEqual(len(res), 3)
             canonical = CANONICAL_SKILL.read_bytes()
             for item in res:
@@ -29,8 +29,40 @@ class InstallerTest(unittest.TestCase):
                 self.assertEqual(Path(item["path"]).read_bytes(), canonical)
 
             # Second identical install is idempotent (`up_to_date`)
-            res2 = install_skill("project", ["all"], project_root=repo)
+            res2 = install_skill("project", ["claude", "codex", "agy", "copilot"], project_root=repo)
             self.assertTrue(all(i["status"] == "up_to_date" for i in res2))
+
+    def test_universal_and_extended_popular_clis(self):
+        with tempfile.TemporaryDirectory(prefix="rb-inst-ext-") as tmp:
+            fake_home = Path(tmp) / "home"
+            fake_home.mkdir()
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+
+            # Universal installs one canonical copy in .agents/skills/
+            uni = install_skill("project", ["universal"], project_root=repo)
+            self.assertEqual(len(uni), 1)
+            self.assertTrue(uni[0]["path"].endswith(".agents/skills/reasoning-bank/SKILL.md"))
+
+            # Extended popular CLIs in user scope
+            ext = install_skill("user", ["gemini", "cursor", "opencode", "windsurf", "cline"], home_dir=fake_home)
+            self.assertEqual(len(ext), 5)
+            expected_suffixes = {
+                ".gemini/skills/reasoning-bank/SKILL.md",
+                ".cursor/skills/reasoning-bank/SKILL.md",
+                ".config/opencode/skills/reasoning-bank/SKILL.md",
+                ".codeium/windsurf/skills/reasoning-bank/SKILL.md",
+                ".cline/skills/reasoning-bank/SKILL.md",
+            }
+            actual_suffixes = {
+                str(Path(item["path"]).relative_to(fake_home)) for item in ext
+            }
+            self.assertEqual(actual_suffixes, expected_suffixes)
+
+            # All clients in user scope matches len(ALL_CLIENTS)
+            all_dests = compute_destinations("user", ["all"], home_dir=fake_home)
+            self.assertEqual(len(all_dests), len(ALL_CLIENTS))
 
     def test_user_scope_and_overwrite_guard(self):
         with tempfile.TemporaryDirectory(prefix="rb-inst-user-") as tmp:
@@ -59,7 +91,7 @@ class InstallerTest(unittest.TestCase):
             fake_home = Path(tmp) / "home"
             fake_home.mkdir()
             res = install_skill("user", ["all"], home_dir=fake_home, dry_run=True)
-            self.assertEqual(len(res), 4)
+            self.assertEqual(len(res), len(ALL_CLIENTS))
             self.assertTrue(all(r["status"] == "dry_run:installed" for r in res))
             self.assertEqual(list(fake_home.iterdir()), [])
 
