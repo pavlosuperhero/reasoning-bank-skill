@@ -16,12 +16,30 @@ governance lookups (conflict_key, cannot_link, must_link, depends_on, source_pat
      top-k, under a hard `max_records` and `max_chars` budget).
 """
 from collections import defaultdict, deque
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 import hashlib
 import json
 from pathlib import Path
 import re
 from typing import Iterable
+
+VALID_RESPONSE_SCHEMAS = (1, 2)
+HISTORICAL_EPISODE_STATUSES = frozenset({
+    "historical_observation",
+    "historical_failure",
+    "historical_verified_repair",
+})
+VERIFIED_EPISODE_STATUSES = frozenset({
+    "verified_offline",
+    "verified_on_fixtures",
+})
+EPISODE_EPISTEMIC_ROLES: dict[str, str] = {
+    "historical_observation": "observation_advice",
+    "historical_failure": "failure_guardrail",
+    "historical_verified_repair": "verified_repair_pattern",
+    "verified_offline": "verified_episode_advice",
+    "verified_on_fixtures": "verified_episode_advice",
+}
 
 STOP_WORDS = frozenset(
     "a an the does did to with for on in when which is and if its this of as should after from at it two what we are be by how do".split()
@@ -155,6 +173,9 @@ class GovernanceResult:
     historical: list[tuple[dict, EligibilityVerdict]]
     withheld: list[EligibilityVerdict]
     provenance_updates: dict[str, dict[str, str]]
+    applicable_advice: list[tuple[dict, EligibilityVerdict]] = field(default_factory=list)
+    used_records: int = 0
+    used_chars: int = 0
 
 
 class MemoryIndex:
@@ -290,6 +311,56 @@ class MemoryIndex:
         }
 
     @staticmethod
+    def project_record_v2(
+        rec: dict,
+        verdict: EligibilityVerdict,
+        *,
+        confirmation_basis: str | None = None,
+    ) -> dict:
+        """Structured schema-v2 projection separating Facts from Episodes and preserving provenance."""
+        is_episode = rec.get("type") == "episode" or "trigger" in rec
+        if not is_episode:
+            return {
+                "id": rec["id"],
+                "type": "fact",
+                "lifecycle_status": verdict.lifecycle_status,
+                "eligibility_result": verdict.eligibility_result,
+                "scope": rec.get("scope", ""),
+                "claim": rec.get("claim", ""),
+            }
+        out: dict = {
+            "id": rec["id"],
+            "type": "episode",
+            "lifecycle_status": verdict.lifecycle_status,
+            "eligibility_result": verdict.eligibility_result,
+            "applicability_result": verdict.applicability_result,
+        }
+        if confirmation_basis is not None:
+            out["confirmation_basis"] = confirmation_basis
+            out["epistemic_role"] = EPISODE_EPISTEMIC_ROLES[verdict.lifecycle_status]
+        out["scope"] = rec.get("scope", "")
+        out["observation"] = rec.get("observation", "")
+        out["action"] = rec.get("action", "")
+        out["verification_and_limits"] = rec.get("verification_and_limits", "")
+        return out
+
+    @staticmethod
+    def _is_episode_record(rec: dict) -> bool:
+        return rec.get("type") == "episode" or "trigger" in rec
+
+    @classmethod
+    def _is_admissible(cls, rec: dict, verdict: EligibilityVerdict, *, response_schema: int) -> bool:
+        if response_schema == 1:
+            return verdict.eligibility_result == "current"
+        if cls._is_episode_record(rec):
+            return (
+                verdict.applicability_result == "applicable_advice"
+                and verdict.eligibility_result in {"current", "historical_only"}
+                and verdict.lifecycle_status in EPISODE_EPISTEMIC_ROLES
+            )
+        return verdict.eligibility_result == "current"
+
+    @staticmethod
     def _estimate_chars(rec: dict) -> int:
         """Size of the serialized projection, i.e. what the agent actually receives."""
         return len(json.dumps(MemoryIndex.project_record(rec), ensure_ascii=False))
@@ -300,6 +371,7 @@ class MemoryIndex:
         state: WorktreeState,
         *,
         require_trigger_confirmation: bool = False,
+        response_schema: int = 1,
     ) -> EligibilityVerdict:
         rec = self.by_id[rid]
         lifecycle = rec.get("status", "unknown")
@@ -499,6 +571,36 @@ class MemoryIndex:
                     updated_paths,
                     verification_status="not_checked",
                 )
+            if response_schema == 2:
+                if lifecycle in HISTORICAL_EPISODE_STATUSES:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "historical_only",
+                        "applicable_advice",
+                        "verified_applicable",
+                        updated_paths,
+                        verification_status="verified",
+                    )
+                if lifecycle in VERIFIED_EPISODE_STATUSES:
+                    return EligibilityVerdict(
+                        rid,
+                        lifecycle,
+                        "current",
+                        "applicable_advice",
+                        "verified_applicable",
+                        updated_paths,
+                        verification_status="verified",
+                    )
+                return EligibilityVerdict(
+                    rid,
+                    lifecycle,
+                    "unconfirmed",
+                    "hypothesis_only",
+                    f"unfamiliar_status:{lifecycle}",
+                    updated_paths,
+                    verification_status="not_checked",
+                )
             return EligibilityVerdict(
                 rid,
                 lifecycle,
@@ -569,6 +671,7 @@ class MemoryIndex:
         dep_stack: set[str],
         *,
         require_trigger_confirmation: bool = False,
+        response_schema: int = 1,
     ) -> EligibilityVerdict:
         """Check direct eligibility, hard `depends_on`, store-wide `conflict_key`, and `cannot_link`."""
         if rid in node_cache:
@@ -584,16 +687,21 @@ class MemoryIndex:
                 verification_status="mismatch",
             )
 
+        rec = self.by_id[rid]
         direct = self._evaluate_record_direct(
-            rid, state, require_trigger_confirmation=require_trigger_confirmation
+            rid,
+            state,
+            require_trigger_confirmation=require_trigger_confirmation,
+            response_schema=response_schema,
         )
-        if direct.eligibility_result != "current":
+        if not self._is_admissible(rec, direct, response_schema=response_schema):
             node_cache[rid] = direct
             return direct
 
         dep_stack.add(rid)
         try:
             # 1. Hard `depends_on` closure (store-wide, acyclic)
+            is_ep = self._is_episode_record(rec)
             for dep_id in self.depends_on.get(rid, ()):
                 if dep_id not in self.by_id:
                     v = EligibilityVerdict(
@@ -612,8 +720,17 @@ class MemoryIndex:
                     node_cache,
                     dep_stack,
                     require_trigger_confirmation=require_trigger_confirmation,
+                    response_schema=response_schema,
                 )
-                if dep_v.eligibility_result != "current":
+                dep_rec = self.by_id[dep_id]
+                # A Fact's hard `depends_on` strictly requires `eligibility_result == "current"`
+                # (a historical_* Episode stays `historical_only` and cannot ground a current Fact).
+                dep_ok = (
+                    self._is_admissible(dep_rec, dep_v, response_schema=response_schema)
+                    if (response_schema == 2 and is_ep)
+                    else (dep_v.eligibility_result == "current")
+                )
+                if not dep_ok:
                     v = EligibilityVerdict(
                         rid,
                         direct.lifecycle_status,
@@ -626,7 +743,6 @@ class MemoryIndex:
                     return v
 
             # 2. Store-wide `conflict_key` lookup (independent of retrieval top-k!)
-            rec = self.by_id[rid]
             ck = rec.get("conflict_key")
             if ck:
                 my_val = rec.get("conflict_value")
@@ -637,9 +753,12 @@ class MemoryIndex:
                     if partner_rec.get("conflict_value") == my_val:
                         continue
                     partner_direct = self._evaluate_record_direct(
-                        partner_id, state, require_trigger_confirmation=require_trigger_confirmation
+                        partner_id,
+                        state,
+                        require_trigger_confirmation=require_trigger_confirmation,
+                        response_schema=response_schema,
                     )
-                    if partner_direct.eligibility_result == "current":
+                    if self._is_admissible(partner_rec, partner_direct, response_schema=response_schema):
                         v = EligibilityVerdict(
                             rid,
                             direct.lifecycle_status,
@@ -655,10 +774,14 @@ class MemoryIndex:
             for partner_id in self.cannot_link_of.get(rid, ()):
                 if partner_id not in self.by_id:
                     continue
+                partner_rec = self.by_id[partner_id]
                 partner_direct = self._evaluate_record_direct(
-                    partner_id, state, require_trigger_confirmation=require_trigger_confirmation
+                    partner_id,
+                    state,
+                    require_trigger_confirmation=require_trigger_confirmation,
+                    response_schema=response_schema,
                 )
-                if partner_direct.eligibility_result == "current":
+                if self._is_admissible(partner_rec, partner_direct, response_schema=response_schema):
                     v = EligibilityVerdict(
                         rid,
                         direct.lifecycle_status,
@@ -683,19 +806,22 @@ class MemoryIndex:
         node_cache: dict[str, EligibilityVerdict],
         *,
         require_trigger_confirmation: bool = False,
+        response_schema: int = 1,
     ) -> EligibilityVerdict:
         """Evaluate node governance AND atomic transitive `must_link` group completeness."""
         if rid in group_cache:
             return group_cache[rid]
 
+        rec = self.by_id[rid]
         node_v = self._check_node_governance(
             rid,
             state,
             node_cache,
             set(),
             require_trigger_confirmation=require_trigger_confirmation,
+            response_schema=response_schema,
         )
-        if node_v.eligibility_result != "current":
+        if not self._is_admissible(rec, node_v, response_schema=response_schema):
             group_cache[rid] = node_v
             return node_v
 
@@ -722,8 +848,9 @@ class MemoryIndex:
                     node_cache,
                     set(),
                     require_trigger_confirmation=require_trigger_confirmation,
+                    response_schema=response_schema,
                 )
-                if comp_v.eligibility_result != "current":
+                if not self._is_admissible(self.by_id[comp_id], comp_v, response_schema=response_schema):
                     v = EligibilityVerdict(
                         rid,
                         node_v.lifecycle_status,
@@ -752,19 +879,29 @@ class MemoryIndex:
         relative_cutoff: float = 0.60,
         max_token_df_ratio: float = 0.50,
         require_trigger_confirmation: bool = True,
+        response_schema: int = 1,
     ) -> GovernanceResult:
         """Retrieve bounded candidates using inverted indexes and govern them store-wide.
 
         Modes:
-        - `current_evidence` (default): only `current` records enter `selected`; all
-          historical/hypothesis/superseded/stale/conflicting/over-budget items go to `withheld`.
-        - `historical_research`: keeps `selected` strictly for `current` records AND
-          additionally surfaces `historical_only` / `hypothesis_only` / `superseded`
-          items in `historical` with their explicit EligibilityVerdict labels (never
-          silently mixed into current truth).
+        - `current_evidence` (default): only active actionable records enter `selected`
+          (and `applicable_advice` in schema 2); all historical/hypothesis/superseded/
+          stale/conflicting/over-budget items go to `withheld`.
+        - `historical_research`: keeps actionable context separate AND additionally
+          surfaces `historical_only` / `hypothesis_only` / `superseded` items in
+          `historical` with explicit EligibilityVerdict labels.
+
+        Response schemas:
+        - `1` (frozen v1 default): unchanged v1 `selected` + `historical` behavior.
+        - `2` (`CONTRACT_cli_response_v2.md`): Fact-only `selected`, separated
+          `applicable_advice` (Episodes preserving `historical_only` for `historical_*`),
+          and a single global `(max_records, max_chars)` budget across
+          `selected + applicable_advice + historical` (two-pass priority).
         """
         if mode not in {"current_evidence", "historical_research"}:
             raise ValueError(f"Unsupported read mode: {mode!r}")
+        if response_schema not in VALID_RESPONSE_SCHEMAS:
+            raise ValueError(f"Unsupported response_schema: {response_schema!r}")
 
         worktree = state or WorktreeState()
         q_paths = set(paths)
@@ -848,10 +985,99 @@ class MemoryIndex:
         group_cache: dict[str, EligibilityVerdict] = {}
         node_cache: dict[str, EligibilityVerdict] = {}
         selected: list[dict] = []
+        applicable_advice: list[tuple[dict, EligibilityVerdict]] = []
         selected_ids: set[str] = set()
         historical: list[tuple[dict, EligibilityVerdict]] = []
         withheld: list[EligibilityVerdict] = []
         provenance_updates: dict[str, dict[str, str]] = {}
+
+        if response_schema == 2:
+            used_records = 0
+            used_chars = 0
+            non_admissible: list[tuple[dict, EligibilityVerdict]] = []
+
+            # Pass 1: actionable context (verified Facts -> selected, confirmed Episodes -> applicable_advice)
+            for rec in shortlist:
+                rid = rec["id"]
+                if rid in selected_ids:
+                    continue
+                v = self._check_store_wide_governance(
+                    rid,
+                    worktree,
+                    group_cache,
+                    node_cache,
+                    require_trigger_confirmation=require_trigger_confirmation,
+                    response_schema=2,
+                )
+                if v.updated_paths:
+                    provenance_updates[rid] = v.updated_paths
+                if self._is_admissible(rec, v, response_schema=2):
+                    group_ids = self._must_link_closure(rid)
+                    to_add = [self.by_id[mid] for mid in group_ids if mid not in selected_ids]
+                    group_chars = 0
+                    for item in to_add:
+                        mid = item["id"]
+                        mv = node_cache[mid]
+                        basis = "caller_asserted" if self._is_episode_record(item) else None
+                        proj = self.project_record_v2(item, mv, confirmation_basis=basis)
+                        group_chars += len(json.dumps(proj, ensure_ascii=False))
+                    if used_records + len(to_add) <= max_records and used_chars + group_chars <= max_chars:
+                        for item in to_add:
+                            mid = item["id"]
+                            mv = node_cache[mid]
+                            if self._is_episode_record(item):
+                                applicable_advice.append((item, mv))
+                            else:
+                                selected.append(item)
+                            selected_ids.add(mid)
+                            if mv.updated_paths:
+                                provenance_updates[mid] = mv.updated_paths
+                        used_records += len(to_add)
+                        used_chars += group_chars
+                    else:
+                        withheld.append(
+                            EligibilityVerdict(
+                                rid,
+                                v.lifecycle_status,
+                                "blocked",
+                                None,
+                                f"budget_exceeded:group_size={len(to_add)},chars={group_chars},"
+                                f"remaining_chars={max(max_chars - used_chars, 0)},max_records={max_records}",
+                                verification_status="verified",
+                            )
+                        )
+                else:
+                    non_admissible.append((rec, v))
+
+            # Pass 2: unconfirmed/superseded history strictly from remaining global budget (historical_research only)
+            for rec, v in non_admissible:
+                if mode == "historical_research" and (
+                    v.eligibility_result == "historical_only"
+                    or v.reason == "superseded_or_invalid"
+                ):
+                    entry = {
+                        "record": self.project_record_v2(rec, v),
+                        "verdict": asdict(v),
+                    }
+                    entry_chars = len(json.dumps(entry, ensure_ascii=False))
+                    if used_records + 1 <= max_records and used_chars + entry_chars <= max_chars:
+                        historical.append((rec, v))
+                        used_records += 1
+                        used_chars += entry_chars
+                withheld.append(v)
+
+            return GovernanceResult(
+                mode=mode,
+                candidates=shortlist,
+                selected=selected,
+                historical=historical,
+                withheld=withheld,
+                provenance_updates=provenance_updates,
+                applicable_advice=applicable_advice,
+                used_records=used_records,
+                used_chars=used_chars,
+            )
+
         char_used = 0
         hist_chars = 0
 
@@ -865,6 +1091,7 @@ class MemoryIndex:
                 group_cache,
                 node_cache,
                 require_trigger_confirmation=require_trigger_confirmation,
+                response_schema=1,
             )
             if v.updated_paths:
                 provenance_updates[rid] = v.updated_paths
