@@ -148,3 +148,15 @@ The predicate is unchanged. No new reviewers will be added.
 ### A1 owner adjudication (final for these four cases)
 
 `trials/audit/owner_adjudication_a1.json`: A-40 and A-48 are `applicable` only under the narrower, versioned `R-007` scope in `trials/audit/r007_scope_amendment.json`; A-21 and A-08 are `inapplicable`. The global predicate, the `R-002` trigger and `historical_research` are unchanged. `applicable` means topical applicability, not verified current evidence. Verbatim witnesses for the third review are in `trials/audit/trigger_witnesses_a1.jsonl`. Holdout stays closed: next come negative controls and candidate predicates on the development corpus, then a policy amendment, then one holdout run.
+
+### A1 development ablation (control set frozen in `4ee2537`, candidates frozen in `973bb6a`, both before the run)
+
+Results: `trials/audit/candidate_ablation_a1_results.json`; per-case transitions: `trials/audit/candidate_ablation_a1_transitions.md`. Control set: 16 cases, 8 positives, 8 negatives, with independent `trigger_applicable` and `current_evidence_allowed` labels.
+
+| Predicate | false confirmations | false abstentions | current leakage | missed current |
+|---|---|---|---|---|
+| C0 baseline (path AND >=2 tokens) | 2 | 7 | 2 | 3 |
+| C1 scope + aliases + negation gate | 0 | 7 | 0 | 3 |
+| C3 lexical coverage + intent gates | 0 | 7 | 0 | 3 |
+
+**Admission criterion (zero new false confirmations AND fewer false abstentions): NOT met by either candidate.** Both only remove the two baseline false confirmations (negated-change queries N-01, N-02, which the shipped predicate confirms and injects as current). Neither reduces false abstentions. The holdout stays closed. **Caveats:** the author wrote both the control set and the candidates, so negation phrases were not discovered independently; C1's path anchor requirement dominates its aliases, so it is effectively baseline + negation gate; the amended R-007 scope was only used inside the ablation and is not activated (`proposed_pending_source_check`).
