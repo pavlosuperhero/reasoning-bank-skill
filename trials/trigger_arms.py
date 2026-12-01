@@ -1,4 +1,10 @@
-"""Two independent evaluation arms for episode trigger confirmation (protocol amendment A1).
+"""UNSAFE EXPERIMENTAL BASELINE (frozen C0). Do not wire into runtime.
+
+`confirm_triggers` here confirms negated-change queries ("Do not change scoring; explain it") and is kept
+unchanged only so the A1 arms (2 false confirmations on the control set) stay reproducible. Use
+`memory_core.confirmation.confirm_triggers_safe` for any integration.
+
+Two independent evaluation arms for episode trigger confirmation (protocol amendment A1).
 
 The confirmation predicate is mechanical and label-blind: it reads only the query
 (task, paths, symbols) and the record (trigger text, source paths). It never sees

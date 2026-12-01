@@ -160,3 +160,7 @@ Results: `trials/audit/candidate_ablation_a1_results.json`; per-case transitions
 | C3 lexical coverage + intent gates | 0 | 7 | 0 | 3 |
 
 **Admission criterion (zero new false confirmations AND fewer false abstentions): NOT met by either candidate.** Both only remove the two baseline false confirmations (negated-change queries N-01, N-02, which the shipped predicate confirms and injects as current). Neither reduces false abstentions. The holdout stays closed. **Caveats:** the author wrote both the control set and the candidates, so negation phrases were not discovered independently; C1's path anchor requirement dominates its aliases, so it is effectively baseline + negation gate; the amended R-007 scope was only used inside the ablation and is not activated (`proposed_pending_source_check`).
+
+### A1 safety fix: confirmation adapter and gate trace
+
+`memory_core/confirmation.py` is a separate, conservative adapter; `MemoryIndex` is unchanged and the shipped runtime remains fail-closed without it. The frozen C0 in `trials/trigger_arms.py` is labelled an unsafe experimental baseline and its behaviour is unchanged (C0/C1/C3 per-case verdicts re-verified identical). C4 = this adapter as a fourth candidate (`candidate_ablation_a1_results_with_c4.json`, `candidate_ablation_a1_transitions_with_c4.md`, `gate_trace_a1.json`). C4 was written after seeing the C0/C1/C3 results and the control set, so its numbers are development evidence only. Holdout stays closed.

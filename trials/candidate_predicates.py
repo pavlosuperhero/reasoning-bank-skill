@@ -73,3 +73,14 @@ def c3_lexical_intent(records, task, paths, symbols):
 
 
 CANDIDATES = {"C0_baseline": c0_baseline, "C1_scope_aliases": c1_scope_aliases, "C3_lexical_intent": c3_lexical_intent}
+
+
+def c4_safe_adapter(records, task, paths, symbols):
+    """The shipped safe adapter (memory_core.confirmation), evaluated as another candidate."""
+    from memory_core.confirmation import confirm_triggers_safe
+
+    r = confirm_triggers_safe(records, task, paths=paths, symbols=symbols)
+    return r.confirmed, r.historical_intent
+
+
+CANDIDATES["C4_safe_adapter"] = c4_safe_adapter
