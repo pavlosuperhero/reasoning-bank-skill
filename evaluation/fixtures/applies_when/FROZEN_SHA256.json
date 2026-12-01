@@ -1,0 +1,9 @@
+{
+ "note": "Frozen for the blind review. Any change invalidates the review and needs a new freeze.",
+ "files": {
+  "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
+  "cases.jsonl": "3ea49648d9529126d6b4a59aa9821f15a2e79f271389ae1a0ab007e4e7b92cde",
+  "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
+  "CONTRACT_v2_applies_when.md": "b3c4fe58a2ea10c7b8789d955be7d6dc7ae7a49fc3786485b8779d255cd5bd63"
+ }
+}

@@ -19,9 +19,10 @@ POLARITY = {"affirmed", "negated", "prohibited", "uncertain"}
 INTENT = {"change_request", "explain_only", "hypothetical_only", "historical_inquiry", "diagnosis_of_observed_outcome", "unknown"}
 TEMPORAL = {"current_task", "historical", "unknown"}
 VERDICTS = {"verified", "unconfirmed", "no_rule", "excluded"}
-REASONS = {"ok", "no_witness", "witness_not_in_task", "binding_failed", "negated", "prohibited", "uncertain_polarity",
+RETIRED_REASONS = {"uncertain_polarity"}
+REASONS = {"ok", "no_witness", "witness_not_in_task", "binding_failed", "negated", "prohibited",
            "explain_only", "hypothetical_only", "scope_mismatch", "rule_not_matched", "contradicting_claims",
-           "needs_trusted_confirmation", "unknown_schema_version", "unsupported_construction", "invalid_lexicon", "confirmation_invalid"}
+           "needs_trusted_confirmation", "unknown_schema_version", "unsupported_construction", "invalid_lexicon", "confirmation_invalid", "uncertain_intent", "invalid_schema", "no_applies_when"}
 INVARIANTS = {f"I-{i}" for i in range(1, 13)}
 OWNER_REPORTED = {"N-02", "N-03", "B-01", "B-02", "B-03", "B-04", "S-01", "V-04", "V-05", "T-01"}
 
@@ -182,7 +183,8 @@ class EvidenceG1FixturesTest(unittest.TestCase):
     def test_negation_far_from_the_verb_is_never_verified(self):
         by = {c["id"]: c for c in self.cases}
         for cid in ("E-10", "E-11", "E-13"):
-            self.assertEqual(by[cid]["expected_verdict"], "unconfirmed", cid)
+            self.assertIn(by[cid]["expected_verdict"], {"unconfirmed", "excluded"}, cid)
+            self.assertNotEqual(by[cid]["expected_verdict"], "verified", cid)
         self.assertEqual(by["E-12"]["expected_verdict"], "verified")  # negation belongs to the previous clause
 
 
@@ -215,7 +217,7 @@ class TrustG10FixturesTest(unittest.TestCase):
     def test_confirmation_never_overrides_governance_or_other_safety_checks(self):
         for cid, reason in (("C-08", "rule_not_matched"), ("C-13", "negated"), ("C-14", "unknown_schema_version"),
                             ("C-15", "no_witness")):
-            self.assertEqual(self.cases[cid]["expected_verdict"], "unconfirmed", cid)
+            self.assertNotEqual(self.cases[cid]["expected_verdict"], "verified", cid)
             self.assertEqual(self.cases[cid]["expected_reason"], reason, cid)
             self.assertEqual(self.cases[cid]["confirmation"]["delivered_via"], "host_channel", cid)
 
@@ -232,12 +234,54 @@ class TrustG10FixturesTest(unittest.TestCase):
         self.assertNotIn((ev8["action"], ev8["target"]), pairs)
 
 
+class OrderedPipelineFixturesTest(unittest.TestCase):
+    """G2-G4: the order of checks, the meaning of the four verdicts and unknown-version handling."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {c["id"]: c for c in _jl("cases.jsonl")}
+        cls.adj = json.loads((FIX / "adjudication_g2_g4.json").read_text(encoding="utf-8"))
+
+    def test_proved_negation_is_excluded_and_a_question_is_never_excluded(self):
+        for cid in ("N-01", "N-03", "N-04", "E-08", "E-10", "E-11", "E-13", "E-20", "C-13"):
+            self.assertEqual(self.cases[cid]["expected_verdict"], "excluded", cid)
+            self.assertIn(self.cases[cid]["expected_reason"], {"negated", "prohibited"}, cid)
+        self.assertEqual(self.cases["E-15"]["expected_verdict"], "unconfirmed")
+        self.assertEqual(self.cases["E-15"]["expected_reason"], "uncertain_intent")
+        self.assertEqual(self.cases["S-02"]["expected_verdict"], "unconfirmed")  # explanatory AND historical
+
+    def test_absent_rule_and_unknown_version_are_different_results(self):
+        self.assertEqual(self.cases["L-01"]["expected_verdict"], "no_rule")
+        self.assertEqual(self.cases["L-01"]["expected_reason"], "no_applies_when")
+        for cid in ("L-02", "E-23", "C-14"):
+            self.assertEqual(self.cases[cid]["expected_verdict"], "unconfirmed", cid)
+            self.assertEqual(self.cases[cid]["expected_reason"], "unknown_schema_version", cid)
+
+    def test_no_expectation_moved_toward_verified_and_every_change_is_recorded(self):
+        self.assertFalse([c for c in self.adj["changes"] if c["new"][0] == "verified"])
+        self.assertEqual(self.adj["total_changed"], len(self.adj["changes"]))
+        for c in self.adj["changes"]:
+            self.assertEqual([self.cases[c["case"]]["expected_verdict"], self.cases[c["case"]]["expected_reason"]], c["new"])
+            self.assertTrue(c["reason"])
+
+    def test_retired_and_unknown_reasons_are_not_used(self):
+        used = {c["expected_reason"] for c in self.cases.values()}
+        self.assertEqual(used & RETIRED_REASONS, set())
+        self.assertEqual(used - REASONS, set())
+
+    def test_frozen_hashes_match_the_files(self):
+        frozen = json.loads((FIX / "FROZEN_SHA256.json").read_text(encoding="utf-8"))["files"]
+        for name, digest in frozen.items():
+            path = SPEC if name.endswith(".md") else FIX / name
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, name)
+
+
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
         text = SPEC.read_text(encoding="utf-8")
         for i in INVARIANTS:
             self.assertIn(f"| {i} |", text)
-        for token in REASONS | VERDICTS | ACTIONS | POLARITY:
+        for token in (REASONS - {"ok"}) | VERDICTS | ACTIONS | (POLARITY - {"uncertain"}):
             self.assertIn(token, text, token)
         self.assertIn("DRAFT_V2", text)
         self.assertRegex(text, r"no witness → `abstain`")
@@ -254,6 +298,13 @@ class SpecConsistencyTest(unittest.TestCase):
                        "Derived safety gates are evaluated on the task", "confirmation_invalid", "audit journal"):
             self.assertIn(needle, text, needle)
         self.assertNotIn("reserved", text.split("### 2.4")[1].split("## 3.")[0].split("Open points")[0].replace("Open points",""))
+
+    def test_spec_defines_the_mandatory_order_and_verdict_semantics(self):
+        text = SPEC.read_text(encoding="utf-8")
+        for needle in ("The order is mandatory", "primary_reason", "A stage can only reduce confidence", "Aggregation across claims",
+                       "never best-effort parsed", "proved", "no_applies_when", "Stage 3 reading rules", "no normalisation of any kind"):
+            self.assertIn(needle, text, needle)
+        self.assertNotIn("`uncertain_polarity`,", text.split("## 4.")[1].split("| `reasons`")[0])
 
     def test_spec_states_it_has_no_implementation(self):
         text = SPEC.read_text(encoding="utf-8")

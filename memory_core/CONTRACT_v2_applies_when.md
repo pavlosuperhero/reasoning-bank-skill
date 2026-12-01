@@ -1,6 +1,6 @@
 # Memory Core v2 — Structured Applicability Contract (`applies_when`)
 
-**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **Gaps G1 (§2.3) and G10 (§2.4) are addressed as proposals pending blind review; G2–G9 are open (`evaluation/fixtures/applies_when/review_round1.json`).** **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
+**Status:** `DRAFT_V2` — specification, fixtures and invariants only. **All ten review gaps (G1-G10) now have a proposed resolution in §2-§4; none has been blind-reviewed yet.** (`evaluation/fixtures/applies_when/review_round1.json`).** **No matcher is implemented, nothing is wired into the CLI or runtime, and the holdout stays closed.** v1 (`CONTRACT_v1.md`) remains the frozen baseline; v2 only adds an optional record field and a verification procedure in front of the existing eligibility checks.
 
 **Why this exists.** Lexical confirmation of an episode's `trigger` was tried and failed three independent ways under review: negation scope, action/object binding inside the task, and action/object binding inside the trigger itself (`trials/audit/review_negatives_a1*.jsonl`, `memory_core/test_confirmation_known_gaps.py`). High lexical overlap does not prove applicability. v2 replaces *guessing* applicability with a *declared, checkable* condition. Lexical retrieval stays what it is good at: finding candidates.
 
@@ -70,18 +70,35 @@ A classifier may return zero or more claims. Every field is a **hint that can on
 | `temporal_scope` | When | `current_task`, `historical`, `unknown` |
 | `witness` | The text span that grounds the claim | `text` plus **Unicode code-point** offsets (`start` inclusive, `end` exclusive) into the *original, unmodified* task string. The task hash is recorded once in the trace; a witness carries no hash of its own (G8, G9) |
 
-### 2.2 Step B — verification (deterministic)
+### 2.2 Step B — verification (deterministic, ordered)
 
-A claim is **verified** only if *every* check passes; any failure or inability to decide yields `unconfirmed`:
+Step B is a fixed pipeline. **The order is mandatory** (closes G2): two implementations given the same `(record, task, claims, confirmation)` must reach the same verdict and the same `primary_reason`. Every stage can stop the pipeline (a *terminal* result) or let it continue.
 
-1. **Witness integrity.** `task[start:end] == witness.text` exactly, compared on Unicode code points of the original task string; offsets in range; the task string hash recorded in the trace equals the hash of the task being answered.
-2. **Binding.** `action` and `target` are bound to one construction by §2.3.2: the witness must contain a lexicon form of the claimed action and of the claimed target, in that order, with nothing else between them except allowed function words (alternatives must not be mixed; see I-1). A witness that omits either is `binding_failed`.
-3. **Polarity.** The verifier-derived polarity (§2.3.2 rule 5) is `affirmed`; the classifier's field is ignored. `negated`, `prohibited` and `uncertain` never verify. Negation attaches to the action it governs, not to the whole task (I-2).
-4. **Scope.** `intent` and `temporal_scope` are permitted by the rule (§3). `explain_only` and `hypothetical_only` never satisfy a `modify`/`perform` rule.
-5. **Rule match.** Some `applies_when.any[i]` has `(action, target)` equal to the claim's pair, and no `excludes` entry matches.
-6. **Consistency (runs over all submitted claims, not only verified ones).** If any two submitted claims have overlapping witnesses and the same `action`/`target` but a different derived or hinted `polarity`, the whole set is `unconfirmed` with reason `contradicting_claims`; no claim in the set verifies. (Closes G6: a negated claim never verifies on its own, so a check over verified claims alone would let the affirmed twin through; found by the G1 cross-check on fixture W-06.)
+| # | Stage | Terminal results |
+| --- | --- | --- |
+| 1 | **Record gate.** `applies_when` present? `schema_version` known? schema and lexicon valid? | no rule → `no_rule`; unknown version → `unconfirmed/unknown_schema_version`; malformed schema → `unconfirmed/invalid_schema`; malformed lexicon → `unconfirmed/invalid_lexicon` |
+| 2 | **Input integrity.** Claims present; task hash equals the hash of the task answered; every witness is a code-point slice of the unmodified task | no claims → `unconfirmed/no_witness`; hash or slice mismatch → `unconfirmed/witness_not_in_task` |
+| 3 | **Derived safety gates**, computed from the clause containing each witness **whether or not the construction is supported**: negation / prohibition, explain-only, hypothetical, question | proved negation or prohibition → `excluded/negated` (or `/prohibited`); proved explain-only or hypothetical intent → `excluded/explain_only` (or `/hypothetical_only`); a question or an intent the verifier cannot decide → `unconfirmed/uncertain_intent` |
+| 4 | **Consistency** over *all* submitted claims (G6) | contradiction → `unconfirmed/contradicting_claims` |
+| 5 | **Construction binding** (§2.3.2) of each remaining claim | claim with no supported construction is marked *construction-failed* (`binding_failed` or `unsupported_construction`); the pipeline continues |
+| 6 | **Optional host confirmation** (§2.4), only for construction-failed claims | invalid confirmation → `unconfirmed/confirmation_invalid` |
+| 7 | **Rule match.** A bound or confirmed `(action, target)` is a pair of `applies_when.any`; `require` holds; no `excludes` entry matches | no pair → `unconfirmed/rule_not_matched`; `require` unmet → `unconfirmed/scope_mismatch`; `excludes` hit → `excluded/<exclude reason>`; otherwise `verified/ok` |
+| 8 | **v1 governance** (freshness, dependencies, conflicts, budget) | outside the applicability verdict (§6) |
 
-Where verification of a semantic relation cannot be made by a construction in §2.3.2, the result is `unconfirmed` with reason `unsupported_construction`, unless a **host-authenticated confirmation** (§2.4) supplies it. 
+Rules for the pipeline:
+- **A stage can only reduce confidence.** A later stage never undoes a terminal result of an earlier one. In particular a confirmation (stage 6) cannot remove anything decided in stages 1-4, which closes the C-13 hole in the general case.
+- **All reasons are recorded, one is primary.** The trace lists every failure found by stages that were reached; `primary_reason` is the reason of the *earliest* terminal stage. Within one stage that can produce several reasons, the fixed priority is: stage 1: `unknown_schema_version` > `invalid_schema` > `invalid_lexicon`; stage 2: `witness_not_in_task` > `no_witness`; stage 3: `prohibited` > `negated` > `hypothetical_only` > `explain_only` > `uncertain_intent`; stage 5: `binding_failed` > `unsupported_construction`; stage 7: `rule_not_matched` > `scope_mismatch` > excludes reason.
+- **Aggregation across claims (G7).** Stages 2-4 act on the whole claim set. From stage 5 on, each claim is evaluated separately and the verdict is the best result: `verified` if at least one claim reaches `verified/ok`; otherwise the result of the claim with the latest stage reached, ties broken by the stage-7 priority above. A claim that was terminal at stages 2-4 is never promoted by another claim.
+- **Unicode.** `start`/`end` are Unicode code-point offsets (`start` inclusive, `end` exclusive) into the task text **exactly as supplied, with no normalisation of any kind before the witness check**; `task_sha256` is the SHA-256 of the UTF-8 encoding of that same text. NFC and case folding apply only to lexicon *comparison* (§2.3.1), never to witness integrity.
+
+**Stage 3 reading rules** (closes the overlap found when G3 was cross-checked on S-02):
+- *Prohibition* is a negation whose clause also contains a strengthening form from the global list (`under any circumstances`, `never`, `must not`, `forbidden`, `prohibited`, `ні за яких умов`, `заборонено`); it yields `excluded/prohibited`, plain negation yields `excluded/negated`.
+- *Explain-only* is proved only when the clause **begins** with an explain/describe form (`explain`, `describe`, `поясни`, `опиши`) and contains no historical form. A clause that is both explanatory and historical (`Explain why scoring changed historically`) is **not** explain-only: it is a historical inquiry, which is `unconfirmed/uncertain_intent` here and is routed to `historical_research` by I-6.
+- *Hypothetical* is proved only by a conditional form (`if`, `якщо`, `suppose`) in the clause.
+- A clause that begins with an interrogative or modal form, or ends with `?`, is a question: `unconfirmed/uncertain_intent`, never `excluded`.
+- When two readings conflict in one clause (for example a negation inside a question), the verdict is `unconfirmed/uncertain_intent`; stage 3 never guesses between them.
+
+Classifier hints (`polarity`, `intent`, `temporal_scope`) are consulted only at stage 4 and can only restrict.
 
 ### 2.3 Task intent evidence (closes review gap G1)
 
@@ -299,23 +316,47 @@ Semantics:
 - `any` is a list of **complete** `(action, target)` pairs. A pair is an atom: `pin → saved_rows` does not follow from `pin → trial_inputs` and `compare → saved_rows` (I-1).
 - `historical_rescoring` names an *operation to perform*. A task *about the past* is a separate concern handled by `temporal_scope` and the read mode (I-6); it does not satisfy a rule by mentioning history.
 - `excludes` entries are conjunctions of the listed fields; a bare `polarity: negated` blocks every negated claim.
-- `schema_version` is mandatory when `applies_when` is present. Unknown versions are **not** best-effort parsed: the record is treated as having no usable `applies_when` and falls back to §9 legacy behavior.
+- `schema_version` is mandatory when `applies_when` is present (G4):
+
+  | State | Result |
+  | --- | --- |
+  | `applies_when` absent | `no_rule` / `no_applies_when` |
+  | supported `schema_version` | normal pipeline |
+  | unknown `schema_version` | `unconfirmed` / `unknown_schema_version` |
+  | `applies_when` present but malformed (missing or non-integer version, missing `any`, non-list, unknown key in a pair) | `unconfirmed` / `invalid_schema` |
+
+  An unknown version is **never best-effort parsed and never falls back to the legacy mechanism**. Legacy records stay reachable in `historical_research`, but v2 does not promote them.
 - The original `trigger` text is preserved verbatim. `applies_when` is added beside it, never in place of it (§8).
 
 ---
 
 ## 4. Verdict and trace
 
+**Meaning of the four verdicts (closes G3).** They are four different claims, not a scale:
+
+| Verdict | Claim made | Evidence needed |
+| --- | --- | --- |
+| `verified` | applicability **proved** | a passed pipeline (§2.2) |
+| `excluded` | inapplicability **proved** | a *proved* negation, prohibition, explain-only or hypothetical reading, or a matching `excludes` entry |
+| `unconfirmed` | **not enough evidence either way**, or the verifier could not decide | anything else |
+| `no_rule` | the record has no structured rule | `applies_when` absent |
+
+The absence of positive evidence is never evidence of inapplicability: a result that merely lacks proof is `unconfirmed`, not `excluded`. A negation or intent counts as *proved* only when it is derived from a clause by §2.3.2/§2.3.3 with no unresolved alternative reading. A question (`?`, interrogative or modal opening), an unlisted form or a clause the verifier cannot classify is `unconfirmed/uncertain_intent`.
+
 Verification returns, per candidate episode:
 
 | Field | Values |
 | --- | --- |
-| `applicability_verdict` | `verified`, `unconfirmed`, `no_rule` (legacy), `excluded` |
+| `applicability_verdict` | `verified`, `excluded`, `unconfirmed`, `no_rule` |
+| `primary_reason` | `ok`, `no_witness`, `witness_not_in_task`, `binding_failed`, `unsupported_construction`, `negated`, `prohibited`, `explain_only`, `hypothetical_only`, `uncertain_intent`, `scope_mismatch`, `rule_not_matched`, `contradicting_claims`, `unknown_schema_version`, `invalid_schema`, `invalid_lexicon`, `confirmation_invalid`, `needs_trusted_confirmation`, `no_applies_when` |
+| `reasons` | every reason found by the stages reached, in stage order (`primary_reason` is the first terminal one) |
+| `stage_reached` | 1-7 |
 | `matched_rule` | index into `applies_when.any`, or `null` |
-| `claim` | the verified claim, or `null` |
-| `reason` | `ok`, `no_witness`, `witness_not_in_task`, `binding_failed`, `negated`, `prohibited`, `uncertain_polarity`, `explain_only`, `hypothetical_only`, `scope_mismatch`, `rule_not_matched`, `contradicting_claims`, `needs_trusted_confirmation`, `unknown_schema_version`, `unsupported_construction`, `invalid_lexicon`, `confirmation_invalid` |
-| `task_sha256` | hash of the task string the witness was checked against |
+| `claim` | the claim that produced `verified`, or `null` |
+| `task_sha256` | SHA-256 of the UTF-8 task text the witnesses were checked against |
 | `confirmation` | `null`, or the validated host-authenticated confirmation (§2.4) that resolved a construction failure |
+
+`no_applies_when` is the reason that accompanies `no_rule` (closes G5). `uncertain_polarity` is retired: a hinted or unclear polarity is handled by stage 4, and an unclear *intent* is `uncertain_intent`. `needs_trusted_confirmation` is returned when a claim is construction-failed, a host channel is configured, and no confirmation was supplied, so a caller can ask for one; without a host channel the reason stays `binding_failed` or `unsupported_construction`.
 
 Mapping onto the v1 taxonomy:
 
@@ -326,7 +367,7 @@ Mapping onto the v1 taxonomy:
 | `excluded` | `trigger_absent` | withheld |
 | `no_rule` | v1 behavior (§9) | unchanged |
 
-Every verdict must be reproducible from `(record, task, claims)`; the verifier is a pure function.
+Every verdict must be reproducible from `(record, task, claims, confirmation)`; the verifier is a pure function.
 
 ---
 
@@ -382,7 +423,7 @@ Following the compatibility principle in PEP 387 (*Backwards Compatibility Polic
 
 - `applies_when.schema_version` is an integer. Within a major version, only additive, optional fields are allowed.
 - A change that alters the verdict of an existing fixture is a **breaking change** and requires a new `schema_version`, a migration note, and keeping the old version's fixtures runnable.
-- A verifier must **fail closed on an unknown version** (`unknown_schema_version`, treated as no usable rule).
+- A verifier must **fail closed on an unknown version** (`unconfirmed/unknown_schema_version`); it must not treat the record as legacy and must not apply an older version's rules to it.
 - The original `trigger`, observation and action text are immutable. Changing the *meaning* of an episode requires a superseding record, not an edit.
 - Scope refinements such as the proposed `R-007` clause are new `applies_when` versions with a recorded reason, date and adjudication link.
 

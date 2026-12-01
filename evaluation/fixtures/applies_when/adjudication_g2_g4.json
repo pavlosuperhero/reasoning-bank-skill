@@ -1,0 +1,316 @@
+{
+ "contract_revision": "G2-G4 ordering (2.2/4)",
+ "basis": "scratch ordered-pipeline reading of 2.2, same author as the fixtures; NOT independent",
+ "total_changed": 20,
+ "verdict_changes": 12,
+ "reason_only_changes": 8,
+ "owner_reported_cases_changed": [
+  "N-02",
+  "N-03",
+  "B-01",
+  "B-02",
+  "T-01"
+ ],
+ "changes": [
+  {
+   "case": "N-01",
+   "group": "negation",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "N-02",
+   "group": "negation",
+   "old": [
+    "unconfirmed",
+    "prohibited"
+   ],
+   "new": [
+    "excluded",
+    "prohibited"
+   ],
+   "reason": "G3 + stage 3 reading rules: negation strengthened by a prohibition form",
+   "origin": "owner_review",
+   "owner_reported": true
+  },
+  {
+   "case": "N-03",
+   "group": "negation",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "owner_review",
+   "owner_reported": true
+  },
+  {
+   "case": "N-04",
+   "group": "negation",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "B-01",
+   "group": "binding",
+   "old": [
+    "unconfirmed",
+    "rule_not_matched"
+   ],
+   "new": [
+    "unconfirmed",
+    "binding_failed"
+   ],
+   "reason": "G2: stage 5 (binding) is reached before stage 7 (rule match), so a witness lacking the target is binding_failed",
+   "origin": "owner_review",
+   "owner_reported": true
+  },
+  {
+   "case": "B-02",
+   "group": "binding",
+   "old": [
+    "unconfirmed",
+    "rule_not_matched"
+   ],
+   "new": [
+    "unconfirmed",
+    "binding_failed"
+   ],
+   "reason": "G2: stage 5 (binding) is reached before stage 7 (rule match), so a witness lacking the target is binding_failed",
+   "origin": "owner_review",
+   "owner_reported": true
+  },
+  {
+   "case": "S-02",
+   "group": "scope",
+   "old": [
+    "unconfirmed",
+    "scope_mismatch"
+   ],
+   "new": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "reason": "G3: a question, or an explanatory clause that is also historical, is undecided, never excluded",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "W-05",
+   "group": "witness",
+   "old": [
+    "unconfirmed",
+    "uncertain_polarity"
+   ],
+   "new": [
+    "unconfirmed",
+    "contradicting_claims"
+   ],
+   "reason": "G6/stage 4: hinted polarity differs from the derived one; uncertain_polarity retired",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "T-01",
+   "group": "trusted_source",
+   "old": [
+    "unconfirmed",
+    "needs_trusted_confirmation"
+   ],
+   "new": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "reason": "G2: with no lexicon on the record, no construction is supported (stage 5)",
+   "origin": "owner_review",
+   "owner_reported": true
+  },
+  {
+   "case": "T-02",
+   "group": "trusted_source",
+   "old": [
+    "unconfirmed",
+    "scope_mismatch"
+   ],
+   "new": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "reason": "G2: with no lexicon on the record, no construction is supported (stage 5)",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "L-01",
+   "group": "legacy",
+   "old": [
+    "no_rule",
+    "rule_not_matched"
+   ],
+   "new": [
+    "no_rule",
+    "no_applies_when"
+   ],
+   "reason": "G5: legacy record gets its own reason",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "U-01",
+   "group": "language_parity",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "U-02",
+   "group": "language_parity",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "E-08",
+   "group": "evidence_g1",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "E-10",
+   "group": "evidence_g1",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "prohibited"
+   ],
+   "reason": "G3 + stage 3 reading rules: negation strengthened by a prohibition form",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "E-11",
+   "group": "evidence_g1",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "E-13",
+   "group": "evidence_g1",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "E-15",
+   "group": "evidence_g1",
+   "old": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "new": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "reason": "G3: a question, or an explanatory clause that is also historical, is undecided, never excluded",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "E-20",
+   "group": "evidence_g1",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "C-13",
+   "group": "trust_g10",
+   "old": [
+    "unconfirmed",
+    "negated"
+   ],
+   "new": [
+    "excluded",
+    "negated"
+   ],
+   "reason": "G3: a proved negation is an exclusion, not a lack of evidence",
+   "origin": "contract_author",
+   "owner_reported": false
+  }
+ ]
+}
