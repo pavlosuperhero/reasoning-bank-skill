@@ -65,6 +65,50 @@ class IntentTest(unittest.TestCase):
         self.assertEqual(gates["negation_scope"], "action_negated")
 
 
+class ActionObjectPairingTest(unittest.TestCase):
+    """Review round 4: the verb and its own object must pair; paths and symbols are auxiliary."""
+
+    PATH = ["scripts/run.py"]
+
+    def confirmed(self, task, symbols=()):
+        return confirm_triggers_safe(RECS, task, paths=self.PATH, symbols=symbols).confirmed
+
+    def test_partial_object_overlap_with_path_anchor_is_not_enough(self):
+        self.assertEqual(self.confirmed("Change proposal logging"), set())
+
+    def test_negated_target_does_not_borrow_words_from_other_clause(self):
+        self.assertEqual(self.confirmed("Change proposal logging; do not change scoring"), set())
+
+    def test_symbols_are_never_evidence_of_intent(self):
+        self.assertEqual(self.confirmed("Change logging; do not change proposal scoring", symbols=("proposal", "scoring")), set())
+        self.assertEqual(self.confirmed("Change logging", symbols=("proposal", "scoring")), set())
+        self.assertEqual(self.confirmed("Explain logging", symbols=("proposal", "scoring")), set())
+
+    def test_path_anchor_alone_never_confirms(self):
+        self.assertEqual(self.confirmed("Change the logger"), set())
+        self.assertEqual(self.confirmed("Fix a typo"), set())
+
+    def test_positive_controls_still_confirm(self):
+        self.assertEqual(self.confirmed("Change proposal scoring"), {"R-002"})
+        self.assertEqual(self.confirmed("Change proposal scoring and report denominators"), {"R-002"})
+        self.assertEqual(self.confirmed("Change logging; change proposal scoring"), {"R-002"})
+        self.assertEqual(self.confirmed("Do not change logging; change proposal scoring"), {"R-002"})
+
+    def test_any_one_trigger_phrase_is_enough(self):
+        self.assertEqual(self.confirmed("Changing report denominators"), {"R-002"})
+        self.assertEqual(self.confirmed("Changing historical rescoring"), {"R-002"})
+
+    def test_object_words_must_belong_to_the_same_verb_occurrence(self):
+        # "proposal" belongs to a negated clause, "scoring" to the active one: no single occurrence has the phrase.
+        self.assertEqual(self.confirmed("Do not change proposal; change scoring"), set())
+
+    def test_trace_reports_pairing_and_auxiliary_only_evidence(self):
+        gates = confirm_triggers_safe(RECS, "Change proposal logging", paths=self.PATH, symbols=("scoring",)).trace["R-002"]
+        self.assertTrue(gates["path_anchor_matched"])
+        self.assertFalse(gates["symbols_used_as_evidence"])
+        self.assertEqual(gates["confirmation_result"], "abstain")
+
+
 class IntegrationBoundaryTest(unittest.TestCase):
     def _query(self, task, confirmed):
         return MemoryIndex(RECS).query(task, paths=["scripts/run.py"], state=WorktreeState(confirmed_trigger_ids=confirmed))
@@ -74,6 +118,11 @@ class IntegrationBoundaryTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in self._query("Changing proposal scoring and report denominators", ok.confirmed).selected], ["R-002"])
         neg = confirm_triggers_safe(RECS, "Do not change scoring; explain it", paths=["scripts/run.py"])
         self.assertEqual(self._query("Do not change scoring; explain it", neg.confirmed).selected, [])
+
+    def test_new_false_positives_never_reach_query(self):
+        for task in ("Change proposal logging", "Change proposal logging; do not change scoring"):
+            ok = confirm_triggers_safe(RECS, task, paths=["scripts/run.py"])
+            self.assertEqual(self._query(task, ok.confirmed).selected, [], task)
 
     def test_runtime_stays_fail_closed_without_adapter(self):
         res = MemoryIndex(RECS).query("Changing proposal scoring", paths=["scripts/run.py"], state=WorktreeState())

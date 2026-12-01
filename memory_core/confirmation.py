@@ -9,8 +9,12 @@ Gates (all must pass for an episode):
   (e.g. "changing", "pinning"); past tense ("changed") is not an action to take;
 - negation scope: a negation only cancels the nearest following action verb, so
   "Do not change logging; change scoring" still confirms scoring;
-- object evidence: >=2 distinct trigger object words in the verb's object window, or 1 plus an
-  exact path anchor from the episode's cited sources;
+- action/object pairing: the objects of the SAME active (non-negated) verb occurrence must cover
+  a trigger object *phrase* of that trigger clause (every content word of the phrase), so
+  "Change proposal logging" does not match "Changing proposal scoring". Object words from
+  other clauses, negated clauses, or from `symbols` are never evidence of intent;
+- exact path anchors and symbols are auxiliary only: they can never turn a failed pairing into
+  a confirmation;
 - historical intent ("historically", "історично") never confirms current applicability; it is
   reported via `historical_intent` so the caller can route to `historical_research`.
 
@@ -57,8 +61,21 @@ def _trigger_verbs(trigger: str) -> dict[str, str]:
 
 
 def _objects(trigger: str, verbs: dict[str, str]) -> set[str]:
-    return {_norm(t) for t in _WORD.findall(trigger.lower())
-            if len(t) >= 4 and t not in _STOP and t not in verbs.values() and not t.isdigit()}
+    return {w for ph in _object_phrases(trigger, verbs) for w in ph}
+
+
+def _object_phrases(trigger: str, verbs: dict[str, str]) -> list[frozenset[str]]:
+    """Object phrases of a trigger: comma/`or`-separated noun groups, e.g.
+    "Changing proposal scoring, report denominators, or historical rescoring" ->
+    {proposal, scoring}, {report, denominator}, {historical, rescoring}."""
+    heads = set(verbs.values())
+    phrases: list[frozenset[str]] = []
+    for chunk in re.split(r",|;|\bor\b|\band\b", trigger.lower()):
+        words = [_norm(w) for w in _WORD.findall(chunk)
+                 if len(w) >= 4 and w not in _STOP and w not in heads and not w.isdigit()]
+        if words:
+            phrases.append(frozenset(words))
+    return phrases
 
 
 def _verb_hit(token: str, stems: Iterable[str]) -> str | None:
@@ -99,12 +116,16 @@ def _split_clauses(task: str) -> list[tuple[list[str], bool]]:
     return out
 
 
-def _analyse(trigger: str, task: str, symbols: str) -> tuple[bool, bool, set[str], str]:
-    """Returns (action_found, any_negated_action, object_tokens_in_active_windows, negation_scope)."""
+def _analyse(trigger: str, task: str) -> tuple[bool, list[set[str]], str]:
+    """Returns (action_found, object word sets of each ACTIVE verb occurrence, negation_scope).
+
+    Objects are kept per verb occurrence so a confirmation needs the verb and its own object
+    together; negated occurrences contribute nothing.
+    """
     verbs = _trigger_verbs(trigger)
     stems = list(verbs)
-    active_objects: set[str] = set()
-    action_found = negated_seen = False
+    occurrences: list[set[str]] = []
+    negated_seen = False
     for tokens, clause_neg in _split_clauses(task):
         i = 0
         while i < len(tokens):
@@ -119,15 +140,11 @@ def _analyse(trigger: str, task: str, symbols: str) -> tuple[bool, bool, set[str
             if window_neg:
                 negated_seen = True
             else:
-                action_found = True
-                for t in tokens[i + 1:j]:
-                    active_objects.add(_UK_OBJECTS.get(t.lower(), _norm(t)))
+                occurrences.append({_UK_OBJECTS.get(t.lower(), _norm(t)) for t in tokens[i + 1:j]})
             i = j
-    for t in _WORD.findall(symbols):
-        active_objects.add(_norm(t))
-    scope = ("none" if not (action_found or negated_seen) else
-             "action_active" if action_found else "action_negated")
-    return action_found, negated_seen, active_objects, scope
+    scope = ("none" if not (occurrences or negated_seen) else
+             "action_active" if occurrences else "action_negated")
+    return bool(occurrences), occurrences, scope
 
 
 def confirm_triggers_safe(records: list[dict], task: str, paths: Iterable[str] = (),
@@ -141,15 +158,17 @@ def confirm_triggers_safe(records: list[dict], task: str, paths: Iterable[str] =
             continue
         trigger = str(rec.get("trigger", ""))
         verbs = _trigger_verbs(trigger)
-        objs = _objects(trigger, verbs)
-        action, _, active, scope = _analyse(trigger, task, " ".join(symbols))
-        overlap = active & objs
+        phrases = _object_phrases(trigger, verbs)
+        action, occurrences, scope = _analyse(trigger, task)
+        # Pairing: one active verb occurrence must carry EVERY word of one trigger object phrase.
+        matched = [ph for ph in phrases if any(ph <= occ for occ in occurrences)]
         path_hit = bool(anchors & {s.get("path") for s in rec.get("sources", []) if isinstance(s, dict)})
-        enough = len(overlap) >= 2 or (len(overlap) >= 1 and path_hit)
-        ok = action and enough and not historical
+        ok = bool(matched) and not historical
         result.trace[rec["id"]] = {
-            "path_anchor_matched": path_hit,
-            "trigger_token_coverage": f"{len(overlap)}/{len(objs)}",
+            "path_anchor_matched": path_hit,          # auxiliary only
+            "symbols_used_as_evidence": False,        # symbols never establish intent
+            "trigger_token_coverage": f"{len(matched)}/{len(phrases)} phrases",
+            "matched_phrases": sorted(" ".join(sorted(ph)) for ph in matched),
             "intent_classification": "historical" if historical else ("action" if action else "no_action_verb"),
             "negation_scope": scope,
             "scope_matched": False,  # versioned applicability scopes are not activated (R-007 pending)
