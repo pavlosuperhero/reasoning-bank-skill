@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-ua8wwl4jzssity736j6uth",
+  "object": "chat.completion",
+  "created": 1796198739,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-034\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The witness 'Alter the proposal scoring' contains the word 'Alter'. The record's lexicon for `modify` only lists 'change' and 'changing'. 'Alter' is not a bound `ACTION_FORM`, causing a binding failure at Stage 5a. The `confirmation` is invalid because `host_context` is null, so it cannot rescue the binding failure.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The lexicon is explicit and 'Alter' is not present.\"\n    },\n    {\n      \"blind_id\": \"R4-035\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"uncertain_intent\",\n      \"observation\": \"The classifier hint `polarity` is 'uncertain'. According to Stage 4, a hint of 'uncertain' rejects the claim because 'a classifier that doubts its own claim cannot confirm it'. The derived polarity from the text 'Change proposal scoring' would be 'affirmed', but the hint restricts the verdict to unconfirmed.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The rule regarding uncertain hints is explicit.\"\n    },\n    {\n      \"blind_id\": \"R4-036\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The witness 'Alter the proposal scoring' uses 'Alter', which is not in the `modify` lexicon. Stage 5a fails with `binding_failed`. `host_context` is present but `confirmation_channel_available` is false, so no trusted confirmation is possible, and the claim remains construction-failed.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12685,
+    "completion_tokens": 444,
+    "total_tokens": 13129,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-d80wddvtsuuswxtx3i2ca8",
+  "object": "chat.completion",
+  "created": 1796199264,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-102\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The task 'Change proposal scoring' matches the lexicon for action 'modify' and target 'proposal_scoring' within a supported command construction, satisfying all `applies_when` requirements.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11513,
+    "completion_tokens": 116,
+    "total_tokens": 11629,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

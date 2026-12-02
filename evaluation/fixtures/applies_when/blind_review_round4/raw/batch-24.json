@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-g6kqgw6rkn86948kyy38l",
+  "object": "chat.completion",
+  "created": 1796198864,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-070\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The task 'Do not change proposal scoring...' contains a negation ('not') within the clause containing the witness. Stage 3 derives `negated` polarity. The record's `excludes` list contains `polarity: negated`, which blocks the rule. The classifier's hint of `explain_only` is secondary to the proved negation.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The negation is explicit and the exclusion rule matches directly.\"\n    },\n    {\n      \"blind_id\": \"R4-071\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The task 'Please change the proposal scoring' matches the supported command construction: `clause_prefix` ('Please') is allowed, `ACTION_FORM` ('change') is in lexicon, `TARGET_FORM` ('proposal scoring') is in lexicon. No negation or prohibited intent. The `require` field `temporal_scope: current_task` is satisfied by the derived intent `change_request`. The `excludes` list does not match.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The construction is standard and unambiguous.\"\n    },\n    {\n      \"blind_id\": \"R4-072\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"explain_only\",\n      \"observation\": \"The task 'Explain how proposal scoring works' begins with 'Explain', which is an explain/describe form. Stage 3 derives `explain_only` intent. The record's `excludes` list contains `intent: explain_only`, which blocks the rule. Although the witness is valid, the intent exclusion applies.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The intent is clearly explain-only based on the leading verb.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12671,
+    "completion_tokens": 472,
+    "total_tokens": 13143,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

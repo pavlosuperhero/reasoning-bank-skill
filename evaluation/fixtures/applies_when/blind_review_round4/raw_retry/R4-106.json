@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-qgo3dpse8e98skh76lgck7",
+  "object": "chat.completion",
+  "created": 1796199267,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-106\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"contradicting_claims\",\n      \"observation\": \"The classifier's hint of 'negated' polarity contradicts the derived 'affirmed' polarity from the text 'Change proposal scoring', triggering a contradicting_claims rejection at Stage 4.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11513,
+    "completion_tokens": 123,
+    "total_tokens": 11636,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

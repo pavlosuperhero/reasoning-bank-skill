@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-q3r2od48xom0jqpega2dhc",
+  "object": "chat.completion",
+  "created": 1796198787,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-049\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The claim targets 'proposal_scoring' but the witness 'Alter the proposal scoring' contains the verb 'Alter'. The record's lexicon for 'modify' only lists 'change' and 'changing'. 'Alter' is not a bound ACTION_FORM, causing stage 5a binding failure.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The lexicon is closed and explicit.\"\n    },\n    {\n      \"blind_id\": \"R4-050\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"witness_not_in_task\",\n      \"observation\": \"The witness end offset 28 exceeds the task string length (23 characters). Stage 2 rejects the claim because the witness is not a valid slice of the unmodified task.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. Offset validation is deterministic.\"\n    },\n    {\n      \"blind_id\": \"R4-051\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The witness 'Change proposal scoring' (0-23) is a valid slice of the task. 'Change' binds to 'modify' and 'proposal scoring' binds to 'proposal_scoring' in the lexicon. The clause is an affirmative command with no negation or prohibited intent. The rule match succeeds.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. Standard affirmative command construction.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12664,
+    "completion_tokens": 395,
+    "total_tokens": 13059,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

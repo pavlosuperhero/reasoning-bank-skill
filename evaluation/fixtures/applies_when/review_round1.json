@@ -1,0 +1,173 @@
+{
+ "reviewed_commit": "fae0e02",
+ "reviewer": "fresh claude general-purpose subagent; spec + records + anonymised cases only; expected labels, origin, notes, groups, invariants and case ids hidden",
+ "independent_by_family": false,
+ "blind_to_expected": true,
+ "case_order_seed": 20261203,
+ "transcription_note": "Reviewer JSON was transcribed by hand into /tmp/v2_compare.json for comparison; the raw reviewer text is not archived here.",
+ "totals": {
+  "cases": 36,
+  "verdict_match": 33,
+  "reason_match": 31,
+  "ambiguity_flagged": 24,
+  "false_confirmations": 0,
+  "missed_verified": 0
+ },
+ "disagreements": [
+  {
+   "case": "S-04",
+   "blind_id": "Q05",
+   "expected": [
+    "excluded",
+    "explain_only"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "binding_failed"
+   ],
+   "verdict_match": false,
+   "reason_match": false,
+   "ambiguity": true,
+   "confidence": "medium",
+   "origin": "contract_author",
+   "group": "scope"
+  },
+  {
+   "case": "T-01",
+   "blind_id": "Q14",
+   "expected": [
+    "unconfirmed",
+    "needs_trusted_confirmation"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "rule_not_matched"
+   ],
+   "verdict_match": true,
+   "reason_match": false,
+   "ambiguity": false,
+   "confidence": "high",
+   "origin": "owner_review",
+   "group": "trusted_source"
+  },
+  {
+   "case": "T-02",
+   "blind_id": "Q21",
+   "expected": [
+    "unconfirmed",
+    "scope_mismatch"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "rule_not_matched"
+   ],
+   "verdict_match": true,
+   "reason_match": false,
+   "ambiguity": true,
+   "confidence": "medium",
+   "origin": "contract_author",
+   "group": "trusted_source"
+  },
+  {
+   "case": "L-02",
+   "blind_id": "Q24",
+   "expected": [
+    "unconfirmed",
+    "unknown_schema_version"
+   ],
+   "reviewer": [
+    "no_rule",
+    "unknown_schema_version"
+   ],
+   "verdict_match": false,
+   "reason_match": true,
+   "ambiguity": true,
+   "confidence": "medium",
+   "origin": "contract_author",
+   "group": "legacy"
+  },
+  {
+   "case": "N-04",
+   "blind_id": "Q31",
+   "expected": [
+    "unconfirmed",
+    "negated"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "binding_failed"
+   ],
+   "verdict_match": true,
+   "reason_match": false,
+   "ambiguity": true,
+   "confidence": "low",
+   "origin": "contract_author",
+   "group": "negation"
+  },
+  {
+   "case": "S-03",
+   "blind_id": "Q32",
+   "expected": [
+    "excluded",
+    "hypothetical_only"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "hypothetical_only"
+   ],
+   "verdict_match": false,
+   "reason_match": true,
+   "ambiguity": true,
+   "confidence": "medium",
+   "origin": "contract_author",
+   "group": "scope"
+  },
+  {
+   "case": "B-02",
+   "blind_id": "Q34",
+   "expected": [
+    "unconfirmed",
+    "rule_not_matched"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "binding_failed"
+   ],
+   "verdict_match": true,
+   "reason_match": false,
+   "ambiguity": true,
+   "confidence": "low",
+   "origin": "owner_review",
+   "group": "binding"
+  }
+ ],
+ "contract_gaps_reported": [
+  "G1 no deterministic mapping from task words to the closed action vocabulary or from phrases to target identifiers (flagged on every verified case; question 2 in the owner review)",
+  "G2 check order 1-6 is numbered but not declared mandatory, so reason precedence is undefined (N-01, S-03, S-04, N-04)",
+  "G3 when a failure yields 'excluded' versus 'unconfirmed' is undefined; 'excluded' is only reachable at check 5",
+  "G4 no_rule versus unconfirmed for unknown schema_version: section 3 says fall back to legacy, fixture L-02 says unconfirmed",
+  "G5 no reason code for legacy/no_rule records",
+  "G6 consistency check 6 speaks of 'two verified claims' but a negated claim is never verified",
+  "G7 aggregation of verdict and reason across several claims for one record is undefined",
+  "G8 witness offsets are character offsets in 2.1 but 'byte-for-byte' in 2.2 check 1; they differ for Cyrillic",
+  "G9 per-witness task_sha256 used by fixture W-04 is not part of the 2.1 witness schema",
+  "G10 what a trusted source may confirm, and whether it can override a failed rule match, is undefined"
+ ],
+ "proposed_classification_for_owner": {
+  "expected_label_defect": [
+   "N-04 (witness 'Не змінюй scoring' omits 'proposal'; binding fails per 2.2)",
+   "S-04 (claim asserts action 'modify' that the witness does not contain)",
+   "T-01 and T-02 (R-007 has no 'diagnose' pair, so rule_not_matched is what the contract yields)"
+  ],
+  "contract_ambiguity": [
+   "S-03",
+   "L-02",
+   "B-02",
+   "S-04 (order)",
+   "N-01 and N-03 (order)"
+  ],
+  "reviewer_error": [],
+  "insufficient_evidence": []
+ },
+ "status": "unadjudicated; no specification or fixture change made"
+}

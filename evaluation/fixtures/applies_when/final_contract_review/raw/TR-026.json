@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-oi2sig76aik7wl9y4g2sgy",
+  "object": "chat.completion",
+  "created": 1796203171,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-026\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \",5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Change proposal scoring' is a valid code-point slice of the task 'Change proposal scoring' at offsets 0-27? Wait. The task is 'Change proposal scoring'. Length is 21 characters (indices 0-20). The witness claims start=0, end=27. The actual slice at 0:27 in a 21-char string is 'Change proposal scoring' (the whole string). However, the witness text provided is 'Change proposal scoring now'. The spec requires `task[start:end] == witness.text`. 'Change proposal scoring' != 'Change proposal scoring now'. Therefore, the witness integrity check fails at Stage 2. The reason is `witness_not_in_task` because the text does not match the slice, or more precisely, the slice defined by the offsets does not produce the claimed text. Actually, the spec says: 'its witness is a code-point slice of the unmodified task'. It checks `task[start:end] == witness.text`. Here `task[0:27]` is 'Change proposal scoring' (since end > len, it clamps or returns what's available? Python slicing clamps. `task[0:27]` on a 21-char string is the whole string. The whole string is 'Change proposal scoring'. The witness text is 'Change proposal scoring now'. They are not equal. Thus, the witness is invalid. The reason is `witness_not_in_task` (or specifically `witness_text_mismatch` which falls under the Stage 2 rejection). The primary reason for the set is `witness_not_in_task`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14353,
+    "completion_tokens": 444,
+    "total_tokens": 14797,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

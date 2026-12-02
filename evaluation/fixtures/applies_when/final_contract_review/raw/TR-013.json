@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-wv2c30lczlope7iphfp7q7",
+  "object": "chat.completion",
+  "created": 1796203099,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-013\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", 5, 5b\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the witness slice matches the task text and hashes align. Stage 3 (Derived safety gates) identifies the clause 'Відклади змінити підрахунок proposal scoring.' contains the word 'Відклади' (Postpone). While 'Відклади' is not explicitly in the global negation list, it is an unlisted pre-action governor. However, the critical failure occurs at Stage 5. The claim attempts to bind 'modify' to 'змінити' and 'proposal_scoring' to 'підрахунок proposal scoring'. Stage 5a (Lexicon binding) succeeds because 'змінити' is in the lexicon for 'modify' and 'підрахунок proposal scoring' is in the lexicon for 'proposal_scoring'. Stage 5b (Construction binding) fails because the clause prefix 'Відклади' (Postpone) is not in the 'Allowed command lead-in' list (which only contains 'please' / 'будь ласка'). The presence of an unlisted governing verb before the action form makes the construction unsupported. Under deterministic_v2, Stage 6 is deferred, so the provided host_context and confirmation are ignored. The result is unconfirmed/unsupported_construction.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14682,
+    "completion_tokens": 378,
+    "total_tokens": 15060,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

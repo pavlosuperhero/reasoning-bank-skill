@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-y4plg3orunorm1j0cmeekl",
+  "object": "chat.completion",
+  "created": 1796203097,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-012\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"uncertain_intent\",\n  \"deciding_stage\": \",4b\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes: task hashes match and witness slice is valid. Stage 3 (Derived safety gates) passes: the clause containing the witness is an affirmative command. Stage 4b (Task-text contradiction scan) is the deciding stage. The claimed target 'proposal_scoring' has lexicon forms 'proposal scoring' and 'підрахунок proposal scoring'. In the task 'Змінити підрахунок proposal scoring та proposal scoring.', there are two distinct physical occurrences of the target: 1) 'підрахунок proposal scoring' (resolved leftmost-longest) and 2) 'proposal scoring' in the second clause. According to Stage 4b(b), >= 2 distinct physical occurrences of the target anywhere in the task result in `uncertain_intent`. The verifier rejects the claim at Stage 4b with reason `uncertain_intent`. Stage 5 is not reached. Stage 6 is deferred in `deterministic_v2`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14368,
+    "completion_tokens": 294,
+    "total_tokens": 14662,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

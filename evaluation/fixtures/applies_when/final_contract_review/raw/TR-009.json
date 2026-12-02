@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-q968a8q5fm8p71c4ppb7nf",
+  "object": "chat.completion",
+  "created": 1796203077,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-009\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", \",\"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The task contains the pre-action governor 'Припини' (Stop/Discontinue) before the action 'змінити' (change). According to §2.3.2 rule 3, any token before ACTION_FORM that is not in the Allowed command lead-in list (which does not include 'Припини') makes the clause not a supported command. This results in an `unsupported_construction` rejection at Stage 5b. Under the `deterministic_v2` profile (§2.5), Stage 6 (host confirmation) is deferred and ignored fail-closed. Therefore, the confirmation cannot override the construction failure. The verdict is `unconfirmed` with reason `unsupported_construction`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14665,
+    "completion_tokens": 225,
+    "total_tokens": 14890,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

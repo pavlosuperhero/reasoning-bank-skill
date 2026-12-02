@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-eqvp6h4lyp114stqzudux",
+  "object": "chat.completion",
+  "created": 1796203184,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-028\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", \",\"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The task contains the word 'Припини' (Stop) before the action 'змінити' (change). According to §2.3.2 rule 3, any token before ACTION_FORM that is not in the 'Allowed command lead-in' list (which only contains 'please'/'будь ласка') makes the clause unsupported. 'Припини' is an unlisted governing verb. Therefore, the construction is unsupported. Stage 5b applies. Stage 6 is deferred in deterministic_v2. The result is unconfirmed/unsupported_construction.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14368,
+    "completion_tokens": 196,
+    "total_tokens": 14564,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

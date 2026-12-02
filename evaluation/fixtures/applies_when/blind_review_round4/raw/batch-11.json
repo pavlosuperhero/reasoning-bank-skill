@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-9cj9mfylbgtvbroyaf5nna",
+  "object": "chat.completion",
+  "created": 1796198727,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-031\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"no_witness\",\n      \"observation\": \"The claims list is empty. Stage 2 rejects the set because there are no claims to verify.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None\"\n    },\n    {\n      \"blind_id\": \"R4-032\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"Claim witness is valid. Lexicon binds 'Змінити' to 'modify' and 'підрахунок proposal scoring' to 'proposal_scoring'. Clause is an affirmative command. No negation or exclusion triggers. Rule match succeeds.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None\"\n    },\n    {\n      \"blind_id\": \"R4-033\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"Identical to R4-032. Valid witness, successful lexicon binding, supported construction, no exclusions.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12600,
+    "completion_tokens": 308,
+    "total_tokens": 12908,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

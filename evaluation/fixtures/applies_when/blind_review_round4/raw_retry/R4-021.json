@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-pt577ftf8bdje1ezs51wut",
+  "object": "chat.completion",
+  "created": 1796199232,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-021\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The witness text 'Alter the proposal scoring' contains the verb 'Alter', which is not in the record's lexicon for 'modify' (only 'change', 'changing'), causing a binding failure at Stage 5a.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11797,
+    "completion_tokens": 126,
+    "total_tokens": 11923,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

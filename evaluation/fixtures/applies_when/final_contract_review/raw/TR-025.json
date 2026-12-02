@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-8otnttpghxqc36vrnazi7v",
+  "object": "chat.completion",
+  "created": 1796203162,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-025\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"uncertain_intent\",\n  \"deciding_stage\": \",4b\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"Stage 1 (Record gate) passed. Stage 2 (Input integrity) passed: task hashes match and witness slice is valid. Stage 3 (Derived safety gates) passed for the claim's clause (affirmative command). Stage 4b (Task-text contradiction scan) is the deciding stage. The task contains the clause 'Насправді, скасуй це.' which contains a cancellation marker ('скасуй') and an anaphoric object ('це'). According to Stage 4b(c), this constitutes an unresolved cancellation/targetless retraction, resulting in `uncertain_intent`. The presence of `host_context` and `confirmation` is ignored under `deterministic_v2` profile rules (Stage 6 deferred). The verdict is `unconfirmed` with primary reason `uncertain_intent` from Stage 4b(c). Note: While Stage 4b(b) would also trigger `uncertain_intent` due to >=2 occurrences of the target (one in witness, one in 'це' if resolved, or just the second clause mention), 4b(c) takes precedence in the strict ordering defined in the spec for unresolved cancellations/anaphoric negations. Actually, looking closely at 4b precedence: 4b(a) -> 4b(c) -> 4b(b). 4b(c) applies because there is a cancellation marker. Thus `uncertain_intent` is the correct reason.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14682,
+    "completion_tokens": 374,
+    "total_tokens": 15056,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-g81kj7rets7jnule6f3i3e",
+  "object": "chat.completion",
+  "created": 1796203136,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-021\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"uncertain_intent\",\n  \"deciding_stage\": \",4b\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The task contains 'Change proposal scoring' followed by 'Actually, cancel that.' Stage 4b(c) triggers because the second clause contains a cancellation marker ('Actually') and a targetless/anaphoric object ('that'), constituting an unresolved cancellation. This rejects the claim with reason 'uncertain_intent'. Stage 6 is deferred in deterministic_v2, so the provided confirmation and host_context are ignored. The verdict is unconfirmed because the intent is uncertain due to the cancellation.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14625,
+    "completion_tokens": 177,
+    "total_tokens": 14802,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

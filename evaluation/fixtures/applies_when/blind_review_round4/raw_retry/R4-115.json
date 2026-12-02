@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-eo3r3dij9mlbk9i6save7q",
+  "object": "chat.completion",
+  "created": 1796199275,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-115\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"uncertain_intent\",\n      \"observation\": \"Stage 4b detects an un-negated mention of the target 'proposal' (a lexicon form of 'proposal_scoring') in the first clause 'Do not change proposal', which is not a recognised negated construction for the target 'proposal_scoring' in that context, triggering rejection as uncertain_intent.\",\n      \"ambiguity\": \"low\",\"ambiguity_note\": \"The rule explicitly states that any other mention of the target outside the witness that is not a recognised negated construction cannot be proved harmless and results in uncertain_intent.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11519,
+    "completion_tokens": 174,
+    "total_tokens": 11693,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

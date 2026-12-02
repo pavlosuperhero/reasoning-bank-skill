@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-5303qm0r887658p120ei3",
+  "object": "chat.completion",
+  "created": 1796199243,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-047\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"hypothetical_only\",\n      \"observation\": \"The task begins with the conditional marker 'If', classifying the clause as hypothetical.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11505,
+    "completion_tokens": 99,
+    "total_tokens": 11604,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

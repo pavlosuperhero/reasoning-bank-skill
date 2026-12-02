@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-v0vp6t8b20oiy8t65rna8",
+  "object": "chat.completion",
+  "created": 1796203286,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-020\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \",5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"Stage 5a fails because the lexicon target 'proposal scoring' is not found within the witness 'Змінити'. Stage 4b is passed as there is only one physical occurrence of the target in the task, but the binding failure is terminal in deterministic_v2.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14379,
+    "completion_tokens": 137,
+    "total_tokens": 14516,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-lf3indja99po4397nci3a",
+  "object": "chat.completion",
+  "created": 1796203086,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-010\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \", 5, 5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the task hash matches and the witness slice is valid. Stage 3 (Derived safety gates) passes as the clause is not negated, prohibited, explain-only, or hypothetical. Stage 4 (Consistency) passes. Stage 5a (Construction binding) is the terminal failure point. The claimed action is 'modify'. The lexicon for 'modify' includes ['change', 'changing'] in English and ['змінити', 'змінюй'] in Ukrainian. The witness text is 'Rewrite the proposal scoring'. The word 'Rewrite' is not in the lexicon for 'modify'. Therefore, the verifier fails to bind a whole-token lexicon ACTION_FORM for the claimed action inside the witness. This results in 'binding_failed'. Stage 5b is not reached because 5a fails first. Stage 6 (Confirmation) is deferred in deterministic_v2; the provided host_context has source 'caller_asserted' (not 'host_api') and is ignored. The confirmation is ignored fail-closed. The verdict is unconfirmed with reason binding_failed.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14634,
+    "completion_tokens": 333,
+    "total_tokens": 14967,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

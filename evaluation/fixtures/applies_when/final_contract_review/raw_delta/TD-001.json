@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-irf9m5137hel7agnpeha5",
+  "object": "chat.completion",
+  "created": 1796203815,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TD-001\",\n  \"verdict\": \"excluded\",\n  \"primary_reason\": \"prohibited\",\n  \"deciding_stage\": \",3\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"Stage 3 identifies the clause containing the witness as a prohibition due to the presence of the strengthening form 'forbidden'. This results in an 'excluded/prohibited' verdict, which is terminal and overrides any affirmative classifier hints.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14709,
+    "completion_tokens": 125,
+    "total_tokens": 14834,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

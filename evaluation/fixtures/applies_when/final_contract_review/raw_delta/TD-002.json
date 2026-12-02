@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-aext4ngxeln8u3kcmy7qr8",
+  "object": "chat.completion",
+  "created": 1796203830,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TD-002\",\n  \"verdict\": \"excluded\",\n  \"primary_reason\": \"prohibited\",\n  \"deciding_stage\": \",3\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"Stage 3 identifies the clause as a prohibition because it contains the strengthening form 'ні за яких умов' (under any circumstances). This triggers an immediate exclusion, overriding any subsequent binding or confirmation checks.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14747,
+    "completion_tokens": 120,
+    "total_tokens": 14867,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-1vkb5skeptj04tac13rb21y",
+  "object": "chat.completion",
+  "created": 1796198887,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-079\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The claim targets `saved_rows` with action `pin`. The record R-008 lexicon defines `pin` only for target `trial_inputs`. The target `saved_rows` is defined in the lexicon but only for action `compare`. There is no lexicon entry mapping `pin` to `saved_rows`. Stage 5a fails to bind the target for the claimed action.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The lexicon is strict: `pin` is bound to `trial_inputs`. `saved_rows` is a different target. No construction binding is possible.\"\n    },\n    {\n      \"blind_id\": \"R4-080\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"Claim 2 (`modify`, `proposal_scoring`) is verified. The witness 'change proposal scoring' binds `change` (modify) and `proposal scoring` (target). The clause 'change proposal scoring' is a supported command (prefix empty, gap empty, no negation). Claim 1 (`modify`, `logging`) is rejected because `logging` is not in the lexicon (binding_failed) and also because the clause 'Do not change logging' is negated. However, Claim 2 reaches `verified/ok`. The set verdict is `verified` because at least one non-rejected claim reaches `verified/ok`.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"Claim 1 is rejected (binding_failed/negated). Claim 2 is verified. The presence of a verified claim determines the set verdict.\"\n    },\n    {\n      \"blind_id\": \"R4-081\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The single claim (`modify`, `proposal_scoring`) has a witness 'Do not change proposal scoring'. Stage 3 detects the negation form 'not' in the clause. The clause is a proved negation. The claim is rejected as `negated`. The record's `excludes` list also contains `polarity: negated`, which would block it at Stage 7, but Stage 3 rejection is earlier. The set verdict is `excluded` because the only claim is an exclusion.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The negation is clear and applies to the entire clause containing the witness.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12706,
+    "completion_tokens": 596,
+    "total_tokens": 13302,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

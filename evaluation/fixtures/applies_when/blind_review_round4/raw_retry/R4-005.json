@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-nuacsbik1cl4e7ae9rrj4f",
+  "object": "chat.completion",
+  "created": 1796199194,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-005\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"rule_not_matched\",\n      \"observation\": \"The classifier proposes 'diagnose c2_zero_attachment', but the record's lexicon only supports 'measure project_facts_effect', so no `(action, target)` pair matches the rule.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11350,
+    "completion_tokens": 120,
+    "total_tokens": 11470,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

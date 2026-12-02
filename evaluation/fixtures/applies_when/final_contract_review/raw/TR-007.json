@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-rqh6937xbb9yq21wo9c7d",
+  "object": "chat.completion",
+  "created": 1796203067,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-007\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", \",\"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The task 'Stop changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3 checks the clause containing the witness. The clause is 'Stop changing proposal scoring.'. The word 'Stop' is not in the 'Allowed command lead-in' list (which only contains 'please' and 'будь ласка'). According to §2.3.2 rule 3, any token before ACTION_FORM that is not an allowed lead-in makes the clause not a supported command. Specifically, 'Stop' is listed in the text as an 'unsupported negation' or 'pre-action governor' that renders the construction unsupported. Stage 5b triggers `unsupported_construction`. Stage 6 is deferred in `deterministic_v2`, so confirmation is ignored. The result is `unconfirmed` with reason `unsupported_construction`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14345,
+    "completion_tokens": 260,
+    "total_tokens": 14605,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-nvdkkp3861eu6flwv6y7k",
+  "object": "chat.completion",
+  "created": 1796198638,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-010\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"unsupported_construction\",\n      \"observation\": \"The claim's witness 'Alter the proposal scoring' contains the verb 'Alter'. The record's lexicon for 'modify' only lists 'change' and 'changing'. Stage 5a (binding) fails because 'Alter' is not a lexicon form. Stage 5b (construction) is not reached for binding failure, but even if it were, 'Alter' is not in the 'Allowed command lead-in' list, making it an unsupported construction. The provided confirmation is invalid because its `episode_digest` (all zeros) does not match the `computed_episode_digest` of the record, failing Stage 6 validation step 3.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    },\n    {\n      \"blind_id\": \"R4-011\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The task 'Pinning trial inputs' contains the witness 'Pinning trial inputs'. The lexicon for 'pin' includes 'pinning' and for 'trial_inputs' includes 'trial inputs'. The clause is a direct command (empty prefix, no negation, no question). The `(pin, trial_inputs)` pair matches `applies_when.any[0]`. The `require` field `temporal_scope: current_task` is satisfied by the derived intent. No exclusions match.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    },\n    {\n      \"blind_id\": \"R4-012\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The task 'Changing proposal scoring is not requested' contains the witness 'Changing proposal scoring'. The clause containing the witness is 'Changing proposal scoring is not requested'. This clause contains the negation form 'not' (from the global negation list). According to Stage 3, a clause with a negation form yields `negated`. The record's `excludes` list contains `{\",\"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12946,
+    "completion_tokens": 523,
+    "total_tokens": 13469,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

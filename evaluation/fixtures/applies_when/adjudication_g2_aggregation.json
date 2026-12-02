@@ -1,0 +1,38 @@
+{
+ "contract_revision": "G2 aggregation refinement",
+ "requested_by": "owner (PR #3 review of 6054800)",
+ "basis": "scratch per-claim reading of 2.2 plus predictions written before running it; same author as fixtures, NOT independent",
+ "contract_changes": [
+  "stages 2-4 act per claim, not on the whole set; only empty set and task-hash mismatch are set-level",
+  "a rejected claim contributes nothing to another claim",
+  "stage 4 pairs claims by (action,target): opposite effective polarity rejects both, wherever the witnesses lie",
+  "excluded is returned only when EVERY rejected claim is an exclusion; otherwise unconfirmed (found by A-06, not requested)",
+  "a hint that disagrees with the derived value rejects that single claim (2.1 kept); 'uncertain' hint also rejects"
+ ],
+ "expectation_changes_to_existing_cases": [],
+ "new_cases": [
+  "A-01",
+  "A-02 (owner-requested)",
+  "A-03",
+  "A-04",
+  "A-05",
+  "A-06",
+  "A-07",
+  "A-08",
+  "A-09 (owner-requested, primary_reason)",
+  "A-10",
+  "A-11"
+ ],
+ "defects_found_in_my_own_first_draft": [
+  "prohibition of one action rejected the whole set (excluded/prohibited)",
+  "affirmation plus negation of the same pair in separate clauses was verified (false confirmation)",
+  "one malformed witness invalidated the other claims",
+  "my first fix re-opened W-06 (two opposite hints on one witness) and then over-corrected on single-claim hints",
+  "A-06: my prediction was wrong; the rule it exposed ('excluded only if all rejected claims are exclusions') was missing"
+ ],
+ "owner_confirmations": [
+  "excluded only when every rejected claim is an exclusion (confirmed, with the six-row aggregation table)",
+  "B-01 binding_failed (confirmed)"
+ ],
+ "primary_reason_reconciliation": "three statements about primary_reason (earliest stage / furthest claim / first terminal) replaced by: per-claim claim_reason from the earliest stage; per-set primary_reason is the claim_reason of the claim selected by aggregation, so verdict and reason cannot come from different claims. Cases A-09, A-10, A-11 added; owner table rows all covered."
+}

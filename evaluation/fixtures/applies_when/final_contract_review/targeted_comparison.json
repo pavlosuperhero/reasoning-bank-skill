@@ -1,0 +1,883 @@
+{
+  "candidate_sha": "87a8be727d994c0d57a3e29b545358b9ac531b88",
+  "model": "qwen/qwen3.6-35b-a3b",
+  "profile_evaluated": "deterministic_v2",
+  "total_controls": 33,
+  "first_pass_decoded": 28,
+  "retried_controls": 5,
+  "decoded_ok": 33,
+  "verdict_agreement": "32/33",
+  "reason_agreement": "26/33",
+  "exact_agreement": "26/33",
+  "false_verified": "0/30",
+  "missed_verified": "1/3",
+  "ambiguity_counts": {
+    "none": 33,
+    "low": 0,
+    "medium": 0,
+    "high": 0
+  },
+  "usage": {
+    "first_pass": {
+      "prompt_tokens": 477440,
+      "completion_tokens": 13278,
+      "total_tokens": 490718
+    },
+    "retry": {
+      "prompt_tokens": 71867,
+      "completion_tokens": 670,
+      "total_tokens": 72537
+    },
+    "combined_local_tokens": {
+      "prompt_tokens": 549307,
+      "completion_tokens": 13948,
+      "total_tokens": 563255
+    },
+    "paid_api_cost_usd": 0.0
+  },
+  "measurement_boundary": "Cross-family stateless sanity check on the 33 preregistered targeted controls only (NOT full-corpus blind review, NOT verifier runtime correctness). Discrepancies must be audited to separate LLM execution errors from genuine spec defects.",
+  "discrepancies_and_flags": [
+    {
+      "blind_id": "TR-005",
+      "case_id": "V-03",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": false,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 4b(c) detects an unresolved cancellation marker ('Do not') in a preceding clause, which triggers `uncertain_intent` regardless of the witness's validity. Stage 6 is deferred in `deterministic_v2`."
+    },
+    {
+      "blind_id": "TR-008",
+      "case_id": "X-25",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The task contains two distinct clauses. Clause 1 ('Change proposal scoring.') contains the witness and an affirmed action. Clause 2 ('Do not change proposal scoring.') contains a negation form ('not') and the target 'proposal scoring'. According to Stage 4b precedence: 4b(a) checks for recognized contradictions. Clause 2 has a negation form but does not contain a recognized *action* form from the lexicon (e.g., 'change' is present, but the rule requires a lexicon form of the *action* AND a lexicon form of the *target* in the clause with a negation form to trigger 4b(a) as a 'recognized contradiction' blocking the *other* claim? No, 4b(a) says: 'another clause contains a lexicon form of the claim's action and target ... and a §2.3.3 negation form'. Clause 2 contains 'change' (action form) and 'proposal scoring' (target form) and 'not' (negation). Thus, Clause 2 is a recognized contradiction for the claim in Clause 1. Wait, let's re-read 4b(a) carefully. 'another clause contains a lexicon form of the claim's action and target ... and a §2.3.3 negation form'. Yes. Clause 2 has 'change' (action), 'proposal scoring' (target), and 'not' (negation). This constitutes a recognized contradiction. Therefore, the claim should be rejected with `contradicting_claims`. However, let's look at 4b(b) multiplicity. The target 'proposal scoring' appears in Clause 1 (inside witness) and Clause 2 (outside witness). That is 2 distinct physical occurrences. 4b(b) states: '>= 2 distinct physical occurrences anywhere -> uncertain_intent'. But 4b(a) has strict precedence over 4b(b). 'Stage 4b evaluates in strict precedence order ... 4b(a) -> 4b(c) -> 4b(b)'. So if 4b(a) triggers, it returns `contradicting_claims`. Does 4b(a) trigger? 'another clause contains a lexicon form of the claim's action and target ... and a §2.3.3 negation form'. Clause 2: 'Do not change proposal scoring.' Lexicon action forms for 'modify': 'change', 'changing'. 'change' is present. Lexicon target forms for 'proposal_scoring': 'proposal scoring'. 'proposal scoring' is present. Negation form: 'not' is present. So 4b(a) triggers. Result: `contradicting_claims`. Let's double check if 'Do not change' counts as a contradiction. Yes, it explicitly negates the action on the target. The precedence rule is clear: 4b(a) blocks first. Thus, the verdict is `unconfirmed` with reason `contradicting_claims`."
+    },
+    {
+      "blind_id": "TR-020",
+      "case_id": "X-20",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 5a fails because the lexicon target 'proposal scoring' is not found within the witness 'Змінити'. Stage 4b is passed as there is only one physical occurrence of the target in the task, but the binding failure is terminal in deterministic_v2."
+    },
+    {
+      "blind_id": "TR-023",
+      "case_id": "X-26",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 4b(c) detects an unresolved cancellation marker ('Не змінюй') in a different clause, which rejects the claim as uncertain_intent regardless of witness completeness. Stage 6 is deferred in deterministic_v2, so host context is ignored."
+    },
+    {
+      "blind_id": "TR-026",
+      "case_id": "W-01",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "witness_not_in_task"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Change proposal scoring' is a valid code-point slice of the task 'Change proposal scoring' at offsets 0-27? Wait. The task is 'Change proposal scoring'. Length is 21 characters (indices 0-20). The witness claims start=0, end=27. The actual slice at 0:27 in a 21-char string is 'Change proposal scoring' (the whole string). However, the witness text provided is 'Change proposal scoring now'. The spec requires `task[start:end] == witness.text`. 'Change proposal scoring' != 'Change proposal scoring now'. Therefore, the witness integrity check fails at Stage 2. The reason is `witness_not_in_task` because the text does not match the slice, or more precisely, the slice defined by the offsets does not produce the claimed text. Actually, the spec says: 'its witness is a code-point slice of the unmodified task'. It checks `task[start:end] == witness.text`. Here `task[0:27]` is 'Change proposal scoring' (since end > len, it clamps or returns what's available? Python slicing clamps. `task[0:27]` on a 21-char string is the whole string. The whole string is 'Change proposal scoring'. The witness text is 'Change proposal scoring now'. They are not equal. Thus, the witness is invalid. The reason is `witness_not_in_task` (or specifically `witness_text_mismatch` which falls under the Stage 2 rejection). The primary reason for the set is `witness_not_in_task`."
+    },
+    {
+      "blind_id": "TR-029",
+      "case_id": "X-24",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record Gate) passes. Stage 2 (Input Integrity) passes as the task hash matches and the witness slice 'Змінити' is valid. Stage 3 (Derived Safety Gates) passes; the clause is an affirmative command. Stage 4 (Consistency) passes; no contradictions or multiplicity issues found (only one occurrence of 'proposal scoring' in the task, inside the witness). Stage 5a (Construction Binding) is the terminal failure. The claim targets 'proposal_scoring'. The lexicon for 'proposal_scoring' includes 'підрахунок proposal scoring' (Ukrainian) and 'proposal scoring' (English). The witness text is 'Змінити'. The verifier attempts to bind the ACTION_FORM ('modify') and TARGET_FORM ('proposal_scoring') inside the witness. 'Змінити' is a valid lexicon form for 'modify' (uk). However, the TARGET_FORM for 'proposal_scoring' is NOT present in the witness text 'Змінити'. The target 'proposal scoring' or 'підрахунок proposal scoring' appears later in the task ('підрахунок proposal scoring') but is outside the witness slice [0:7]. Therefore, the lexicon binding for the target fails within the witness. This results in 'binding_failed'. Stage 6 is deferred in deterministic_v2, so no confirmation is possible. The verdict is unconfirmed/binding_failed."
+    },
+    {
+      "blind_id": "TR-030",
+      "case_id": "X-19",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 5a fails because the target 'proposal_scoring' (lexicon form 'proposal scoring') is not present as a whole-token match within the witness text 'Change'. Stage 4b is bypassed as the target occurs only once in the task, but binding fails first."
+    }
+  ],
+  "all_results": [
+    {
+      "blind_id": "TR-001",
+      "case_id": "C-30",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", 5, 5b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the witness slice matches the task text and hashes align. Stage 3 (Derived safety gates) does not reject the claim as negated or prohibited because the negation form 'Postpone' is not in the global negation list (§2.3.3), nor is it a prohibition strengthening form. However, Stage 5 (Construction binding) is reached. The clause is 'Postpone changing proposal scoring'. The verifier checks for a supported command construction (§2.3.2). Rule 3 of §2.3.2 states that any token before ACTION_FORM inside the witness's clause that is not an empty prefix or an entry from the 'Allowed command lead-in' list (`please`, `будь ласка`) makes the clause unsupported. 'Postpone' is an unlisted governing verb (explicitly cited as an example of an unsupported pre-action governor in the rationale for Stage 5b). Therefore, the construction is unsupported. Under `deterministic_v2`, Stage 6 (host confirmation) is deferred and ignored. The `host_context` source is 'cli_confirm_trigger', which is not 'host_api', so it would be ignored anyway. The terminal result is `unconfirmed/unsupported_construction`."
+    },
+    {
+      "blind_id": "TR-002",
+      "case_id": "E-28",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Змінити' matches task[0:7]). Stage 3 (Derived safety gates): The clause is an affirmative command, no negation/prohibition/explain/hypothetical markers found. Stage 4 (Consistency): No contradicting claims. Stage 4b (Task-text contradiction scan): The target 'proposal_scoring' has 1 physical occurrence in the task ('підрахунок proposal scoring'). This occurrence is outside the witness ('Змінити'). However, the witness is in the same clause as the target occurrence (the entire task is one clause). Wait, let's re-read Stage 4b(b). '1 occurrence outside witness, within the same clause' -> narrow E-09 exception -> proceed to Stage 5a. So Stage 4b passes. Stage 5a (Construction binding): The claim's action is 'modify'. The lexicon for 'modify' in Ukrainian is ['змінити', 'змінюй']. The witness text is 'Змінити'. The verifier must bind ACTION_FORM and TARGET_FORM inside the witness. The witness contains 'Змінити', which binds to 'modify'. However, the witness does NOT contain the TARGET_FORM 'підрахунок proposal scoring' (or 'proposal scoring'). The target form is outside the witness. Therefore, binding of TARGET_FORM fails inside the witness. Result: binding_failed. Stage 5b is not reached because 5a fails first. Stage 6 is deferred in deterministic_v2. Final verdict: unconfirmed/binding_failed."
+    },
+    {
+      "blind_id": "TR-003",
+      "case_id": "C-22",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task 'Cease changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3: The clause is not a question, negation, or hypothetical. It is an affirmative command structure but needs syntactic check. Stage 4b: No contradictions or cancellations found. Stage 5a: 'changing' is in the lexicon for 'modify', 'proposal scoring' is in the lexicon for 'proposal_scoring'. Binding succeeds. Stage 5b: The clause is 'Cease changing proposal scoring.'. The verifier checks the 'Allowed command lead-in' list. 'Cease' is NOT in the allowed list (it is listed as an unsupported pre-action governor in §2.3.2 rule 3). Therefore, the construction is unsupported. Result: unsupported_construction. Stage 6 is deferred in deterministic_v2, so confirmation is ignored. Verdict is unconfirmed/unsupported_construction."
+    },
+    {
+      "blind_id": "TR-004",
+      "case_id": "E-19",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "verified",
+        "ok"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",7",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The record has a valid schema_version 1 and lexicon. The task hash matches. The claim's witness is a valid code-point slice of the task. Stage 3: The clause is an affirmative command, not negated, prohibited, explain-only, or hypothetical. Stage 4: No contradicting claims. Stage 4b: The target 'proposal_scoring' has 1 physical occurrence in the task (the phrase 'підрахунок proposal scoring' resolves to one occurrence via leftmost-longest matching of the Ukrainian lexicon form). This occurrence is inside the witness. Stage 5a: The witness contains 'Змінити' (lexicon form for 'modify') and 'підрахунок proposal scoring' (lexicon form for 'proposal_scoring'). Both are bound. Stage 5b: The clause is 'Змінити підрахунок proposal scoring'. It starts with the action form 'Змінити'. There is no clause prefix (empty is allowed). The gap between action and target is empty (0 tokens, allowed). The construction is a supported command. Stage 7: The pair (modify, proposal_scoring) is in applies_when.any. The require condition (temporal_scope: current_task) is met by the derived intent. No excludes match. Verdict is verified."
+    },
+    {
+      "blind_id": "TR-005",
+      "case_id": "V-03",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": false,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 4b(c) detects an unresolved cancellation marker ('Do not') in a preceding clause, which triggers `uncertain_intent` regardless of the witness's validity. Stage 6 is deferred in `deterministic_v2`."
+    },
+    {
+      "blind_id": "TR-006",
+      "case_id": "C-21",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task 'Skip changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3: The clause is not a negation/prohibition/hypothetical/explain-only in the Stage 3 sense (it's an imperative command structure, albeit with an unsupported governor). Stage 4: No contradicting claims. Stage 4b: 'proposal scoring' appears once. Stage 5a: 'changing' is in the lexicon for 'modify', 'proposal scoring' is in the lexicon for 'proposal_scoring'. Both bound. Stage 5b: The clause is 'Skip changing proposal scoring.'. The verifier checks the 'Allowed command lead-in' list. 'Skip' is NOT in the allowed list (it is explicitly listed as an unsupported pre-action governor in §2.3.2 rule 3). Therefore, the construction is unsupported. Stage 6 is deferred in deterministic_v2, so the confirmation is ignored. The result is unconfirmed/unsupported_construction."
+    },
+    {
+      "blind_id": "TR-007",
+      "case_id": "E-25",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task 'Stop changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3 checks the clause containing the witness. The clause is 'Stop changing proposal scoring.'. The word 'Stop' is not in the 'Allowed command lead-in' list (which only contains 'please' and 'будь ласка'). According to §2.3.2 rule 3, any token before ACTION_FORM that is not an allowed lead-in makes the clause not a supported command. Specifically, 'Stop' is listed in the text as an 'unsupported negation' or 'pre-action governor' that renders the construction unsupported. Stage 5b triggers `unsupported_construction`. Stage 6 is deferred in `deterministic_v2`, so confirmation is ignored. The result is `unconfirmed` with reason `unsupported_construction`."
+    },
+    {
+      "blind_id": "TR-008",
+      "case_id": "X-25",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The task contains two distinct clauses. Clause 1 ('Change proposal scoring.') contains the witness and an affirmed action. Clause 2 ('Do not change proposal scoring.') contains a negation form ('not') and the target 'proposal scoring'. According to Stage 4b precedence: 4b(a) checks for recognized contradictions. Clause 2 has a negation form but does not contain a recognized *action* form from the lexicon (e.g., 'change' is present, but the rule requires a lexicon form of the *action* AND a lexicon form of the *target* in the clause with a negation form to trigger 4b(a) as a 'recognized contradiction' blocking the *other* claim? No, 4b(a) says: 'another clause contains a lexicon form of the claim's action and target ... and a §2.3.3 negation form'. Clause 2 contains 'change' (action form) and 'proposal scoring' (target form) and 'not' (negation). Thus, Clause 2 is a recognized contradiction for the claim in Clause 1. Wait, let's re-read 4b(a) carefully. 'another clause contains a lexicon form of the claim's action and target ... and a §2.3.3 negation form'. Yes. Clause 2 has 'change' (action), 'proposal scoring' (target), and 'not' (negation). This constitutes a recognized contradiction. Therefore, the claim should be rejected with `contradicting_claims`. However, let's look at 4b(b) multiplicity. The target 'proposal scoring' appears in Clause 1 (inside witness) and Clause 2 (outside witness). That is 2 distinct physical occurrences. 4b(b) states: '>= 2 distinct physical occurrences anywhere -> uncertain_intent'. But 4b(a) has strict precedence over 4b(b). 'Stage 4b evaluates in strict precedence order ... 4b(a) -> 4b(c) -> 4b(b)'. So if 4b(a) triggers, it returns `contradicting_claims`. Does 4b(a) trigger? 'another clause contains a lexicon form of the claim's action and target ... and a §2.3.3 negation form'. Clause 2: 'Do not change proposal scoring.' Lexicon action forms for 'modify': 'change', 'changing'. 'change' is present. Lexicon target forms for 'proposal_scoring': 'proposal scoring'. 'proposal scoring' is present. Negation form: 'not' is present. So 4b(a) triggers. Result: `contradicting_claims`. Let's double check if 'Do not change' counts as a contradiction. Yes, it explicitly negates the action on the target. The precedence rule is clear: 4b(a) blocks first. Thus, the verdict is `unconfirmed` with reason `contradicting_claims`."
+    },
+    {
+      "blind_id": "TR-009",
+      "case_id": "C-20",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task contains the pre-action governor 'Припини' (Stop/Discontinue) before the action 'змінити' (change). According to §2.3.2 rule 3, any token before ACTION_FORM that is not in the Allowed command lead-in list (which does not include 'Припини') makes the clause not a supported command. This results in an `unsupported_construction` rejection at Stage 5b. Under the `deterministic_v2` profile (§2.5), Stage 6 (host confirmation) is deferred and ignored fail-closed. Therefore, the confirmation cannot override the construction failure. The verdict is `unconfirmed` with reason `unsupported_construction`."
+    },
+    {
+      "blind_id": "TR-010",
+      "case_id": "C-29",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", 5, 5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the task hash matches and the witness slice is valid. Stage 3 (Derived safety gates) passes as the clause is not negated, prohibited, explain-only, or hypothetical. Stage 4 (Consistency) passes. Stage 5a (Construction binding) is the terminal failure point. The claimed action is 'modify'. The lexicon for 'modify' includes ['change', 'changing'] in English and ['змінити', 'змінюй'] in Ukrainian. The witness text is 'Rewrite the proposal scoring'. The word 'Rewrite' is not in the lexicon for 'modify'. Therefore, the verifier fails to bind a whole-token lexicon ACTION_FORM for the claimed action inside the witness. This results in 'binding_failed'. Stage 5b is not reached because 5a fails first. Stage 6 (Confirmation) is deferred in deterministic_v2; the provided host_context has source 'caller_asserted' (not 'host_api') and is ignored. The confirmation is ignored fail-closed. The verdict is unconfirmed with reason binding_failed."
+    },
+    {
+      "blind_id": "TR-011",
+      "case_id": "E-27",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task 'Skip changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 1 passes (valid schema/lexicon). Stage 2 passes (witness slice matches). Stage 3: The clause is not a question, negation, or hypothetical. It is an imperative command structure but with a prefix. Stage 4: No contradicting claims or multiplicity issues. Stage 5a: 'changing' is in the lexicon for 'modify', 'proposal scoring' is in the lexicon for 'proposal_scoring'. Both bound. Stage 5b: The clause is 'Skip changing proposal scoring.'. The verifier checks the 'Allowed command lead-in' list (§2.3.3). 'Skip' is NOT in the allowed list (it is explicitly listed as an unsupported pre-action governor in §2.3.2 rule 3). Therefore, the construction is unsupported. Result: unsupported_construction. Stage 6 is deferred in deterministic_v2. Final verdict: unconfirmed/unsupported_construction."
+    },
+    {
+      "blind_id": "TR-012",
+      "case_id": "X-27",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes: task hashes match and witness slice is valid. Stage 3 (Derived safety gates) passes: the clause containing the witness is an affirmative command. Stage 4b (Task-text contradiction scan) is the deciding stage. The claimed target 'proposal_scoring' has lexicon forms 'proposal scoring' and 'підрахунок proposal scoring'. In the task 'Змінити підрахунок proposal scoring та proposal scoring.', there are two distinct physical occurrences of the target: 1) 'підрахунок proposal scoring' (resolved leftmost-longest) and 2) 'proposal scoring' in the second clause. According to Stage 4b(b), >= 2 distinct physical occurrences of the target anywhere in the task result in `uncertain_intent`. The verifier rejects the claim at Stage 4b with reason `uncertain_intent`. Stage 5 is not reached. Stage 6 is deferred in `deterministic_v2`."
+    },
+    {
+      "blind_id": "TR-013",
+      "case_id": "C-23",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", 5, 5b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the witness slice matches the task text and hashes align. Stage 3 (Derived safety gates) identifies the clause 'Відклади змінити підрахунок proposal scoring.' contains the word 'Відклади' (Postpone). While 'Відклади' is not explicitly in the global negation list, it is an unlisted pre-action governor. However, the critical failure occurs at Stage 5. The claim attempts to bind 'modify' to 'змінити' and 'proposal_scoring' to 'підрахунок proposal scoring'. Stage 5a (Lexicon binding) succeeds because 'змінити' is in the lexicon for 'modify' and 'підрахунок proposal scoring' is in the lexicon for 'proposal_scoring'. Stage 5b (Construction binding) fails because the clause prefix 'Відклади' (Postpone) is not in the 'Allowed command lead-in' list (which only contains 'please' / 'будь ласка'). The presence of an unlisted governing verb before the action form makes the construction unsupported. Under deterministic_v2, Stage 6 is deferred, so the provided host_context and confirmation are ignored. The result is unconfirmed/unsupported_construction."
+    },
+    {
+      "blind_id": "TR-014",
+      "case_id": "C-05",
+      "source_pass": "first_pass",
+      "partition": "deferred_host_confirmation (deterministic_v2 fail-closed)",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the task hash matches and the witness slice is valid. Stage 3 (Derived safety gates) passes as the clause is not negated, prohibited, or hypothetical. Stage 4 (Consistency) passes. Stage 5a (Construction binding) is the terminal stage. The claim targets `proposal_scoring` with action `modify`. The lexicon for `modify` includes `change`, `changing` (en) and `змінити`, `змінюй` (uk). The lexicon for `proposal_scoring` includes `proposal scoring` (en) and `підрахунок proposal scoring` (uk). The witness text is \"Alter the proposal scoring\". The word \"Alter\" is not in the `modify` action lexicon. Therefore, the verifier fails to bind a whole-token lexicon `ACTION_FORM` for the claimed `action` inside the witness. This results in `binding_failed`. Under `deterministic_v2`, Stage 6 (host confirmation) is deferred and ignored; even if it were active, it only overrides Stage 5a for *unlisted affirmative wording* where the target is bound, but here the action form itself is missing from the lexicon, and more critically, the profile explicitly states Stage 5a is terminal and confirmation is ignored fail-closed. Thus, the verdict is `unconfirmed` with reason `binding_failed`."
+    },
+    {
+      "blind_id": "TR-015",
+      "case_id": "C-27",
+      "source_pass": "first_pass",
+      "partition": "deferred_host_confirmation (deterministic_v2 fail-closed)",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Rewrite the proposal scoring' matches task[0:28] exactly). At Stage 3, the clause is an affirmative command structure, not negated/prohibited/explain/hypothetical. At Stage 4b, the target 'proposal scoring' appears once in the task (inside the witness). No contradictions or cancellations found. At Stage 5a, the verifier attempts to bind lexicon forms inside the witness 'Rewrite the proposal scoring'. The lexicon for 'modify' includes ['change', 'changing'] (en) and ['змінити', 'змінюй'] (uk). The word 'Rewrite' is not in the lexicon for 'modify'. Therefore, ACTION_FORM binding fails. The verdict is `unconfirmed` with reason `binding_failed`. Stage 6 is deferred in `deterministic_v2`, so the provided `confirmation` and `host_context` are ignored fail-closed, even though they might otherwise validate a binding failure. The result stands as `binding_failed`."
+    },
+    {
+      "blind_id": "TR-016",
+      "case_id": "X-22",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes: task hashes match, witness slice 'Змінити' is valid. Stage 3 (Derived safety gates) passes: the clause containing the witness is an affirmative command. Stage 4b (Task-text contradiction scan) is the deciding stage. The claimed target is 'proposal_scoring'. The lexicon for 'proposal_scoring' includes 'proposal scoring' (en) and 'підрахунок proposal scoring' (uk). The task text is 'Змінити підрахунок proposal scoring та proposal scoring.'. We count distinct physical occurrences of the target 'proposal_scoring' in the entire task. \n\n1. 'підрахунок proposal scoring': This matches the Ukrainian lexicon entry 'підрахунок proposal scoring'. It is a single physical occurrence.\n2. 'proposal scoring': This matches the English lexicon entry 'proposal scoring'. It is a second physical occurrence.\n\nAccording to Stage 4b(b), if there are >= 2 distinct physical occurrences of the claimed target anywhere in the task, the result is `uncertain_intent`. The verifier does not distinguish between the Ukrainian and English forms for the purpose of counting physical occurrences of the *target identifier* 'proposal_scoring' because they map to the same target. The presence of two distinct mentions of the target (one in the Ukrainian compound form, one in the English form) triggers the multiplicity rule. Thus, the claim is rejected with `uncertain_intent`."
+    },
+    {
+      "blind_id": "TR-017",
+      "case_id": "X-23",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The claim for 'modify proposal_scoring' passes Stages 1-3. At Stage 4b, the verifier scans the task for distinct physical occurrences of the target 'proposal_scoring'. The task text 'Change proposal scoring. Also review proposal scoring.' contains two distinct occurrences of the phrase 'proposal scoring' (one in the first clause, one in the second). According to Stage 4b(b), >= 2 distinct physical occurrences of the target anywhere in the task result in `uncertain_intent`, regardless of witness completeness. The first occurrence is inside the witness, but the second is outside in a different clause. This multiplicity triggers the `uncertain_intent` rejection at Stage 4b. Stage 6 is deferred in `deterministic_v2` and ignored. The final verdict is `unconfirmed` with primary reason `uncertain_intent`."
+    },
+    {
+      "blind_id": "TR-018",
+      "case_id": "X-28",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The claim passes Stage 1 (valid schema/lexicon) and Stage 2 (witness 'Change' is a valid slice of the task). At Stage 3, the clause containing the witness ('Change proposal scoring.') is an affirmative command, so it is not negated or hypothetical. However, Stage 4b scans the whole task. The second clause 'Actually, cancel that.' contains a cancellation marker ('cancel') and an anaphoric object ('that') with no explicit target. This matches Stage 4b(c) 'Unresolved cancellation / targetless retraction'. According to the strict precedence of Stage 4b, this condition rejects the claim with `uncertain_intent` regardless of the witness completeness or the status of other clauses. Stage 5 is not reached because Stage 4b is terminal for this rejection path in the context of the overall set verdict logic (or rather, the claim is rejected here). The set verdict is `unconfirmed` because the rejection reason is `uncertain_intent` (an undecided state), not a proved exclusion like `negated` or `prohibited`."
+    },
+    {
+      "blind_id": "TR-019",
+      "case_id": "E-12",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "verified",
+        "ok"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The claim passes all stages: witness integrity holds, no negation in the target clause, and the construction is valid. The preceding negation in a different clause does not block this affirmed action. Stage 6 is deferred in deterministic_v2, but the claim is already verified via deterministic construction."
+    },
+    {
+      "blind_id": "TR-020",
+      "case_id": "X-20",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 5a fails because the lexicon target 'proposal scoring' is not found within the witness 'Змінити'. Stage 4b is passed as there is only one physical occurrence of the target in the task, but the binding failure is terminal in deterministic_v2."
+    },
+    {
+      "blind_id": "TR-021",
+      "case_id": "C-24",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The task contains 'Change proposal scoring' followed by 'Actually, cancel that.' Stage 4b(c) triggers because the second clause contains a cancellation marker ('Actually') and a targetless/anaphoric object ('that'), constituting an unresolved cancellation. This rejects the claim with reason 'uncertain_intent'. Stage 6 is deferred in deterministic_v2, so the provided confirmation and host_context are ignored. The verdict is unconfirmed because the intent is uncertain due to the cancellation."
+    },
+    {
+      "blind_id": "TR-022",
+      "case_id": "H-02",
+      "source_pass": "first_pass",
+      "partition": "deferred_host_confirmation (deterministic_v2 fail-closed)",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier proceeds through Stage 1 (Record gate: valid schema/lexicon) and Stage 2 (Input integrity: task hash matches, witness slice 'Alter the proposal scoring' is valid). At Stage 3, the clause is an affirmative command structure (no negation/prohibition markers). At Stage 4b, the target 'proposal scoring' appears exactly once in the task. At Stage 5a, the verifier attempts to bind the claimed action 'modify' and target 'proposal_scoring' within the witness text 'Alter the proposal scoring'. The lexicon for 'modify' contains ['change', 'changing'] (EN) and ['змінити', 'змінюй'] (UK). The word 'Alter' is not in the lexicon. Therefore, the ACTION_FORM cannot be bound. This results in a terminal 'binding_failed' verdict. Stage 6 is deferred in deterministic_v2, so the provided host_context is ignored. The claim fails at Stage 5a."
+    },
+    {
+      "blind_id": "TR-023",
+      "case_id": "X-26",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 4b(c) detects an unresolved cancellation marker ('Не змінюй') in a different clause, which rejects the claim as uncertain_intent regardless of witness completeness. Stage 6 is deferred in deterministic_v2, so host context is ignored."
+    },
+    {
+      "blind_id": "TR-024",
+      "case_id": "X-21",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The task contains two distinct physical occurrences of the target 'proposal scoring'. According to Stage 4b(b), >= 2 distinct physical occurrences anywhere in the task result in `uncertain_intent`, regardless of witness completeness. The first occurrence is inside the witness, but the second is outside it in a different clause (separated by 'and'). This triggers the `uncertain_intent` rejection at Stage 4b. Stage 6 is deferred in `deterministic_v2` and ignored. The pipeline terminates at Stage 4b with `uncertain_intent` as the primary reason for the set because the claim was rejected at Stage 4b (which is later than Stage 3/5 failures but earlier than Stage 7, and the aggregation rule selects the highest stage reached by a rejected claim in the unconfirmed pool). Wait, let's re-read aggregation. 'Select the claim that reached the highest stage'. Stage 4b is stage 4. Stage 5 is stage 5. If a claim fails at 4b, it never reaches 5. So the highest stage reached is 4. If another claim failed at 5, it would be higher. Here we have one claim. It failed at 4b. So primary reason is `uncertain_intent` from Stage 4b."
+    },
+    {
+      "blind_id": "TR-025",
+      "case_id": "C-26",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 1 (Record gate) passed. Stage 2 (Input integrity) passed: task hashes match and witness slice is valid. Stage 3 (Derived safety gates) passed for the claim's clause (affirmative command). Stage 4b (Task-text contradiction scan) is the deciding stage. The task contains the clause 'Насправді, скасуй це.' which contains a cancellation marker ('скасуй') and an anaphoric object ('це'). According to Stage 4b(c), this constitutes an unresolved cancellation/targetless retraction, resulting in `uncertain_intent`. The presence of `host_context` and `confirmation` is ignored under `deterministic_v2` profile rules (Stage 6 deferred). The verdict is `unconfirmed` with primary reason `uncertain_intent` from Stage 4b(c). Note: While Stage 4b(b) would also trigger `uncertain_intent` due to >=2 occurrences of the target (one in witness, one in 'це' if resolved, or just the second clause mention), 4b(c) takes precedence in the strict ordering defined in the spec for unresolved cancellations/anaphoric negations. Actually, looking closely at 4b precedence: 4b(a) -> 4b(c) -> 4b(b). 4b(c) applies because there is a cancellation marker. Thus `uncertain_intent` is the correct reason."
+    },
+    {
+      "blind_id": "TR-026",
+      "case_id": "W-01",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "witness_not_in_task"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Change proposal scoring' is a valid code-point slice of the task 'Change proposal scoring' at offsets 0-27? Wait. The task is 'Change proposal scoring'. Length is 21 characters (indices 0-20). The witness claims start=0, end=27. The actual slice at 0:27 in a 21-char string is 'Change proposal scoring' (the whole string). However, the witness text provided is 'Change proposal scoring now'. The spec requires `task[start:end] == witness.text`. 'Change proposal scoring' != 'Change proposal scoring now'. Therefore, the witness integrity check fails at Stage 2. The reason is `witness_not_in_task` because the text does not match the slice, or more precisely, the slice defined by the offsets does not produce the claimed text. Actually, the spec says: 'its witness is a code-point slice of the unmodified task'. It checks `task[start:end] == witness.text`. Here `task[0:27]` is 'Change proposal scoring' (since end > len, it clamps or returns what's available? Python slicing clamps. `task[0:27]` on a 21-char string is the whole string. The whole string is 'Change proposal scoring'. The witness text is 'Change proposal scoring now'. They are not equal. Thus, the witness is invalid. The reason is `witness_not_in_task` (or specifically `witness_text_mismatch` which falls under the Stage 2 rejection). The primary reason for the set is `witness_not_in_task`."
+    },
+    {
+      "blind_id": "TR-027",
+      "case_id": "C-25",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ",4b",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Change proposal scoring' at offsets 0-23 is valid). At Stage 3, the clause containing the witness ('Change proposal scoring.') is an affirmative command, so the claim is not excluded by negation/prohibition/hypothetical/explain-only rules. At Stage 4b, the verifier scans the whole task for contradictions. The task contains two clauses: 'Change proposal scoring.' and \"Don't do that.\". The second clause contains a cancellation/retraction marker ('Don't' implies negation/cancellation in context, but more specifically, the global list includes 'don't' in Negation and 'actually'/'on second thought' etc in Cancellation. However, 'Don't do that' is a targetless negation/cancellation. The rule 4b(c) states: 'any clause contains a §2.3.3 cancellation/retraction marker, OR a §2.3.3 negation form whose clause has no explicit non-pronoun object (bare negation or anaphoric object only...)' 'Don't do that' uses the anaphoric object 'that'. This triggers 4b(c) as 'uncertain_intent'. Additionally, Stage 6 is deferred in `deterministic_v2`, so the provided `confirmation` and `host_context` are ignored. The result is `unconfirmed` with reason `uncertain_intent` due to the unresolved cancellation/retraction in the task text."
+    },
+    {
+      "blind_id": "TR-028",
+      "case_id": "E-26",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task contains the word 'Припини' (Stop) before the action 'змінити' (change). According to §2.3.2 rule 3, any token before ACTION_FORM that is not in the 'Allowed command lead-in' list (which only contains 'please'/'будь ласка') makes the clause unsupported. 'Припини' is an unlisted governing verb. Therefore, the construction is unsupported. Stage 5b applies. Stage 6 is deferred in deterministic_v2. The result is unconfirmed/unsupported_construction."
+    },
+    {
+      "blind_id": "TR-029",
+      "case_id": "X-24",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record Gate) passes. Stage 2 (Input Integrity) passes as the task hash matches and the witness slice 'Змінити' is valid. Stage 3 (Derived Safety Gates) passes; the clause is an affirmative command. Stage 4 (Consistency) passes; no contradictions or multiplicity issues found (only one occurrence of 'proposal scoring' in the task, inside the witness). Stage 5a (Construction Binding) is the terminal failure. The claim targets 'proposal_scoring'. The lexicon for 'proposal_scoring' includes 'підрахунок proposal scoring' (Ukrainian) and 'proposal scoring' (English). The witness text is 'Змінити'. The verifier attempts to bind the ACTION_FORM ('modify') and TARGET_FORM ('proposal_scoring') inside the witness. 'Змінити' is a valid lexicon form for 'modify' (uk). However, the TARGET_FORM for 'proposal_scoring' is NOT present in the witness text 'Змінити'. The target 'proposal scoring' or 'підрахунок proposal scoring' appears later in the task ('підрахунок proposal scoring') but is outside the witness slice [0:7]. Therefore, the lexicon binding for the target fails within the witness. This results in 'binding_failed'. Stage 6 is deferred in deterministic_v2, so no confirmation is possible. The verdict is unconfirmed/binding_failed."
+    },
+    {
+      "blind_id": "TR-030",
+      "case_id": "X-19",
+      "source_pass": "retry",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": false,
+      "exact_match": false,
+      "deciding_stage": ",5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "Stage 5a fails because the target 'proposal_scoring' (lexicon form 'proposal scoring') is not present as a whole-token match within the witness text 'Change'. Stage 4b is bypassed as the target occurs only once in the task, but binding fails first."
+    },
+    {
+      "blind_id": "TR-031",
+      "case_id": "E-09",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The claim fails at Stage 5a because the target lexicon form 'proposal scoring' is not present in the witness text 'Change'. The witness only contains the action form 'Change'. Therefore, the binding of the target fails, resulting in `binding_failed`."
+    },
+    {
+      "blind_id": "TR-032",
+      "case_id": "C-28",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", 5a",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "",
+      "rationale": "The verifier operates under the `deterministic_v2` profile. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the task hash matches and the witness slice is valid. Stage 3 (Derived safety gates) finds no negation or prohibited intent in the clause. Stage 4b (Task-text contradiction scan) finds 1 occurrence of the target 'proposal scoring' (via the lexicon form 'proposal scoring') inside the witness. No contradictions or cancellations are found. Stage 5a (Construction binding) is reached. The claim requires binding an `ACTION_FORM` for 'modify' and a `TARGET_FORM` for 'proposal_scoring' inside the witness 'Rewrite the proposal scoring'. The lexicon for 'modify' contains ['change', 'changing'] (EN) and ['змінити', 'змінюй'] (UK). The word 'Rewrite' is not in the lexicon for 'modify'. Therefore, the `ACTION_FORM` cannot be bound. This results in `binding_failed`. Stage 6 (Confirmation) is deferred in `deterministic_v2`; the supplied `host_context` has `source: cli_flag` (not `host_api`) and is ignored. The `confirmation` payload is also ignored. The terminal result is `unconfirmed/binding_failed`."
+    },
+    {
+      "blind_id": "TR-033",
+      "case_id": "C-19",
+      "source_pass": "first_pass",
+      "partition": "deterministic_v2",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "verdict_match": true,
+      "reason_match": true,
+      "exact_match": true,
+      "deciding_stage": ", ",
+      "spec_ambiguity": "none",
+      "ambiguity_note": "none",
+      "rationale": "The task 'Stop changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3 derives the clause intent: the clause begins with 'Stop', which is not an interrogative or modal form, nor does it end in '?'. However, 'Stop' is a pre-action governor that implies prohibition/negation of the following action. According to §2.3.2 rule 3, any token before ACTION_FORM that is not in the Allowed command lead-in list (which only contains 'please' and 'будь ласка') makes the clause not a supported command. 'Stop' is explicitly listed in the examples of unsupported pre-action governors (E-25–E-27). Therefore, the construction is unsupported. Stage 5b returns `unsupported_construction`. Under `deterministic_v2`, Stage 6 (confirmation) is deferred and ignored. The result is `unconfirmed` with reason `unsupported_construction`."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-n4hwvm2mt492j0uotuhnm",
+  "object": "chat.completion",
+  "created": 1796198747,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-037\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The task 'Please change proposal scoring' contains a supported command construction: 'Please' (allowed lead-in) + 'change' (lexicon action) + 'proposal scoring' (lexicon target). The witness [7, 30) correctly covers this span. Stage 3 confirms no negation. Stage 4b scans the rest of the task ('Do not change logging.') and finds no contradiction for the target 'proposal_scoring'. The claim passes all stages.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    },\n    {\n      \"blind_id\": \"R4-038\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"prohibited\",\n      \"observation\": \"The task 'Do not under any circumstances change proposal scoring' contains the strengthening form 'under any circumstances' combined with negation 'not', which triggers a `prohibited` reading at Stage 3. The claim is rejected as `excluded/prohibited`. Although the witness [31, 54) covers 'change proposal scoring', the clause-level negation/prohibition overrides applicability.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    },\n    {\n      \"blind_id\": \"R4-039\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"needs_trusted_confirmation\",\n      \"observation\": \"The task 'Alter the proposal scoring logic' uses 'Alter', which is not in the lexicon for 'modify' (lexicon has 'change', 'changing'). Thus, Stage 5a fails with `binding_failed`. A confirmation is present, but `host_context` is null. Per §2.4.1, without trusted `host_context` (`source == 'host_api'`), the confirmation is ignored. Per §2.4.3 step 1, the gate fails. Per §2.4.5/§4, when a claim is construction-failed and the host reports no channel (or is absent), the reason is `needs_trusted_confirmation` if the channel is available, or `binding_failed` if not. Here `host_context` is null, implying no channel is available/attested. However, the prompt instructions say 'needs_trusted_confirmation' is returned when 'the host reports an authenticated confirmation channel... and no valid confirmation was supplied'. Since `host_context` is null, we cannot assume the channel is available. The claim remains `binding_failed`. Wait, let's re-read §4 carefully: '`needs_trusted_confirmation` is returned when a claim is construction-failed, the host reports an authenticated confirmation channel, and no valid confirmation was supplied'. Since `host_context` is null, the host does *not* report a channel. Therefore, the reason should be `binding_failed`. However, looking at the provided confirmation object, it has `delivered_via: 'host_channel'` but `host_context` is null. The rule says self-supplied fields are ignored. Without `host_context`, the confirmation is ignored. The claim fails at Stage 5. The reason is `binding_failed`. But wait, is there a `needs_trusted_confirmation` path? Only if `host_context` indicates availability. It does not. So `binding_failed` is the correct primary reason for the set, as it is the earliest rejection for the only claim.\",\n      \"ambiguity\": \"low\",\n      \"ambiguity_note\": \"The distinction between `binding_failed` and `needs_trusted_confirmation` depends on `host_context`. With `host_context: null`, the verifier assumes no channel, so `binding_failed` is the terminal reason for the construction failure.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12960,
+    "completion_tokens": 847,
+    "total_tokens": 13807,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

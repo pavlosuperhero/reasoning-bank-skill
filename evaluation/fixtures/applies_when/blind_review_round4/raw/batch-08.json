@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-xub50mee3unw2j2f0v47cg",
+  "object": "chat.completion",
+  "created": 1796198687,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-022\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The claim's witness 'Alter the proposal scoring' contains the verb 'Alter'. The record's lexicon for 'modify' only lists 'change' and 'changing'. 'Alter' is not a bound ACTION_FORM, causing a binding failure at Stage 5a.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    },\n    {\n      \"blind_id\": \"R4-023\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The witness 'Changing proposal scoring' binds 'Changing' to 'modify' and 'proposal scoring' to 'proposal_scoring'. The clause is an affirmative command with no negation or prohibited intent. The 'require' field for 'current_task' is satisfied by the derived intent. The pair matches the first entry in 'any'.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    },\n    {\n      \"blind_id\": \"R4-024\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The task 'Skip changing proposal scoring.' contains the word 'Skip'. While 'Skip' is not in the explicit negation list, it is an unlisted governing verb that makes the clause not a supported command (Stage 5: unsupported_construction). However, Stage 3 reading rules identify 'Skip' as a prohibition/negation context in the broader sense of blocking the action, or more precisely, the verifier scans for negation forms. 'Skip' is not in the global negation list (§2.3.3). Let's re-evaluate. \\n\\nRe-evaluation for R4-024:\\n1. Witness: 'changing proposal scoring' (start 5, end 30). Task: 'Skip changing proposal scoring.'\\n2. Stage 2: Witness is a slice of the task. OK.\\n3. Stage 3: Clause is 'Skip changing proposal scoring.'. Does it contain a negation form? The global list is `['not', 'don't', 'do not', 'never', 'no', 'without', 'avoid', 'refrain', 'prohibit', 'prohibited', 'forbid', 'не', 'без', 'ніколи', 'заборонено', 'уникай']`. 'Skip' is NOT in this list.\\n4. Stage 5: Construction binding. ACTION_FORM 'changing' is in lexicon. TARGET_FORM 'proposal scoring' is in lexicon. Both in witness. Clause prefix: 'Skip'. Is 'Skip' in 'Allowed command lead-in'? No. The list is `['please', 'будь ласка']`. Therefore, the clause has an unlisted prefix. This results in `unsupported_construction`.\\n5. Stage 7: Rule match. The claim is construction-failed. Is there a confirmation? No. Is there host context? No. So the claim remains rejected.\\n6. Set verdict: The only claim is rejected with `unsupported_construction`. This is an 'undecided' reason (not proved negation/prohibition/explain/hypothetical). Therefore, the set verdict is `unconfirmed`.\\n\\nWait, let's look at Stage 4b. 'Skip' is not a cancellation marker. It is not a negation form. So Stage 4b doesn't reject it for contradiction. It fails at Stage 5.\\n\\nIs 'Skip' considered a negation in the 'reading rules'? No, the reading rules for Stage 3 rely on the global negation list for `negated`/`prohibited`. Since 'Skip' is not in the list, it is not `negated` or `prohibited`. It is `unsupported_construction`.\\n\\nTherefore, the verdict is `unconfirmed` because the claim failed construction binding and no confirmation was provided.\\n\\nLet's double check if 'Skip' might be interpreted as a cancellation. The cancellation list is `['cancel', 'scratch', 'ignore', 'disregard', 'never mind', 'nevermind', 'forget', 'abort', 'undo', 'actually', 'on second thought', 'скасуй', 'скасувати', 'відміни', 'відмінити', 'забудь', 'ігноруй', 'не треба', 'не потрібно', 'насправді', 'передумав', 'передумала']`. 'Skip' is not there.\\n\\nSo R4-024 is `unconfirmed` with reason `unsupported_construction`.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"none\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12653,
+    "completion_tokens": 1073,
+    "total_tokens": 13726,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

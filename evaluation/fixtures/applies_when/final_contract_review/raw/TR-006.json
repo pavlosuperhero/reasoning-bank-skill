@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-eilyggyf896dtng9uaxj7",
+  "object": "chat.completion",
+  "created": 1796203059,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-006\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", \",\"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The task 'Skip changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3: The clause is not a negation/prohibition/hypothetical/explain-only in the Stage 3 sense (it's an imperative command structure, albeit with an unsupported governor). Stage 4: No contradicting claims. Stage 4b: 'proposal scoring' appears once. Stage 5a: 'changing' is in the lexicon for 'modify', 'proposal scoring' is in the lexicon for 'proposal_scoring'. Both bound. Stage 5b: The clause is 'Skip changing proposal scoring.'. The verifier checks the 'Allowed command lead-in' list. 'Skip' is NOT in the allowed list (it is explicitly listed as an unsupported pre-action governor in §2.3.2 rule 3). Therefore, the construction is unsupported. Stage 6 is deferred in deterministic_v2, so the confirmation is ignored. The result is unconfirmed/unsupported_construction.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14636,
+    "completion_tokens": 293,
+    "total_tokens": 14929,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

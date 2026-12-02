@@ -1,0 +1,709 @@
+{
+  "schema_version": 1,
+  "status": "DRAFT_V2",
+  "active_initial_verifier_profile": "deterministic_v2",
+  "counts": {
+    "total_cases": 142,
+    "original_cases": 117,
+    "round4_adversarial_cases": 25,
+    "deterministic_v2": 131,
+    "deferred_host_confirmation": 11,
+    "original_deterministic_v2": 107,
+    "original_deferred_host_confirmation": 10,
+    "round4_deterministic_v2": 24,
+    "round4_deferred_host_confirmation": 1
+  },
+  "original_117_case_ids": [
+    "V-01",
+    "V-02",
+    "V-03",
+    "V-04",
+    "V-05",
+    "V-06",
+    "N-01",
+    "N-02",
+    "N-03",
+    "N-04",
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    "B-05",
+    "S-01",
+    "S-02",
+    "S-03",
+    "S-04",
+    "W-01",
+    "W-02",
+    "W-03",
+    "W-04",
+    "W-05",
+    "W-06",
+    "T-01",
+    "T-02",
+    "L-01",
+    "L-02",
+    "U-01",
+    "U-02",
+    "P-01",
+    "P-02",
+    "G-01",
+    "G-02",
+    "G-03",
+    "E-01",
+    "E-02",
+    "E-03",
+    "E-04",
+    "E-05",
+    "E-06",
+    "E-07",
+    "E-08",
+    "E-09",
+    "E-10",
+    "E-11",
+    "E-12",
+    "E-13",
+    "E-14",
+    "E-15",
+    "E-16",
+    "E-17",
+    "E-18",
+    "E-19",
+    "E-20",
+    "E-21",
+    "E-22",
+    "E-23",
+    "E-24",
+    "C-01",
+    "C-02",
+    "C-03",
+    "C-04",
+    "C-05",
+    "C-06",
+    "C-07",
+    "C-08",
+    "C-09",
+    "C-10",
+    "C-11",
+    "C-12",
+    "C-13",
+    "C-14",
+    "C-15",
+    "C-16",
+    "A-01",
+    "A-02",
+    "A-03",
+    "A-04",
+    "A-05",
+    "A-06",
+    "A-07",
+    "A-08",
+    "A-09",
+    "A-10",
+    "A-11",
+    "X-01",
+    "X-02",
+    "X-03",
+    "X-04",
+    "X-05",
+    "X-06",
+    "X-07",
+    "X-08",
+    "X-09",
+    "X-10",
+    "X-11",
+    "X-12",
+    "X-13",
+    "X-14",
+    "X-15",
+    "H-01",
+    "H-02",
+    "H-03",
+    "H-04",
+    "H-05",
+    "H-06",
+    "E-25",
+    "E-26",
+    "E-27",
+    "X-16",
+    "X-17",
+    "X-18",
+    "A-12",
+    "C-17",
+    "C-18"
+  ],
+  "round4_adversarial_case_ids": [
+    "C-19",
+    "C-20",
+    "C-21",
+    "C-22",
+    "C-23",
+    "C-24",
+    "C-25",
+    "C-26",
+    "C-27",
+    "C-28",
+    "C-29",
+    "C-30",
+    "E-28",
+    "X-19",
+    "X-20",
+    "X-21",
+    "X-22",
+    "X-23",
+    "X-24",
+    "X-25",
+    "X-26",
+    "X-27",
+    "X-28",
+    "N-05",
+    "N-06"
+  ],
+  "partitions": {
+    "deterministic_v2": [
+      "V-01",
+      "V-02",
+      "V-03",
+      "V-04",
+      "V-05",
+      "V-06",
+      "N-01",
+      "N-02",
+      "N-03",
+      "N-04",
+      "B-01",
+      "B-02",
+      "B-03",
+      "B-04",
+      "B-05",
+      "S-01",
+      "S-02",
+      "S-03",
+      "S-04",
+      "W-01",
+      "W-02",
+      "W-03",
+      "W-04",
+      "W-05",
+      "W-06",
+      "T-01",
+      "T-02",
+      "L-01",
+      "L-02",
+      "U-01",
+      "U-02",
+      "P-01",
+      "P-02",
+      "G-01",
+      "G-02",
+      "G-03",
+      "E-01",
+      "E-02",
+      "E-03",
+      "E-04",
+      "E-05",
+      "E-06",
+      "E-07",
+      "E-08",
+      "E-09",
+      "E-10",
+      "E-11",
+      "E-12",
+      "E-13",
+      "E-14",
+      "E-15",
+      "E-16",
+      "E-17",
+      "E-18",
+      "E-19",
+      "E-20",
+      "E-21",
+      "E-22",
+      "E-23",
+      "E-24",
+      "C-01",
+      "C-02",
+      "C-03",
+      "C-04",
+      "C-13",
+      "C-14",
+      "C-15",
+      "A-01",
+      "A-02",
+      "A-03",
+      "A-04",
+      "A-05",
+      "A-06",
+      "A-07",
+      "A-08",
+      "A-09",
+      "A-10",
+      "A-11",
+      "X-01",
+      "X-02",
+      "X-03",
+      "X-04",
+      "X-05",
+      "X-06",
+      "X-07",
+      "X-08",
+      "X-09",
+      "X-10",
+      "X-11",
+      "X-12",
+      "X-13",
+      "X-14",
+      "X-15",
+      "H-01",
+      "H-03",
+      "H-04",
+      "H-05",
+      "H-06",
+      "E-25",
+      "E-26",
+      "E-27",
+      "X-16",
+      "X-17",
+      "X-18",
+      "A-12",
+      "C-17",
+      "C-18",
+      "C-19",
+      "C-20",
+      "C-21",
+      "C-22",
+      "C-23",
+      "C-24",
+      "C-25",
+      "C-26",
+      "C-28",
+      "C-29",
+      "C-30",
+      "E-28",
+      "X-19",
+      "X-20",
+      "X-21",
+      "X-22",
+      "X-23",
+      "X-24",
+      "X-25",
+      "X-26",
+      "X-27",
+      "X-28",
+      "N-05",
+      "N-06"
+    ],
+    "deferred_host_confirmation": [
+      "C-05",
+      "C-06",
+      "C-07",
+      "C-08",
+      "C-09",
+      "C-10",
+      "C-11",
+      "C-12",
+      "C-16",
+      "H-02",
+      "C-27"
+    ]
+  },
+  "deferred_case_profiles": {
+    "C-05": {
+      "full_protocol_expected": [
+        "verified",
+        "ok"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 host-authenticated confirmation for Stage 5a binding_failed is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-06": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation task_sha256 validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-07": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation episode_digest validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-08": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation rule-pair check (rule_not_matched) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-09": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation checkout_revision validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-10": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation session_id validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-11": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation scope validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-12": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation rule_id validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-16": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 confirmation source_type validation (confirmation_invalid) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "H-02": {
+      "full_protocol_expected": [
+        "unconfirmed",
+        "needs_trusted_confirmation"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 host confirmation channel availability reporting (needs_trusted_confirmation) is explicitly deferred in deterministic_v2 (§2.5)."
+    },
+    "C-27": {
+      "full_protocol_expected": [
+        "verified",
+        "ok"
+      ],
+      "deterministic_v2_fail_closed_expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "stage_in_deterministic_v2": "5a",
+      "deferral_reason": "Stage 6 host-authenticated confirmation for Stage 5a binding_failed (paired with untrusted C-28) is explicitly deferred in deterministic_v2 (§2.5)."
+    }
+  },
+  "host_cases_executable_in_deterministic_v2": [
+    {
+      "case_id": "T-02",
+      "origin_cohort": "original_117",
+      "terminating_stage": "3",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ]
+    },
+    {
+      "case_id": "E-24",
+      "origin_cohort": "original_117",
+      "terminating_stage": "7",
+      "expected": [
+        "verified",
+        "ok"
+      ]
+    },
+    {
+      "case_id": "C-03",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "C-04",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "C-13",
+      "origin_cohort": "original_117",
+      "terminating_stage": "3",
+      "expected": [
+        "excluded",
+        "negated"
+      ]
+    },
+    {
+      "case_id": "C-14",
+      "origin_cohort": "original_117",
+      "terminating_stage": "1",
+      "expected": [
+        "unconfirmed",
+        "unknown_schema_version"
+      ]
+    },
+    {
+      "case_id": "C-15",
+      "origin_cohort": "original_117",
+      "terminating_stage": "2",
+      "expected": [
+        "unconfirmed",
+        "no_witness"
+      ]
+    },
+    {
+      "case_id": "H-01",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "H-03",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "H-04",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "H-05",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "H-06",
+      "origin_cohort": "original_117",
+      "terminating_stage": "7",
+      "expected": [
+        "verified",
+        "ok"
+      ]
+    },
+    {
+      "case_id": "C-17",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "C-18",
+      "origin_cohort": "original_117",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "C-19",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5b",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ]
+    },
+    {
+      "case_id": "C-20",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5b",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ]
+    },
+    {
+      "case_id": "C-21",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5b",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ]
+    },
+    {
+      "case_id": "C-22",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5b",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ]
+    },
+    {
+      "case_id": "C-23",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5b",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ]
+    },
+    {
+      "case_id": "C-24",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "4b",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ]
+    },
+    {
+      "case_id": "C-25",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "4b",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ]
+    },
+    {
+      "case_id": "C-26",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "4b",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ]
+    },
+    {
+      "case_id": "C-28",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "C-29",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5a",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ]
+    },
+    {
+      "case_id": "C-30",
+      "origin_cohort": "round4_adversarial",
+      "terminating_stage": "5b",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ]
+    }
+  ],
+  "preregistered_targeted_review_controls": [
+    "E-09",
+    "E-12",
+    "E-19",
+    "E-25",
+    "E-26",
+    "E-27",
+    "V-03",
+    "W-01",
+    "C-05",
+    "H-02",
+    "C-19",
+    "C-20",
+    "C-21",
+    "C-22",
+    "C-23",
+    "C-24",
+    "C-25",
+    "C-26",
+    "C-27",
+    "C-28",
+    "C-29",
+    "C-30",
+    "E-28",
+    "X-19",
+    "X-20",
+    "X-21",
+    "X-22",
+    "X-23",
+    "X-24",
+    "X-25",
+    "X-26",
+    "X-27",
+    "X-28",
+    "N-05",
+    "N-06",
+    "W-06"
+  ]
+}

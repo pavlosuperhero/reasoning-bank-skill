@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-tesi5cw2qjey5w5g0kse8s",
+  "object": "chat.completion",
+  "created": 1796199050,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-097\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The claim for `proposal_scoring` contains the witness 'do not change proposal scoring'. Stage 3 derives `negated` polarity because the clause contains the negation form 'not'. Stage 7 matches the `excludes` entry for `polarity: negated`. The claim for `logging` is also negated but irrelevant to the rule's target.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. The negation is explicit and the exclusion rule is clear.\"\n    },\n    {\n      \"blind_id\": \"R4-098\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The claim for `proposal_scoring` has witness 'Change proposal scoring'. Stage 5 binds 'Change' to `modify` and 'proposal scoring' to `proposal_scoring`. The clause is a supported command (empty prefix, no negation). Stage 7 matches the first `any` pair. No exclusions apply.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"None. Standard affirmative command.\"\n    },\n    {\n      \"blind_id\": \"R4-099\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The claim for `proposal_scoring` has witness 'Перепиши підрахунок proposal scoring'. Stage 5a attempts to bind `ACTION_FORM` for `modify`. The lexicon for `modify` lists `['change', 'changing']` in English and `['змінити', 'змінюй']` in Ukrainian. 'Перепиши' is not in the lexicon. Therefore, binding fails. Stage 5b is not reached. No trusted host confirmation is available to resolve this.\",\n      \"ambiguity\": \"low\",\n      \"ambiguity_note\": \"Low. 'Перепиши' (rewrite) is semantically close to 'change' but the contract explicitly forbids stemming or synonym expansion beyond the lexicon. The verifier must fail closed.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12765,
+    "completion_tokens": 517,
+    "total_tokens": 13282,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

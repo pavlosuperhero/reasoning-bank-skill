@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-gzr07cjt19davlk0pftme9",
+  "object": "chat.completion",
+  "created": 1796203019,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-003\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", \",\"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The task 'Cease changing proposal scoring.' contains the witness 'changing proposal scoring'. Stage 2 passes (witness is a valid slice). Stage 3: The clause is not a question, negation, or hypothetical. It is an affirmative command structure but needs syntactic check. Stage 4b: No contradictions or cancellations found. Stage 5a: 'changing' is in the lexicon for 'modify', 'proposal scoring' is in the lexicon for 'proposal_scoring'. Binding succeeds. Stage 5b: The clause is 'Cease changing proposal scoring.'. The verifier checks the 'Allowed command lead-in' list. 'Cease' is NOT in the allowed list (it is listed as an unsupported pre-action governor in §2.3.2 rule 3). Therefore, the construction is unsupported. Result: unsupported_construction. Stage 6 is deferred in deterministic_v2, so confirmation is ignored. Verdict is unconfirmed/unsupported_construction.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14625,
+    "completion_tokens": 280,
+    "total_tokens": 14905,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

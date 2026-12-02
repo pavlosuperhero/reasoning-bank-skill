@@ -1,0 +1,25 @@
+{
+  "first_pass_truncated_ids": [
+    "TR-005",
+    "TR-019",
+    "TR-020",
+    "TR-023",
+    "TR-030"
+  ],
+  "retry_count": 5,
+  "changes": "Increased max_tokens from 800 to 1800 and requested <= 2-sentence rationale; first-pass raw bodies preserved untouched in raw/.",
+  "retry_wall_seconds": 25.454,
+  "retry_usage_totals": {
+    "prompt_tokens": 71867,
+    "completion_tokens": 670,
+    "total_tokens": 72537
+  },
+  "retry_errors": [],
+  "sha256": {
+    "TR-005.json": "74bb9c2e2d1391d2677b79c72a8c84711b4257ab0a72154a36f9216593b04fd3",
+    "TR-019.json": "820dd5d7eec0537ced7ef9103455df0bde62c288e34f240820fcae13695d7ef4",
+    "TR-020.json": "17b25c1b80c6083ba56e9939cc130cc4c42988f1d76a2583cc169ca9a4fabdbf",
+    "TR-023.json": "eed7cc7b63a025935c6e13ddad196826a221f357eeacceb2f1a88fd2882f506c",
+    "TR-030.json": "e584bd4b7a125f7cb09ae94915e1b3ac1b9ba297565507bf262961028f8e097d"
+  }
+}

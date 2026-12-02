@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-f5sfcrxut7toszdijjm6zr",
+  "object": "chat.completion",
+  "created": 1796203198,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-032\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \", 5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The verifier operates under the `deterministic_v2` profile. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the task hash matches and the witness slice is valid. Stage 3 (Derived safety gates) finds no negation or prohibited intent in the clause. Stage 4b (Task-text contradiction scan) finds 1 occurrence of the target 'proposal scoring' (via the lexicon form 'proposal scoring') inside the witness. No contradictions or cancellations are found. Stage 5a (Construction binding) is reached. The claim requires binding an `ACTION_FORM` for 'modify' and a `TARGET_FORM` for 'proposal_scoring' inside the witness 'Rewrite the proposal scoring'. The lexicon for 'modify' contains ['change', 'changing'] (EN) and ['змінити', 'змінюй'] (UK). The word 'Rewrite' is not in the lexicon for 'modify'. Therefore, the `ACTION_FORM` cannot be bound. This results in `binding_failed`. Stage 6 (Confirmation) is deferred in `deterministic_v2`; the supplied `host_context` has `source: cli_flag` (not `host_api`) and is ignored. The `confirmation` payload is also ignored. The terminal result is `unconfirmed/binding_failed`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14639,
+    "completion_tokens": 358,
+    "total_tokens": 14997,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

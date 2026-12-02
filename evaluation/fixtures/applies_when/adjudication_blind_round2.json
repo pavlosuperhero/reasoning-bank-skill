@@ -1,0 +1,86 @@
+{
+ "contract_revision": "G2 text scan, S-03/T-01/T-02/E-03 and host capability",
+ "requested_by": "owner (review of cf1943b and b31b66a)",
+ "basis": "scratch ordered reading plus a generated sweep; same author as the fixtures, NOT independent",
+ "expectation_changes": [
+  {
+   "case": "S-03",
+   "old": [
+    "excluded",
+    "hypothetical_only"
+   ],
+   "new": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "reason": "owner decision: a question beats a conditional form; 'What if ...?' proves neither an intention nor its opposite",
+   "origin": "contract_author",
+   "owner_reported": false
+  },
+  {
+   "case": "T-01",
+   "old": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "new": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "reason": "owner decision: stage 3 is terminal for a question, so stage 5 is not run for that claim",
+   "origin": "owner_review",
+   "owner_reported": true
+  },
+  {
+   "case": "T-02",
+   "old": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "new": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "reason": "same as T-01; the repo-file confirmation is never reached",
+   "origin": "contract_author",
+   "owner_reported": false
+  }
+ ],
+ "contract_text_fixes": [
+  "E-03: removed a stray clause from section 2.3.2 that made 'text after TARGET_FORM' end in unsupported_construction (no expectation change was needed; the reviewer read the garbled text fail-closed)"
+ ],
+ "new_rule_I13": "I-13 and stage 4b: the verifier never relies on the completeness of the claim list or of any word list; a second mention of the target that is not a recognised negated construction is uncertain_intent",
+ "known_cost": [
+  "X-13: a legitimate repeat ('Change X. Also change X in the docs.') is also unconfirmed"
+ ],
+ "sweep": {
+  "tasks": 204,
+  "leaks_before_fix": 20,
+  "leaks_after": 0,
+  "note": "generated prohibitions in 17 forms x 6 separators x 2 orders against one affirmative claim; the sweep found the 'Leave X alone' and 'Stop changing X' forms and a same-clause hole that the eight hand-written cases did not"
+ },
+ "new_cases": [
+  "H-01",
+  "H-02",
+  "H-03",
+  "H-04",
+  "H-05",
+  "H-06",
+  "X-01",
+  "X-02",
+  "X-03",
+  "X-04",
+  "X-05",
+  "X-06",
+  "X-07",
+  "X-08",
+  "X-09",
+  "X-10",
+  "X-11",
+  "X-12",
+  "X-13",
+  "X-14",
+  "X-15"
+ ],
+ "id_collision_note": "the first draft of the text-scan cases reused B-01..B-05 and silently replaced five existing cases (four of them owner-reported); found by test_case_ids_unique_and_records_resolve and renamed to X-01..X-15"
+}

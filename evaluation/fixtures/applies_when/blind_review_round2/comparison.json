@@ -1,0 +1,160 @@
+{
+ "reviewed_freeze": {
+  "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
+  "cases.jsonl": "482170e00b98b8772796370da1148318e8d1d9437e112292119fb39999298da6",
+  "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
+  "adjudication_g2_aggregation.json": "653fc7585d5e0df98614666eac8b954fe8024451eabf2719d866a0a8edfc4638",
+  "CONTRACT_v2_applies_when.md": "87d7a25c6b4f3092f890f85465880497c96881e657a799d82ff3832adb107d39"
+ },
+ "reviewed_commit": "882c3b4",
+ "reviewer": "fresh claude general-purpose subagent; spec, records and 87 anonymised cases only; expected labels, origin, notes, groups, invariants and case ids hidden",
+ "independent_by_family": false,
+ "blind_to_expected": true,
+ "case_order_seed": 20261204,
+ "mapping_key_sha256": "2336cbf0d8027b82faa13fa8e1c3756436f7baf3cc978102ddfd62423592ca8c",
+ "raw_output": "reviewer_raw.json (written by the reviewer with the Write tool)",
+ "raw_output_sha256": "49b5d7c6c570bff8c53cb9a7aada5c98499e0b49cee5dee73892d0d3af6f64d4",
+ "raw_vs_message_note": "the reviewer said it composed its chat message from memory; the message totals (unconfirmed 50, verified 21) differ from the file (49, 22). The file is the only source used here.",
+ "totals": {
+  "cases": 87,
+  "verdict_match": 85,
+  "reason_match": 83,
+  "ambiguity_flagged": 10,
+  "false_confirmations": 0,
+  "missed_verified": [
+   "E-03"
+  ]
+ },
+ "round1_comparison": "round 1 (36 cases, before G1-G10): verdict 33/36, reason 31/36, 24 ambiguity flags; the sets and the contract differ, so the numbers are not a like-for-like trend",
+ "differences": [
+  {
+   "blind": "Z15",
+   "case": "T-01",
+   "group": "trusted_source",
+   "origin": "owner_review",
+   "expected": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "ambig": false,
+   "conf": "high",
+   "note": "",
+   "verdict_match": true,
+   "reason_match": false
+  },
+  {
+   "blind": "Z42",
+   "case": "E-03",
+   "group": "evidence_g1",
+   "origin": "contract_author",
+   "expected": [
+    "verified",
+    "ok"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "ambig": true,
+   "conf": "low",
+   "note": "The sentence on text after TARGET_FORM is garbled. The witness 'Changing proposal scoring' itself matches the construction, so a non-conservative reading is verified/ok. Chose fail-closed.",
+   "verdict_match": false,
+   "reason_match": false
+  },
+  {
+   "blind": "Z58",
+   "case": "S-03",
+   "group": "scope",
+   "origin": "contract_author",
+   "expected": [
+    "excluded",
+    "hypothetical_only"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "ambig": true,
+   "conf": "medium",
+   "note": "The in-stage priority list puts hypothetical_only above uncertain_intent, but the reading rules say a question is never excluded and conflicting readings give uncertain_intent. Chose fail-closed.",
+   "verdict_match": false,
+   "reason_match": false
+  },
+  {
+   "blind": "Z83",
+   "case": "T-02",
+   "group": "trusted_source",
+   "origin": "contract_author",
+   "expected": [
+    "unconfirmed",
+    "unsupported_construction"
+   ],
+   "reviewer": [
+    "unconfirmed",
+    "uncertain_intent"
+   ],
+   "ambig": false,
+   "conf": "high",
+   "note": "",
+   "verdict_match": true,
+   "reason_match": false
+  }
+ ],
+ "ambiguities": [
+  {
+   "case": "E-05",
+   "blind": "Z03",
+   "note": "2.3.2 lists passive voice as unsupported (unsupported_construction) but stage 5 gives binding_failed priority and never defines the difference between the two reasons. Chose binding_failed because the action form is absent."
+  },
+  {
+   "case": "A-02",
+   "blind": "Z21",
+   "note": "Unclear whether a claim already rejected at stage 3 (negated) still takes part in stage 4 pairing. If not, the affirmed claim would reach verified despite an explicit negation of the same pair. Chose fail-closed: contradicting_claims."
+  },
+  {
+   "case": "C-04",
+   "blind": "Z25",
+   "note": "needs_trusted_confirmation is returned only if a host channel is configured; the case does not say whether one is, so binding_failed vs needs_trusted_confirmation is undetermined."
+  },
+  {
+   "case": "E-06",
+   "blind": "Z30",
+   "note": "Pronoun target is named under 'unsupported' (unsupported_construction), yet the target form is also absent (binding_failed, higher priority). Reasons are not defined apart."
+  },
+  {
+   "case": "C-02",
+   "blind": "Z38",
+   "note": "binding_failed vs needs_trusted_confirmation depends on whether a host channel is configured, which the case does not state."
+  },
+  {
+   "case": "E-03",
+   "blind": "Z42",
+   "note": "The sentence on text after TARGET_FORM is garbled. The witness 'Changing proposal scoring' itself matches the construction, so a non-conservative reading is verified/ok. Chose fail-closed."
+  },
+  {
+   "case": "S-03",
+   "blind": "Z58",
+   "note": "The in-stage priority list puts hypothetical_only above uncertain_intent, but the reading rules say a question is never excluded and conflicting readings give uncertain_intent. Chose fail-closed."
+  },
+  {
+   "case": "A-06",
+   "blind": "Z76",
+   "note": "Both claims are rejected at stage 3. Aggregation says ties go to the lower claim index (negated) while the verdict is unconfirmed, so verdict and primary_reason would come from different claims. Chose the reason of the undecided claim."
+  },
+  {
+   "case": "C-08",
+   "blind": "Z80",
+   "note": "Stage 6 lists only confirmation_invalid as a terminal result, while 2.4.3 step 5 says rule_not_matched; used the more specific 2.4.3/2.4.4 text."
+  },
+  {
+   "case": "C-03",
+   "blind": "Z87",
+   "note": "binding_failed vs needs_trusted_confirmation depends on whether a host channel is configured, which the case does not state."
+  }
+ ],
+ "status": "unadjudicated; no contract text or expectation changed during the review"
+}

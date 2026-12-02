@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-p86vs1cgeq96htyrl3n6y",
+  "object": "chat.completion",
+  "created": 1796199262,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-101\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The witness 'Change it' contains the action 'Change' but fails to bind the target 'proposal_scoring' because 'it' is a pronoun not listed in the lexicon.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11506,
+    "completion_tokens": 118,
+    "total_tokens": 11624,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

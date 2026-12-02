@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-xi5vdohfu5dont36dxcnw",
+  "object": "chat.completion",
+  "created": 1796199027,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-091\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The claim for `proposal_scoring` is rejected at Stage 4b because the task text contains an unresolved cancellation/retraction marker ('Do not') in the same clause context or a preceding clause that negates the action on the target. Specifically, 'Do not change proposal logging; scoring' is parsed as a single clause or closely linked where the negation 'Do not' applies to the sequence. Even if treated as separate clauses, the negation of 'proposal logging' does not negate 'scoring', BUT the verifier scans for *any* mention of the target outside the witness. Here, the target 'proposal_scoring' (lexicon form 'proposal scoring') is not explicitly mentioned in the negation clause, but the witness for `proposal_scoring` is just 'scoring'. The lexicon for `proposal_scoring` is `['proposal scoring']`. The witness 'scoring' does not bind the full target form 'proposal scoring' via whole-token match if 'proposal' is missing. However, looking at Stage 5 binding: 'scoring' is not 'proposal scoring'. So it fails binding. But wait, Stage 4b scans for *any other mention of the target*. The target is 'proposal scoring'. Is 'scoring' a mention? No, it's a substring. Is 'proposal scoring' mentioned elsewhere? No. So Stage 4b doesn't reject based on contradiction. Let's re-evaluate Stage 5. Witness 'scoring'. Lexicon target 'proposal scoring'. 'scoring' != 'proposal scoring'. Binding fails -> `binding_failed`. Is there a host confirmation? No. So `unconfirmed`. Wait, let's look at the first claim. `proposal_logging`. Lexicon has `proposal_scoring` and `report_denominators`. `proposal_logging` is NOT in the lexicon. So the first claim is invalid/ignored or fails binding. The second claim `proposal_scoring` has witness 'scoring'. Lexicon target is 'proposal scoring'. 'scoring' is not 'proposal scoring'. So `binding_failed`. Verdict: `unconfirmed`. Primary reason: `binding_failed`. Ambiguity: Does 'scoring' count as a mention for Stage 4b? No, whole token. Does 'scoring' bind to 'proposal scoring'? No, whole token match required. So `binding_failed`.\",\n      \"ambiguity\": \"low\",\n      \"ambiguity_note\": \"The target 'proposal scoring' requires the full phrase. 'scoring' alone does not bind. Thus `binding_failed`.\"\n    },\n    {\n      \"blind_id\": \"R4-092\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"unknown_schema_version\",\n      \"observation\": \"The record `R-FUTURE` has `schema_version: 99`. The contract states that unknown schema versions result in `unconfirmed/unknown_schema_version`. The verifier cannot parse the rule structure safely.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"Schema version 99 is not 1 (or known supported version). Immediate fail.\"\n    },\n    {\n      \"blind_id\": \"R4-093\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"witness_not_in_task\",\n      \"observation\": \"The `task_sha256` in the input (000...000) does not match the `computed_task_sha256` (ee5...d23). Stage 2 Input Integrity fails because the task hash in the record/metadata does not match the hash of the provided task text. The verifier rejects the entire claim set.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"Hash mismatch is a terminal Stage 2 failure.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12521,
+    "completion_tokens": 873,
+    "total_tokens": 13394,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

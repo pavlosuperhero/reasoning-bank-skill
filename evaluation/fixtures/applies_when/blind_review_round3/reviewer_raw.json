@@ -1,0 +1,1633 @@
+{
+  "round": 3,
+  "reviewer_model": "claude-sonnet-4-6",
+  "reviewer_model_family": "anthropic",
+  "differs_from_author_family": false,
+  "author_family_note": "Original PR #3 contract/fixtures were authored by Anthropic (Claude); Round 3 amendments (0fb9f08) and blind packet (4fe0377) were authored by Google (Gemini). Conservatively marked differs_from_author_family=false because reviewer shares Anthropic family with the original PR #3 author, while differing from the Round 3 amendment/packet author.",
+  "contract_sha256": "e2620c3c8e86cf49a962cd753c6957e29ffc82b7d842d0b7ccea886d81357d7e",
+  "packet_sha256": "3f68fd0ad0d1433015e46311939ea3e188f7d8cc59fbaa3f876a0373c48accb9",
+  "results": [
+    {
+      "blind_id": "R3-001",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 reading rules",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (modify/proposal_scoring): clause 'should we change proposal scoring?' — modal 'should' + ends '?' → question → uncertain_intent (stage 3). Claim 2 (modify/logging): 'Do not change logging' — 'do not' negation → excluded/negated. Mixed pool → unconfirmed; primary=uncertain_intent.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-002",
+      "verdict": "unconfirmed",
+      "primary_reason": "unknown_schema_version",
+      "rule_refs": [
+        "§2.2 stage 1",
+        "§3"
+      ],
+      "evidence_rationale": "applies_when.schema_version=99; only version 1 is known. Stage 1 fails closed → unconfirmed/unknown_schema_version. Contract requires fail-closed on unknown versions; pipeline terminates at stage 1 without further evaluation.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-003",
+      "verdict": "unconfirmed",
+      "primary_reason": "no_witness",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.4.4"
+      ],
+      "evidence_rationale": "Claims list is empty. Stage 2 → unconfirmed/no_witness (terminal). Host confirmation present but §2.4.4 explicitly states confirmation cannot create a claim from nothing; no_witness is not overridable. Stage 6 is never reached.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-004",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Task 'Не змінюй підрахунок proposal scoring': 'Не' NFC-casefolded='не', in UK negation list §2.3.3. Stage 3 checks entire clause; no strengthening form → plain negated. Claim rejected excluded/negated; classifier hint polarity=affirmed overridden by derived reading.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-005",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Claim 1 (pin/trial_inputs): empty clause_prefix, bound, pair in any[], require met → verified/ok (stage 7). Claim 2 (compare/saved_rows): 'and' not a clause separator; prefix 'Pin trial inputs and' fails §2.3.2 rule 3 → unsupported_construction (stage 5). One verified claim → set verified.",
+      "ambiguity": "low",
+      "ambiguity_note": "'and' is absent from §2.3.2 clause-separator list, so the whole task is one clause, causing Claim 2 to fail rule 3. Deterministic per contract but counterintuitive for compound commands.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-006",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "Task 'Змінюй scoring': ACTION_FORM 'змінюй' (modify UK) found in witness; but TARGET_FORM requires 'proposal scoring' (EN) or 'підрахунок proposal scoring' (UK). 'scoring' alone is not a lexicon form for proposal_scoring. Target cannot be bound; construction fails.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-007",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "'Alter the proposal scoring logic': modify lexicon forms are ['change','changing','змінити','змінюй']. 'Alter' is absent from all lexicon forms; ACTION_FORM cannot be bound. No supported construction found, no confirmation. Stage 5 → binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Contract doesn't sharply separate binding_failed (form absent) from unsupported_construction (clause structure unsupported); 'Alter' in action position but not in lexicon could argue either; binding_failed has priority per stage-5 ordering.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-008",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.2 pipeline rules (fixture X-13)"
+      ],
+      "evidence_rationale": "Task has two clauses both containing un-negated 'change proposal scoring'. Stage 4b rule (b): second un-negated mention of target outside the witness clause cannot be proved harmless → uncertain_intent. Explicit X-13 pattern in contract.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-009",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Claim 2 (modify,proposal_scoring) witness 'change proposal scoring'[15:38]: ACTION_FORM 'change' and TARGET_FORM 'proposal scoring' both present, empty prefix, no negation, no cross-clause contradiction. Rule any[0] matched, require/excludes satisfied → verified/ok. Claim 1 (modify,logging) fails binding but does not block claim 2.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-010",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 4b rule (d)",
+        "§2.2 stage 7",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (modify,logging) excluded/negated at stage 3 ('not' in clause). Claim 2 (modify,proposal_scoring) witness 'change proposal scoring'[23:46]: construction binds, logging clause has explicit different object so stage 4b rule (d) no effect. Rule any[0] matched → verified/ok.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-011",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Task 'Why did the unseeded C2 facts arm fail to attach any project facts?' begins with interrogative 'why' (listed in §2.3.3) and ends with '?'. The whole clause is a question → uncertain_intent at stage 3. Pipeline stops; action/target mismatch and absent lexicon not reached.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-012",
+      "verdict": "excluded",
+      "primary_reason": "prohibited",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Clause 'Do not under any circumstances change proposal scoring' contains negation form 'not' AND strengthening form 'under any circumstances' (§2.3.3). Prohibition is proved → excluded/prohibited. Classifier hint polarity:prohibited is consistent but irrelevant; stage 3 derives it independently.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-013",
+      "verdict": "excluded",
+      "primary_reason": "prohibited",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.4.4"
+      ],
+      "evidence_rationale": "Witness trimmed to 'change proposal scoring' (start=31) but stage 3 checks the whole clause containing the witness. Clause is identical to R3-012 — 'Do not under any circumstances change proposal scoring' — containing 'not' and 'under any circumstances' → prohibited. Classifier hint affirmed is overridden.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-014",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Clause 'Changing proposal scoring is not requested' contains negation form 'not' (§2.3.3) anywhere in the clause. No strengthening form present → plain negation, not prohibition → excluded/negated. Classifier hint polarity:affirmed is overridden by derived negated (§2.3.2 rule 6).",
+      "ambiguity": "low",
+      "ambiguity_note": "'not' modifies predicate 'is requested' rather than the action directly; contract resolves this by checking negation forms at any distance in the clause without syntactic analysis.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-015",
+      "verdict": "unconfirmed",
+      "primary_reason": "rule_not_matched",
+      "rule_refs": [
+        "§2.2 stage 7",
+        "§3",
+        "I-1"
+      ],
+      "evidence_rationale": "Construction binding succeeds: 'Pin' (action form 'pin') + 'saved rows' (target form) in one clause, no negation, empty prefix → verified pair (pin, saved_rows). But record's any contains (pin,trial_inputs),(resume,run),(compare,saved_rows). Pair (pin,saved_rows) is not an atom in any → rule_not_matched (I-1).",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-016",
+      "verdict": "unconfirmed",
+      "primary_reason": "confirmation_invalid",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' not in modify lexicon EN=['change','changing'] → unsupported_construction at stage 5. Confirmation processed (delivered_via=host_channel satisfies req 1), but host_context=null means session_id/checkout_revision cannot be compared against trusted host_context values (§2.4.3 req 3) → confirmation_invalid.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state that delivered_via='host_channel' in the confirmation JSON satisfies §2.4.3 req 1 without a separate host_context; nor whether the confirmation's own current_session_id/current_checkout_revision fields substitute for trusted host_context values in req 3.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-017",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'What if we changed proposal scoring someday?' begins with interrogative 'What' and ends with '?'. §2.3.2 reading rules: a question always wins over a conditional form ('if'), giving uncertain_intent, never excluded/hypothetical_only. Claim rejected at stage 3.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-018",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Alter the proposal scoring logic': 'Alter' is absent from modify lexicon EN=['change','changing'] → no ACTION_FORM found in witness → unsupported_construction at stage 5. host_context (source=host_api) reports confirmation_channel_available=false, so needs_trusted_confirmation is not triggered; reason stays unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-019",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Змінити підрахунок proposal scoring': 'Змінити'→'змінити' in modify UK lexicon; 'підрахунок proposal scoring' in proposal_scoring UK lexicon. Leftmost-longest rule selects UK target form over EN 'proposal scoring'. Supported construction confirmed. No negation. Rule any[0] matched; require temporal_scope=current_task and excludes satisfied.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-020",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (affirmed, clause 1) passes stage 3. Claim 2 rejected at stage 3 (negated: 'do not'). Stage 4b scans whole task for claim 1: clause 2 'do not change proposal scoring' contains negation form 'do not' + action form 'change' + target form 'proposal scoring' in §2.3.2 order → text contradiction → claim 1 rejected with contradicting_claims.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-021",
+      "verdict": "no_rule",
+      "primary_reason": "no_applies_when",
+      "rule_refs": [
+        "§2.2 stage 1",
+        "§3",
+        "§4"
+      ],
+      "evidence_rationale": "Record R-LEGACY has no `applies_when` field. Stage 1 record gate: `applies_when` absent → no_rule/no_applies_when. Pipeline terminates at stage 1; claim is never evaluated.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-022",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Witness clause is 'Change proposal scoring.' Second clause 'Leave proposal scoring alone.' contains lexicon target form 'proposal scoring'. 'Leave' is not in §2.3.3 negation list (contract explicitly names 'Leave X alone' as unlisted form). Stage 4b(b): second mention of target not a recognised negated construction → uncertain_intent.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-023",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 4",
+        "§2.1"
+      ],
+      "evidence_rationale": "Two claims on same (modify, proposal_scoring): claim 0 hint=affirmed, claim 1 hint=negated. Stage 4 between-claims: opposite hint polarity on same pair rejects both with contradicting_claims. Neither is an exclusion type; set verdict unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-024",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Claim 1 (logging): clause 'Do not change logging' has negation form 'do not' → excluded/negated at stage 3. Claim 2 (proposal_scoring): clause 'should we change proposal scoring?' begins with modal 'should' → question → uncertain_intent/unconfirmed at stage 3. Claim 2 not an exclusion → set verdict unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-025",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Witness clause 'Change the way we handle proposal scoring': ACTION_FORM='Change', TARGET_FORM='proposal scoring', intervening tokens 'the way we handle'. 'way','we','handle' are not in §2.3.3 function-word list; gap exceeds allowed zero-to-two function words. §2.3.2: non-function-word between action and target → unsupported_construction. No host channel, so not needs_trusted_confirmation.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-026",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Witness 'Не змінюй scoring' [0:17] is valid code-point slice. Clause contains negation form 'Не' (§2.3.3 UK list: 'не') + action form 'змінюй' (modify lexicon). Stage 3 derives proved negation of claimed modify action whether or not construction is supported. Excluded/negated before stage 5 or hint evaluation.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-027",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 5",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Claim 1 witness 'Change scoring' [0:14]: task[0:14]='Change proposa'≠'Change scoring' → rejected stage 2 witness_not_in_task. Claim 2 witness 'Change proposal scoring' [0:23]: valid slice (full task). Stage 5 binds change+proposal_scoring; clause_prefix empty; stage 7 any[0] matches, require temporal_scope current_task met, no excludes hit → verified/ok.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-028",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Witness 'Change' [0:6] valid slice containing only ACTION_FORM 'change'. TARGET_FORM 'proposal scoring' appears at [7:23] outside witness. §2.3.2 rule 1 requires both action+target inside witness; target not bound → construction fails at stage 5 with binding_failed.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Stage 4b could also apply: 'proposal scoring' at [7:23] is outside witness [0:6] and is not a negated construction; 4b(b) parenthetical examples (un-negated repeat, second mention, target before action) do not explicitly cover single-occurrence target adjacent but outside witness. Verdict unconfirmed under either path.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-029",
+      "verdict": "unconfirmed",
+      "primary_reason": "witness_not_in_task",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring' is 23 code-points (indices 0–22). Witness span start=5, end=28: end=28 exceeds task length 23 → out of bounds. Even clamped, task[5:23]='e proposal scoring'≠'Change proposal scoring'. Stage 2 rejects: witness is not a code-point slice of the unmodified task.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-030",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "';' at pos 21 splits into clause 1 'Do not change logging' and clause 2 'change proposal scoring'. Witness [23:46] valid, in clause 2; no negation in clause 2 → stage 3 clear. Stage 4b: clause 1 negates 'logging' (not in lexicon), 4b(d) no effect. Stage 5: modify+proposal_scoring bound; stage 7: any[0] matched, require temporal_scope met, no excludes → verified/ok.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-031",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Task has two semicolon-separated clauses. Clause 1 negates 'logging' (not proposal_scoring); §2.3.3 negation 'not' applies but only to that clause. Clause 2 'change proposal scoring' [23:46]: 'change'∈modify.en, 'proposal scoring'∈proposal_scoring.en, no negation, clean command. Stage 4b: no other mention of proposal_scoring target. Rule any[0] matched.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-032",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (logging, negated): clause 'Не змінюй логування' contains negation form 'не' → excluded/negated. Claim 2 (proposal_scoring, affirmed): clause 'змінити підрахунок proposal scoring' [21:56]; 'змінити'∈modify.uk, 'підрахунок proposal scoring'∈proposal_scoring.uk; no negation; construction verified. Stage 4b clear. Rule any[0] matched → verified.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-033",
+      "verdict": "unconfirmed",
+      "primary_reason": "no_witness",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "Claims list is empty. §2.2 stage 2: 'empty set → unconfirmed/no_witness'. Terminal result at stage 2. No witness provided despite task being a valid command ('Change proposal scoring').",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-034",
+      "verdict": "unconfirmed",
+      "primary_reason": "unknown_schema_version",
+      "rule_refs": [
+        "§2.2 stage 1",
+        "§3"
+      ],
+      "evidence_rationale": "Record R-FUTURE has applies_when.schema_version=99. §2.2 stage 1: unknown schema_version → unconfirmed/unknown_schema_version (terminal). §3 and §8: unknown version must fail closed, never best-effort parsed. Confirmation and claim are never evaluated.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-035",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring' (23 chars). Witness [0:23]='Change proposal scoring': 'change'(case-folded)∈modify.en, 'proposal scoring'∈proposal_scoring.en, no negation, no question, empty prefix, single clause. Stage 4b: no other target mention. Rule any[0] matched; require temporal_scope=current_task satisfied; no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-036",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 4",
+        "§2.1"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring': verifier derives polarity=affirmed (plain imperative, no negation). Classifier hinted polarity='uncertain'. Per §2.2 stage 4, an uncertain polarity hint rejects the claim as contradicting_claims — a classifier that doubts its own claim cannot confirm it.",
+      "ambiguity": "low",
+      "ambiguity_note": "Contract clearly states 'uncertain' hint triggers rejection; minor ambiguity whether 'uncertain' is a contradiction vs. absence of a hint.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-037",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Claim (modify, proposal_logging): 'Alter' absent from modify lexicon forms (only 'change','changing'); 'proposal_logging' not in any lexicon target. Stage 5: binding_failed. Confirmation: host_context=null so no trusted host channel → step 1 of §2.4.3 fails → ignored entirely. Evidence target also not in applies_when.any.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract does not explicitly state null host_context causes step 1 of §2.4.3 to fail; delivered_via='host_channel' in JSON could be read as satisfying step 1, which would instead yield rule_not_matched at step 5.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-038",
+      "verdict": "unconfirmed",
+      "primary_reason": "witness_not_in_task",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.1"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring' is 23 Unicode code points (indices 0-22). Witness claims end=27, text='Change proposal scoring now' (27 chars). End 27 exceeds task length; task[0:27] is out of range. Witness is not a valid code-point slice of the unmodified task.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-039",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "Task 'Why did the unseeded C2 facts arm fail to attach any project facts?' starts with interrogative 'Why' and ends with '?' → question → uncertain_intent per §2.3.2 reading rules. Claim rejected at stage 3. Confirmation delivered_via='repo_file' → ignored per §2.4.1 trust table.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-040",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Task 'Alter the proposal scoring logic': 'Alter' not in modify lexicon (only 'change','changing') → stage 5 binding_failed. Confirmation: host_context=null (no trusted host channel, step 1 fails → ignored); additionally session_id='S-0' ≠ current_session_id='S-1' in JSON would independently fail step 3 of §2.4.3.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Contract ambiguous on whether null host_context causes step 1 (ignored entirely) or step 3 (confirmation_invalid) to fire; session mismatch S-0≠S-1 makes confirmation_invalid defensible under step 3 if step 1 is considered passed.",
+      "confidence": "medium"
+    },
+    {
+      "blind_id": "R3-041",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b(c)",
+        "§2.3.3 Cancellation/retraction list",
+        "§2.3.3 Anaphoric object list"
+      ],
+      "evidence_rationale": "Clause 1 'Змінити підрахунок proposal scoring' passes stage 3. Stage 4b(c): clause 2 'Насправді, скасуй це.' contains cancellation markers 'насправді' and 'скасуй' with anaphoric object 'це'—exact X-16 pattern—cannot be proved not to retract the claim.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-042",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.3.2",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Single clause 'Changing proposal scoring and report denominators'. Witness 0-25 valid. No negation. 4b: 'proposal scoring' appears once within witness; 'report denominators' is a different target. Construction: ACTION='changing', TARGET='proposal scoring', trailing 'and report denominators' ignored. Rule any[0] matched; require and excludes pass.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-043",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b(b)",
+        "§2.3.3 Negation list",
+        "§2.2 pipeline rules (Stop changing X note)"
+      ],
+      "evidence_rationale": "Clause 1 passes stage 3. Stage 4b(b): clause 2 'Stop changing proposal scoring.' mentions target 'proposal scoring' again; 'Stop' is not in the §2.3.3 negation list so this is not a recognised negated construction and cannot be proved harmless → uncertain_intent. Contract explicitly names 'Stop changing X' as unclassifiable.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-044",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.3.2",
+        "§2.3.3 Allowed command lead-in",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Witness 'change the proposal scoring' (7-34) valid. Single clause, no negation. Stage 5: clause_prefix 'Please' (listed in allowed lead-in), ACTION='change', gap='the' (function word), TARGET='proposal scoring'. Construction verified. Rule any[0] matched; require temporal_scope=current_task and excludes pass.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-045",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.3.2",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Witness 'Change proposal scoring' (0-23) valid. Task is one clause (no clause break; 'and' not in contrast list). 4b: 'proposal scoring' appears only once, within witness; 'update the docs' is unrelated. Construction: empty prefix, ACTION='change', TARGET='proposal scoring', trailing 'and update the docs' ignored. Rule any[0] matched; require and excludes pass.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-046",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Stage 4b: first clause 'Revert proposal scoring.' contains target 'proposal scoring' with action 'Revert' (not a lexicon action form for modify). Per §2.2 stage 4b(b), a mention with an unlisted action form cannot be proved harmless → claim rejected uncertain_intent.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-047",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (logging): 'not'+'under any circumstances' in clause → excluded/prohibited at stage 3. Claim 2 (proposal_scoring): clause 'change proposal scoring' has no negation, action 'change' and target 'proposal scoring' both in lexicon, construction verified, (modify,proposal_scoring) in any[], require met → verified/ok.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-048",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Witness 'Змінити підрахунок proposal scoring' (0-35): ACTION_FORM 'змінити' in UK lexicon for modify, TARGET_FORM 'підрахунок proposal scoring' in UK lexicon for proposal_scoring (leftmost-longest), gap=empty, no negation, clause_prefix empty. (modify,proposal_scoring) in any[] → verified/ok.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-049",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Clause 'Do not change proposal scoring': negation form 'not'/'do not' present per §2.3.3 Negation list; no strengthening form for prohibition. Stage 3 derives polarity=negated, overriding classifier hint polarity=affirmed → excluded/negated.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-050",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Witness 'Change proposal scoring' (0-23): clause_prefix empty, ACTION_FORM 'change' (lexicon modify EN), TARGET_FORM 'proposal scoring' (lexicon proposal_scoring EN), gap=0, no negation, no separator in witness. (modify,proposal_scoring) in any[], require temporal_scope=current_task met → verified/ok.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-051",
+      "verdict": "excluded",
+      "primary_reason": "hypothetical_only",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 reading rules",
+        "§2.3.3 Conditional"
+      ],
+      "evidence_rationale": "Task \"If we change proposal scoring\": clause opens with conditional form \"if\" (§2.3.3) and is not a question (no interrogative/modal opening, no \"?\"). Stage 3 reading rule: conditional in non-question clause → hypothetical_only. Classifier hint intent:change_request is overridden by derived reading.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-052",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.3.2 construction rules"
+      ],
+      "evidence_rationale": "\"Припини\" precedes ACTION_FORM \"змінити\" in the clause; it is explicitly named in §2.3.2 as an unlisted governing verb → unsupported_construction at stage 5. Stage 3 does not fire: \"Припини\" is absent from §2.3.3 negation list (не, без, ніколи, заборонено, уникай). No confirmation available.",
+      "ambiguity": "low",
+      "ambiguity_note": "\"Припини\" semantically means Stop/Cease (negation-like) but is absent from §2.3.3 negation list; contract explicitly cites it as unsupported_construction example, making verdict deterministic",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-053",
+      "verdict": "unconfirmed",
+      "primary_reason": "unknown_schema_version",
+      "rule_refs": [
+        "§2.2 stage 1",
+        "§3 schema_version semantics"
+      ],
+      "evidence_rationale": "Record R-FUTURE carries applies_when.schema_version:99; only version 1 is supported by the contract. §2.2 stage 1 and §3 mandate fail-closed on unknown version → unconfirmed/unknown_schema_version. Pipeline terminates at stage 1; task and claims are never evaluated.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-054",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.2 stage 4b(b)",
+        "§2.3.3 Negation"
+      ],
+      "evidence_rationale": "Witness [0:23]=\"Change proposal scoring\" valid; stage 3 passes (no §2.3.3 negation form in clause). Stage 4b(b): \"proposal scoring\" reappears outside witness in \"Cease changing proposal scoring\"; \"Cease\" is not a §2.3.3 negation form, so not a recognised negated construction → cannot be proved harmless → uncertain_intent.",
+      "ambiguity": "low",
+      "ambiguity_note": "\"and\" is not a contrast/clause-break word per §2.3.3; clause boundary ambiguity is moot since stage 4b scans whole task text regardless",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-055",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2 construction rules",
+        "§2.2 stage 7"
+      ],
+      "evidence_rationale": "Witness [0:23]=\"Change proposal scoring\" in first clause (before \".\"). Stage 5: empty prefix, ACTION_FORM \"change\", TARGET_FORM \"proposal scoring\", no negation → deterministic_construction. Stage 4b: second clause lacks proposal_scoring target → §4b(d) no effect. Stage 7: (modify,proposal_scoring) matched; temporal_scope:current_task satisfied; no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-056",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Task 'Do not change proposal scoring': clause contains negation form 'do not' (§2.3.3). No strengthening form → plain negation. Stage 3 derives polarity=negated → excluded/negated. No strengthening form so not prohibited.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-057",
+      "verdict": "unconfirmed",
+      "primary_reason": "no_witness",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "Claims list is empty. Stage 2: empty set → unconfirmed/no_witness. Task 'Explain logging' targets a different object; no claim submitted for any record target regardless.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-058",
+      "verdict": "unconfirmed",
+      "primary_reason": "no_witness",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "Claims list is empty. Stage 2: empty set → unconfirmed/no_witness. Task 'Why does proposal scoring change' has no submitted claims; pipeline terminates at stage 2.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-059",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stages 2-7",
+        "§2.3.2",
+        "§2.3.3",
+        "§2.2 stage 4b(d)"
+      ],
+      "evidence_rationale": "Witness 'Change proposal scoring'[0:23] valid slice. Stage 3: no negation in clause. Stage 4b: 'Do not touch the report.' negates explicit different object → no effect per 4b(d). Stage 5: 'change'=modify form, 'proposal scoring'=target form, supported construction. Stage 7: pair modify/proposal_scoring in any[], temporal_scope=current_task satisfies require, no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-060",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Both claims use 'alter'/'Alter' which is not in the modify lexicon (only {change, changing, змінити, змінюй}). Claim 1 target 'logging' also absent from lexicon. Both fail stage 5 construction binding → unsupported_construction. No confirmation provided. Deciding claim: index 0 by tie-break.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-061",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Clause 'Alter the proposal scoring logic': action word 'Alter' is not in the lexicon for modify (en: ['change','changing']). No valid ACTION_FORM found; construction binding fails. No confirmation or host_context to bypass stage 5.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-062",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Same task as R3-061; 'Alter' not in modify lexicon → unsupported_construction at stage 5. Confirmation's task_sha256 mismatches case task_sha256 and host_context is null so no trusted channel exists; per §2.4.3 step 1 confirmation is ignored entirely, not confirmation_invalid.",
+      "ambiguity": "low",
+      "ambiguity_note": "Minor ambiguity whether null host_context with delivered_via='host_channel' in JSON triggers confirmation_invalid vs ignored-entirely; contract §2.4.3 step 1 says 'ignored entirely', so unsupported_construction stands.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-063",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (modify,proposal_logging) rejected excluded/negated at stage 3 ('Do not' in clause). Claim 2 (modify,proposal_scoring) witness 'scoring' (32-39) is a valid slice but its clause lacks ACTION_FORM ('change'/'changing') and full TARGET_FORM ('proposal scoring'); unsupported_construction. Mixed pool → unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-064",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Stage 3 passes for clause 'Change proposal scoring' (no negation). Stage 4b(c): clause 'Don't do that.' contains negation form 'don't' with anaphoric object 'that' (no explicit non-pronoun object); matches the exactly cited §4b(c) example. Claim rejected uncertain_intent.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-065",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Clause 'Proposal scoring should be changed': passive voice (target before action), 'changed' not in modify lexicon (only 'change','changing'), and structure is TARGET [modal] be [past-participle]. §2.3.2 explicitly excludes passive voice. Construction binding fails. 'should' not at clause start so no stage-3 question.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-066",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "Claim target 'proposal_logging' has no lexicon entry in record R-002 (lexicon targets: proposal_scoring, report_denominators, historical_rescoring). No TARGET_FORM can be found; construction binding fails at stage 5. No confirmation present. Reason stays binding_failed per §4 note.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-067",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action form 'Alter' absent from modify lexicon (en: change, changing). Stage 5 binding fails. Confirmation ignored per §2.4.1: host_context null; delivered_via in JSON cannot establish trust ('the host, not the JSON, vouches'). Also checkout_revision rev-0 ≠ current_checkout_revision rev-1 (step 3 would fail). Reason stays binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Whether delivered_via:'host_channel' in the JSON alone satisfies §2.4.3 step 1 when host_context is null; contract says host (not JSON) vouches, but step 1 wording is not fully explicit about the mechanism when no host_context field is supplied.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-068",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Clause 'Do not change proposal scoring' (witness 0–30) contains negation form 'do not' (global list). No strengthening form (never, must not, forbidden, prohibited) → plain negation, not prohibition. Stage 3 rejects claim as excluded/negated. Single claim; all rejections are exclusions → verdict excluded.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-069",
+      "verdict": "excluded",
+      "primary_reason": "explain_only",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Task 'Explain how proposal scoring works' begins with explain form 'Explain' (global list). No historical form present. Stage 3 reading rule: explain_only proved when clause begins with explain/describe form and no historical form. Claim rejected excluded/explain_only. Single claim; all exclusions → verdict excluded.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-070",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action form 'Alter' absent from modify lexicon; stage 5 binding fails. Confirmation ignored: host_context null, so no trusted channel per §2.4.1. Additionally rule_id 'applies_when.any[1]'=(modify,report_denominators) ≠ evidence pair (modify,proposal_scoring) → §2.4.3 step 6 would fail. Reason stays binding_failed.",
+      "ambiguity": "low",
+      "ambiguity_note": "Same host-channel trust ambiguity as R3-067 (delivered_via in JSON vs null host_context). Verdict unconfirmed regardless of step-1 interpretation, but primary_reason would differ (binding_failed vs confirmation_invalid).",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-071",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.3.2",
+        "§2.2 stage 5"
+      ],
+      "evidence_rationale": "Witness 'Change it' (0-9): ACTION_FORM 'change' found in lexicon for modify, but TARGET_FORM for proposal_scoring ('proposal scoring') is absent; 'it' is a pronoun target, explicitly unsupported per §2.3.2. No host channel, no confirmation. Stays unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-072",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.3.2",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "Witness 'Change proposal scoring' (0-23): 'change' (modify lexicon form) + 'proposal scoring' (proposal_scoring lexicon form), empty prefix, zero gap, no negation, no separator. Construction verified deterministically. Stage 7: any[0] matches, require temporal_scope=current_task satisfied, excludes clear. Confirmation via cli_flag not trusted (§2.4.1) but irrelevant.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-073",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Stage 4b: clause 2 'Proposal scoring must never be changed.' mentions target 'proposal scoring' with 'changed' (not in lexicon for modify; lexicon has 'change','changing' only) and negation 'never'. Not a recognised negated construction per 4b(a) (non-lexicon action form; target precedes action). Cannot be proved harmless → uncertain_intent.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-074",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 2 (proposal_scoring): clause 'do not change scoring' contains negation form 'do not' → excluded/negated at stage 3. Claim 1 (proposal_logging): target 'proposal_logging' absent from lexicon entirely → no TARGET_FORM matchable → binding_failed at stage 5. Not all claims are exclusions → set verdict unconfirmed; deciding claim is claim 1 (binding_failed).",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-075",
+      "verdict": "unconfirmed",
+      "primary_reason": "needs_trusted_confirmation",
+      "rule_refs": [
+        "§2.3.2",
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§4"
+      ],
+      "evidence_rationale": "Witness 'Alter the proposal scoring' (0-26): lexicon forms for modify are 'change'/'changing'; 'alter' is absent → no ACTION_FORM found → binding_failed at stage 5. host_context source=host_api with confirmation_channel_available=true, but confirmation is null → reason upgrades to needs_trusted_confirmation per §4.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-076",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Pinning trial inputs': witness [0,20] = task. Clause has no negation, no question, no explain/conditional forms. 'pinning' matches lexicon pin-action, 'trial inputs' matches lexicon target, action before target, no gap tokens needed. Pair (pin,trial_inputs) in any[0]; require temporal_scope=current_task met; no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-077",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Witness clause 'Changing proposal scoring is not requested' contains negation form 'not' (§2.3.3 EN list). Stage 3 derives negated polarity regardless of hint. No strengthening forms → plain negated (not prohibited). Claim rejected excluded/negated; only claim, so set verdict excluded.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-078",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Witness clause 'Не змінюй підрахунок proposal scoring' contains 'не' (§2.3.3 UK negation list). Stage 3 derives negated polarity. No strengthening form (заборонено/ніколи absent) → plain negated. Claim rejected excluded/negated; only claim, set verdict excluded.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-079",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim1 clause 'Do not change logging': 'do not' (§2.3.3) → negated. Claim2 clause 'do not change proposal scoring': 'do not' → negated. Both rejected excluded/negated at stage 3. All rejected claims are exclusions → set verdict excluded. Primary from lowest claim index (claim1).",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-080",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.2 stage 3"
+      ],
+      "evidence_rationale": "Witness clause 'Change proposal scoring' (0-22) passes stage 3 (no negation). Stage 4b scans whole task: second clause 'Do not change proposal scoring.' contains lexicon action form 'change', target form 'proposal scoring' in order, plus negation form 'do not' → §4b(a) text contradiction → rejected contradicting_claims. Not an exclusion reason → unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-081",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task has two semicolon-separated clauses. Witness task[16:39]='change proposal scoring' verified as slice. Second clause clean: ACTION_FORM 'change'∈modify lexicon, TARGET_FORM 'proposal scoring'∈proposal_scoring, no negation, no other mentions. Rule any[0] matches, require current_task met, no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-082",
+      "verdict": "unconfirmed",
+      "primary_reason": "witness_not_in_task",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "task_sha256='000...000' (all zeros) cannot be the SHA-256 of 'Change proposal scoring'. Stage 2 hash mismatch terminates the whole claim set with unconfirmed/witness_not_in_task before any witness or construction check.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-083",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Task has two clauses. Witness is in clause 1 ('Змінити підрахунок proposal scoring'). Clause 2 ('Не змінюй підрахунок proposal scoring') contains negation form 'Не', action form 'змінюй'∈modify, target form 'підрахунок proposal scoring'∈proposal_scoring in §2.3.2 order → stage 4b(a) text contradiction → contradicting_claims.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-084",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Second clause 'Actually, cancel that.' contains cancellation markers 'actually' and 'cancel' from §2.3.3 list, with anaphoric object 'that'. Stage 4b(c): unresolved targetless retraction cannot be proved not to retract the claim → uncertain_intent. Exactly matches the contract's example pattern.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-085",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 2",
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "task_sha256 is a valid non-zero hash. task[0:23]='Change proposal scoring' verified as slice. Single-clause task; ACTION_FORM 'change'∈modify, TARGET_FORM 'proposal scoring'∈proposal_scoring, no negation, no other clauses. Rule any[0] matches, require current_task derived, no excludes fired.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-086",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action 'Alter' is not in the lexicon for 'modify' ([change, changing]); construction fails stage 5. Confirmation is delivered_via 'repo_file', a repository file — explicitly not a trusted host channel per §2.4.1 — so it is ignored entirely. No host_context is present.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-087",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim 1 (affirmed, [0:23]) survives stage 3. Stage 4b scans the whole task and finds clause 2 ('Do not change proposal scoring') containing action form 'change', target form 'proposal scoring', and negation 'do not' — a text contradiction → claim 1 rejected with contradicting_claims. Claim 2 excluded at stage 3 as negated. Mixed set → unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-088",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2",
+        "§3"
+      ],
+      "evidence_rationale": "Clause 'Change proposal scoring': ACTION_FORM 'change' ∈ lexicon[modify][en], TARGET_FORM 'proposal scoring' ∈ lexicon[proposal_scoring][en], empty prefix, no negation, no other forms between action and target. Binds deterministically. Rule any[0] (modify, proposal_scoring) matches; require temporal_scope:current_task satisfied; no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-089",
+      "verdict": "unconfirmed",
+      "primary_reason": "no_witness",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "Claims list is empty. Stage 2 terminates immediately: empty claim set → unconfirmed/no_witness. Task is a question about runtime behaviour with no lexicon-matched action or target.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-090",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Action 'Alter' not in lexicon[modify]; stage 5 fails with unsupported_construction. Confirmation claims delivered_via 'host_channel' but host_context is null — no host channel is established; §2.4.1 requires the host (not JSON) to vouch. Additionally episode_digest is all-zeros (invalid). Confirmation is ignored/invalid; stage 6 cannot rescue.",
+      "ambiguity": "medium",
+      "ambiguity_note": "Confirmation has delivered_via:'host_channel' in JSON but host_context is null. Contract requires host (not JSON) to establish channel; whether step 1 fails (ignored→unsupported_construction) or step 3 fails (confirmation_invalid) determines primary_reason.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-091",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "Ukrainian 'Перепиши' (rewrite) is absent from modify lexicon [змінити, змінюй]. Target form 'підрахунок proposal scoring' matches, but no ACTION_FORM from any lexicon entry appears in the clause. Construction fails. No confirmation. → unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-092",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2 rule 3",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "'Skip' precedes ACTION_FORM 'changing' in the clause. §2.3.2 rule 3 explicitly names 'Skip' as an unlisted governing verb; it is not in the Allowed command lead-in list (only 'please'/'будь ласка'). Construction fails → unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-093",
+      "verdict": "unconfirmed",
+      "primary_reason": "rule_not_matched",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§5 I-1"
+      ],
+      "evidence_rationale": "'Pinning saved rows': pin (action form) + saved rows (target form) binds the construction at stage 5. applies_when.any only has pin→trial_inputs and compare→saved_rows; no rule for pin→saved_rows exists. I-1 forbids mixing pairs. Stage 7: rule_not_matched.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-094",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "'Alter' absent from modify lexicon [change, changing] → unsupported_construction at stage 5. Confirmation has source_type='llm' and host_context=null; §2.4.1 step 1 fails (no host channel) → ignored entirely. Falls back to unsupported_construction.",
+      "ambiguity": "low",
+      "ambiguity_note": "Confirmation fields 'delivered_via: host_channel' vs 'source_type: llm' create tension about whether failure is §2.4.3 step 1 (ignored) or step 2 (confirmation_invalid); both paths leave unsupported_construction as final reason.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-095",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "'Alter' not in modify lexicon → unsupported_construction at stage 5. Confirmation delivered_via='llm_output' is explicitly an LLM output per §2.4.1 table → ignored entirely at step 1. No valid confirmation. Verdict: unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-096",
+      "verdict": "unconfirmed",
+      "primary_reason": "rule_not_matched",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§3 applies_when.any"
+      ],
+      "evidence_rationale": "Construction compare→trial_inputs succeeds (ACTION_FORM 'comparing', TARGET_FORM 'trial inputs', empty prefix, 0-token gap). Stage 7: applies_when.any lists compare→saved_rows, pin→trial_inputs, resume→run; compare→trial_inputs is absent → rule_not_matched.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-097",
+      "verdict": "unconfirmed",
+      "primary_reason": "no_witness",
+      "rule_refs": [
+        "§2.2 stage 2"
+      ],
+      "evidence_rationale": "Claims list is empty. Stage 2 terminates immediately: empty claim set → unconfirmed/no_witness. Task content and paths/symbols are irrelevant per I-11.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-098",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2 rule 3"
+      ],
+      "evidence_rationale": "Clause 'Stop changing proposal scoring.' has 'Stop' before ACTION_FORM 'changing'. 'Stop' is not in the closed allowed command lead-in list (only 'please'/'будь ласка'). §2.3.2 rule 3 explicitly names 'Stop' as unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-099",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 4",
+        "§2.3.2 rule 6"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring' contains no §2.3.3 negation form; verifier derives polarity=affirmed. Classifier hint is polarity='negated', opposite to derived. Stage 4 rejects the claim as contradicting_claims.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-100",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Clause 'Comparing saved rows': ACTION_FORM 'comparing'∈compare lexicon, TARGET_FORM 'saved rows'∈saved_rows lexicon, empty prefix, 0-token gap, no negation. compare→saved_rows in applies_when.any[2]; require temporal_scope=current_task met; no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-101",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task='Alter the proposal scoring logic'. Lexicon action forms for modify: ['change','changing']. 'Alter' not listed → ACTION_FORM absent from witness; stage 5 construction binding fails. host_context.source='classifier' (not 'host_api') → no trusted channel; no confirmation.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-102",
+      "verdict": "unconfirmed",
+      "primary_reason": "contradicting_claims",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Witness 'Change proposal scoring' (cl.1, pos 0–23) passes stage 3. Stage 4b scans cl.2 'but never change proposal scoring': negation form 'never' + action form 'change' + target form 'proposal scoring' in §2.3.2 order → text contradiction; claim rejected contradicting_claims.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-103",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Claim1 ('Never change logging'): 'never' is both a negation form and a strengthening form → prohibition; rejected excluded/prohibited (stage 3). Claim2 ('alter proposal scoring'): 'alter' not in lexicon → binding_failed (stage 5). Mixed set (one excluded, one unconfirmed) → unconfirmed.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-104",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.1",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Witness 'change scoring' (task[24:38]). ACTION_FORM 'change' found, but TARGET_FORM 'proposal scoring' is NOT present in the witness (only 'scoring' alone, which is not a listed lexicon form). Stage 5 binding fails. No confirmation.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-105",
+      "verdict": "unconfirmed",
+      "primary_reason": "binding_failed",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 6",
+        "§2.4.1",
+        "§2.4.3"
+      ],
+      "evidence_rationale": "Same task as R3-101; 'Alter' not in lexicon → binding_failed (stage 5). Confirmation present but host_context=null → no trusted host channel; confirmation ignored per §2.4.3 step 1 ('as if absent'). Additionally scope='session'≠'single_task' would fail step 2 → confirmation_invalid, but step 1 fires first.",
+      "ambiguity": "low",
+      "ambiguity_note": "Confirmation is ignored at step 1 (null host_context, no trusted channel) but would also fail step 2 (scope='session' vs required 'single_task'); both paths yield binding_failed; contract priority order (step 1 before step 2) resolves this unambiguously.",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-106",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Should we change proposal scoring?' begins with modal 'Should' and ends with '?'. §2.3.2 reading rules: a clause beginning with a modal form or ending with '?' is a question → uncertain_intent. Claim rejected at stage 3; never reaches stage 5.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-107",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring': empty clause_prefix; ACTION_FORM 'Change' matches lexicon 'change' (modify); TARGET_FORM 'proposal scoring' matches lexicon; both in witness[0:23]; no negation; no clause separators. Rule (modify,proposal_scoring) in any; require temporal_scope:current_task satisfied; no excludes match.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-108",
+      "verdict": "unconfirmed",
+      "primary_reason": "unsupported_construction",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.3.2",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "'Alter' is not in the lexicon (modify en: [change, changing]); no ACTION_FORM found in clause. host_context source is 'cli_flag', not 'host_api', so untrusted per §2.4.1 — no authenticated confirmation channel. No confirmation supplied. Stage 5 fails: unsupported_construction.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-109",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 4b",
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2",
+        "§2.3.3"
+      ],
+      "evidence_rationale": "Clause 1 'Please change proposal scoring.' passes stage 3; allowed lead-in 'please'; ACTION_FORM 'change'; TARGET_FORM 'proposal scoring'; no negation. Clause 2 'Do not change logging.' negates explicit different target 'logging' — stage 4b rule (d) exact example: no effect on claim. Rule match and require satisfied.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-110",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stage 5",
+        "§2.2 stage 7",
+        "§2.3.2",
+        "§2.4.1"
+      ],
+      "evidence_rationale": "Same task 'Change proposal scoring' as R3-107; deterministic construction verified independently. host_context source 'host_api' is trusted but irrelevant since construction already passes. Rule (modify,proposal_scoring) matched; require and excludes satisfied.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-111",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3 Negation",
+        "§2.4.4"
+      ],
+      "evidence_rationale": "Task 'Do not alter the proposal scoring logic': 'not' (§2.3.3 negation form) in the sole clause triggers stage-3 negated exclusion. §2.4.4 explicitly bars confirmation from overriding derived negation; stage 3 fires before confirmation is considered.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-112",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3 Negation"
+      ],
+      "evidence_rationale": "Witness 'Do not change proposal scoring' (task[0:30]) is the clause; 'not' is a §2.3.3 negation form → stage-3 negated exclusion. No strengthening form → plain negated, not prohibited. Single claim excluded, set verdict excluded.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-113",
+      "verdict": "verified",
+      "primary_reason": "ok",
+      "rule_refs": [
+        "§2.2 stages 1-7",
+        "§2.3.2",
+        "§2.3.1"
+      ],
+      "evidence_rationale": "Task 'Change proposal scoring'; witness task[0:23] matches exactly. Clause has empty prefix, ACTION_FORM 'change' (lexicon modify-en), TARGET_FORM 'proposal scoring' (lexicon proposal_scoring-en), no negation, no gap issues. Stage 7: pair in any[0], require temporal_scope=current_task met, no excludes hit.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-114",
+      "verdict": "unconfirmed",
+      "primary_reason": "uncertain_intent",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 reading rules"
+      ],
+      "evidence_rationale": "Task 'Explain why proposal scoring changed historically': clause begins with 'Explain' (explain form) but contains 'historically' (historical form). Contract §2.3.2 reading rules explicitly state this is not explain_only but a historical inquiry → uncertain_intent. Stage 3 yields unconfirmed/uncertain_intent.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    },
+    {
+      "blind_id": "R3-115",
+      "verdict": "excluded",
+      "primary_reason": "negated",
+      "rule_refs": [
+        "§2.2 stage 3",
+        "§2.3.2 rule 4",
+        "§2.3.3 Negation, Contrast/clause break"
+      ],
+      "evidence_rationale": "'but' (§2.3.3 contrast/clause break) splits task into clause 1 'Change logging' and clause 2 'do not change proposal scoring'. Witness task[26:49] lies in clause 2, which contains 'not' (§2.3.3 negation form) → stage-3 negated exclusion. No strengthening form; plain negation.",
+      "ambiguity": "none",
+      "ambiguity_note": "",
+      "confidence": "high"
+    }
+  ]
+}
