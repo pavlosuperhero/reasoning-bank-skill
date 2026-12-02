@@ -3,14 +3,14 @@
   "status": "DRAFT_V2",
   "active_initial_verifier_profile": "deterministic_v2",
   "counts": {
-    "total_cases": 140,
+    "total_cases": 142,
     "original_cases": 117,
-    "round4_adversarial_cases": 23,
-    "deterministic_v2": 129,
+    "round4_adversarial_cases": 25,
+    "deterministic_v2": 131,
     "deferred_host_confirmation": 11,
     "original_deterministic_v2": 107,
     "original_deferred_host_confirmation": 10,
-    "round4_deterministic_v2": 22,
+    "round4_deterministic_v2": 24,
     "round4_deferred_host_confirmation": 1
   },
   "original_117_case_ids": [
@@ -155,7 +155,9 @@
     "X-25",
     "X-26",
     "X-27",
-    "X-28"
+    "X-28",
+    "N-05",
+    "N-06"
   ],
   "partitions": {
     "deterministic_v2": [
@@ -287,7 +289,9 @@
       "X-25",
       "X-26",
       "X-27",
-      "X-28"
+      "X-28",
+      "N-05",
+      "N-06"
     ],
     "deferred_host_confirmation": [
       "C-05",
@@ -697,6 +701,9 @@
     "X-25",
     "X-26",
     "X-27",
-    "X-28"
+    "X-28",
+    "N-05",
+    "N-06",
+    "W-06"
   ]
 }

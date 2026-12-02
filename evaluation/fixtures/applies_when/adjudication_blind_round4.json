@@ -147,6 +147,19 @@
    ],
    "finding": "Qwen's false confirmation on W-01 and opposite verdicts on identical inputs E-12 and V-03 were LLM reviewer errors rather than contract defects.",
    "resolution": "Preserve W-01 (expected unconfirmed/witness_not_in_task), E-12 (expected verified/ok), and V-03 (expected verified/ok) unchanged. Do not weaken Stage 2 witness integrity or alter contract wording to chase LLM reviewer agreement."
+  },
+  {
+   "id": "BR4-4",
+   "topic": "Phase B independent review remediations: §2.3.3 trailing prohibition forms, Stage 4 effective polarity (W-06), and §2.3.2 explain_only alignment",
+   "priority": "P0_independent_review_remediation",
+   "verdict": "FIX_SPEC_AND_ADD_PROHIBITION_CONTROLS",
+   "cases": [
+    "W-06",
+    "N-05",
+    "N-06"
+   ],
+   "finding": "Phase B independent audit caught three contract defects: (1) forbidden and ні за яких умов appeared in §2.2 L110 but were missing from §2.3.3 Negation, allowing trailing prohibitions to pass Stage 3/5b; (2) §2.2 L99 said derived polarity instead of effective polarity (L85), risking false confirmation on W-06; (3) §2.3.2 L201 mentioned interrogative / task-initial explain_only, contradicting §2.2 L111-L113.",
+   "resolution": "Added forbidden, must not, and ні за яких умов to §2.3.3 Negation plus an explicit Prohibition strengthening row (adding fixtures N-05 and N-06 per §2.3.3); explicitly defined Stage 4 Level 2 effective polarity across §2.2 L85 and L99 while preserving earliest Stage 3 claim_reason in traces; aligned §2.3.2 L201 explain_only strictly with §2.2 L111-L113."
   }
  ],
  "expectation_changes": [],
@@ -213,14 +226,16 @@
   "X-25",
   "X-26",
   "X-27",
-  "X-28"
+  "X-28",
+  "N-05",
+  "N-06"
  ],
  "acceptance_partition_manifest": "evaluation/fixtures/applies_when/acceptance_partition.json",
  "final_case_counts": {
-  "total_cases": 140,
+  "total_cases": 142,
   "original_cases": 117,
-  "round4_adversarial_cases": 23,
-  "deterministic_v2": 129,
+  "round4_adversarial_cases": 25,
+  "deterministic_v2": 131,
   "deferred_host_confirmation": 11
  },
  "next_gate": "Add Round 4 adversarial fixtures covering Stage 5b non-overridability and Stage 4b truncated-witness multiplicity/precedence/non-double-counting, update fixture tests and freeze hashes under DRAFT_V2 (no runtime verifier implemented, holdout remains closed) before any deterministic_v2 implementation work."

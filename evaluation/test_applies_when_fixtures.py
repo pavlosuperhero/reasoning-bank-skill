@@ -648,8 +648,8 @@ class Round4AdjudicationAndPartitionTest(unittest.TestCase):
         self.assertEqual(self.adj["expectation_changes"], [])
 
         new_cases = self.adj["new_cases"]
-        self.assertEqual(len(new_cases), 23)
-        self.assertEqual(len(set(new_cases)), 23)
+        self.assertEqual(len(new_cases), 25)
+        self.assertEqual(len(set(new_cases)), 25)
         for cid in new_cases:
             self.assertIn(cid, self.cases, cid)
 
@@ -688,34 +688,34 @@ class Round4AdjudicationAndPartitionTest(unittest.TestCase):
     def test_acceptance_partition_is_exact_disjoint_and_exhaustive(self):
         part = self.partition
         all_ids = [c["id"] for c in self.cases_list]
-        self.assertEqual(len(all_ids), 140)
+        self.assertEqual(len(all_ids), 142)
 
         orig_ids = part["original_117_case_ids"]
         r4_ids = part["round4_adversarial_case_ids"]
         self.assertEqual(len(orig_ids), 117)
         self.assertEqual(orig_ids, all_ids[:117])
-        self.assertEqual(len(r4_ids), 23)
+        self.assertEqual(len(r4_ids), 25)
         self.assertEqual(r4_ids, all_ids[117:])
 
         det_list = part["partitions"]["deterministic_v2"]
         def_list = part["partitions"]["deferred_host_confirmation"]
         det_set = set(det_list)
         def_set = set(def_list)
-        self.assertEqual(len(det_list), 129)
-        self.assertEqual(len(det_set), 129)
+        self.assertEqual(len(det_list), 131)
+        self.assertEqual(len(det_set), 131)
         self.assertEqual(len(def_list), 11)
         self.assertEqual(len(def_set), 11)
         self.assertEqual(det_set & def_set, set())
         self.assertEqual(det_set | def_set, set(all_ids))
 
         counts = part["counts"]
-        self.assertEqual(counts["total_cases"], 140)
+        self.assertEqual(counts["total_cases"], 142)
         self.assertEqual(counts["original_cases"], 117)
-        self.assertEqual(counts["round4_adversarial_cases"], 23)
+        self.assertEqual(counts["round4_adversarial_cases"], 25)
         self.assertEqual(counts["total_cases"], counts["original_cases"] + counts["round4_adversarial_cases"])
-        self.assertEqual(counts["deterministic_v2"], 129)
+        self.assertEqual(counts["deterministic_v2"], 131)
         self.assertEqual(counts["original_deterministic_v2"], 107)
-        self.assertEqual(counts["round4_deterministic_v2"], 22)
+        self.assertEqual(counts["round4_deterministic_v2"], 24)
         self.assertEqual(
             counts["deterministic_v2"],
             counts["original_deterministic_v2"] + counts["round4_deterministic_v2"],
@@ -732,7 +732,7 @@ class Round4AdjudicationAndPartitionTest(unittest.TestCase):
         r4_set = set(r4_ids)
         self.assertEqual(len(orig_set & det_set), 107)
         self.assertEqual(len(orig_set & def_set), 10)
-        self.assertEqual(len(r4_set & det_set), 22)
+        self.assertEqual(len(r4_set & det_set), 24)
         self.assertEqual(len(r4_set & def_set), 1)
 
         profiles = part["deferred_case_profiles"]
@@ -766,7 +766,7 @@ class Round4AdjudicationAndPartitionTest(unittest.TestCase):
     def test_deterministic_v2_profile_identical_host_stripped_inputs_are_consistent(self):
         deferred = set(self.partition["partitions"]["deferred_host_confirmation"])
         profiles = self.partition["deferred_case_profiles"]
-        self.assertEqual(len(self.cases_list), 140)
+        self.assertEqual(len(self.cases_list), 142)
 
         buckets = {}
         for c in self.cases_list:
@@ -889,6 +889,15 @@ class Round4AdjudicationAndPartitionTest(unittest.TestCase):
             self.assertEqual(c["claims"][0]["witness"]["text"], witness_text, cid)
             self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "contradicting_claims"), cid)
 
+    def test_phase_b_trailing_prohibition_and_effective_polarity_controls(self):
+        for cid, lang in (("N-05", "en"), ("N-06", "uk")):
+            c = self.cases[cid]
+            self.assertEqual(c["lang"], lang, cid)
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("excluded", "prohibited"), cid)
+        w06 = self.cases["W-06"]
+        self.assertEqual((w06["expected_verdict"], w06["expected_reason"]), ("unconfirmed", "contradicting_claims"))
+        self.assertEqual({cl["polarity"] for cl in w06["claims"]}, {"affirmed", "negated"})
+
 
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
@@ -939,6 +948,10 @@ class SpecConsistencyTest(unittest.TestCase):
             "Deferring Stage 6 does not resolve future host authority",
             "Non-double-counting",
             "never supplies positive applicability evidence",
+            "Prohibition strengthening",
+            "`forbidden`",
+            "`ні за яких умов`",
+            "effective polarity",
         ):
             self.assertIn(needle, text, needle)
 

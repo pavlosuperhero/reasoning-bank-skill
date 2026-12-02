@@ -1,15 +1,15 @@
 {
- "note": "Refrozen after blind review round 4 adjudication (140 cases = 117 original preserved + 23 Round 4 adversarial controls; bounded deterministic_v2 initial profile with 129 executable + 11 deferred_host_confirmation; Stage 5b non-overridable; Stage 4b/E-09 precedence & non-double-counting; DRAFT_V2; no runtime verifier implemented; holdout closed).",
+ "note": "Refrozen after blind review round 4 adjudication and Phase B independent review remediations (142 cases = 117 original preserved + 25 Round 4 adversarial controls; bounded deterministic_v2 initial profile with 131 executable + 11 deferred_host_confirmation; Stage 5b non-overridable; Stage 4b/E-09 precedence & non-double-counting; \u00a72.3.3 trailing prohibition forms & Stage 4 effective polarity; DRAFT_V2; no runtime verifier implemented; holdout closed).",
  "files": {
   "records.jsonl": "ef0050c7633c677846116c0f8a7854f7bbb5db7bf26ff0fd7e858c160eabaf62",
-  "cases.jsonl": "7adef4970ccf6f11205e315b03e555205ad98515c705a4dc59ca9581e71da560",
+  "cases.jsonl": "02df334b01d99e1e1beccae3445f62b3aeef5516d5ff18421a844a242dee9944",
   "adjudication_g2_g4.json": "8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9",
   "adjudication_g2_aggregation.json": "653fc7585d5e0df98614666eac8b954fe8024451eabf2719d866a0a8edfc4638",
   "adjudication_blind_round2.json": "5ece4bc743da0f1f3e0fcfc9ab25c370cc5f6763977ef9f91c2c8dbe5c9d83f3",
   "adjudication_audit_round3.json": "5b2d9cc45ff5f57f1e43f1a56ce2b3c008b471e9706bcdb77c9fa5d353f2ca02",
   "adjudication_blind_round3.json": "751ed5550cb64cdd37235c5bb571603e8fe9f38ffb729793d411b4f4a65cc090",
-  "adjudication_blind_round4.json": "cb19487dd9264456c1b3e174c6880c965b8bd1181833aaa8e245b130e2101392",
-  "acceptance_partition.json": "0a29fe4c1138896069f2294a9a3fa933de83d16c5745b8ce5a0504f3c8e4ae1a",
-  "CONTRACT_v2_applies_when.md": "054c1b9a9cb8c7cacd4cfc41f12ae145894f35856ba2e7dcd0bd406db41ae4ce"
+  "adjudication_blind_round4.json": "cb0921862ed446db9614281f083378896b2c8d0fb9d203b6101ed0572bab87fa",
+  "acceptance_partition.json": "007065f0ccda90ad39d4114d303f65912c97d07c1f2a35e6dc7070ad200dd5cc",
+  "CONTRACT_v2_applies_when.md": "f7a7be1d3024748ff8ec0c7e9382dabaa04e901c1ae8a8904130d8de11a9695a"
  }
 }
