@@ -426,6 +426,54 @@ class AppliesWhenPropertiesTest(unittest.TestCase):
             ("verified", "ok"),
         )
 
+    def test_multiclause_quoted_spans_and_contraction_preservation(self) -> None:
+        # Parameterized sweep across all supported quotation delimiters where
+        # opening and closing delimiters lie outside the containing clause.
+        multiclause_quoted = [
+            ("single_quote", "'First note. Change proposal scoring.'", "Change proposal scoring"),
+            ("typo_single_quote", "‘First note. Change proposal scoring.’", "Change proposal scoring"),
+            ("double_quote", '"First note. Change proposal scoring."', "Change proposal scoring"),
+            ("typo_double_quote", "“First note. Change proposal scoring.”", "Change proposal scoring"),
+            ("uk_guillemet", "«Перша нотатка. Змінити підрахунок proposal scoring.»", "Змінити підрахунок proposal scoring"),
+            ("uk_low_high", "„Перша нотатка. Змінити підрахунок proposal scoring“", "Змінити підрахунок proposal scoring"),
+            ("md_inline_code", "`First note. Change proposal scoring.`", "Change proposal scoring"),
+            ("md_fenced_backtick", "```\nFirst note.\nChange proposal scoring.\n```", "Change proposal scoring"),
+            ("md_fenced_tilde", "~~~\nFirst note.\nChange proposal scoring.\n~~~", "Change proposal scoring"),
+        ]
+        for label, task, wit in multiclause_quoted:
+            with self.subTest(kind="quoted", label=label):
+                res = aw.verify_applicability(
+                    self.r002,
+                    task,
+                    task_sha256=aw.compute_task_sha256(task),
+                    claims=[_make_claim(task, wit)],
+                )
+                self.assertEqual(
+                    (res.applicability_verdict, res.primary_reason),
+                    ("unconfirmed", "unsupported_construction"),
+                )
+                self.assertEqual(res.stage_reached, 5)
+
+        # Contractions and legitimate word-internal apostrophes in preceding clauses must stay valid.
+        contraction_controls = [
+            ("ascii_contraction", "Don't change logging. Change proposal scoring", "Change proposal scoring"),
+            ("typo_contraction", "Don’t change logging. Change proposal scoring", "Change proposal scoring"),
+            ("uk_apostrophe", "Об'єкт готовий. Змінити підрахунок proposal scoring", "Змінити підрахунок proposal scoring"),
+        ]
+        for label, task, wit in contraction_controls:
+            with self.subTest(kind="contraction_control", label=label):
+                res = aw.verify_applicability(
+                    self.r002,
+                    task,
+                    task_sha256=aw.compute_task_sha256(task),
+                    claims=[_make_claim(task, wit)],
+                )
+                self.assertEqual(
+                    (res.applicability_verdict, res.primary_reason),
+                    ("verified", "ok"),
+                )
+                self.assertEqual(res.stage_reached, 7)
+
     def test_stage4b_precedence_4ba_over_4bc_over_4bb(self) -> None:
         # 4b(a) + 4b(c) + 4b(b) all present -> 4b(a) contradicting_claims wins.
         task_all = "Change proposal scoring. Actually, cancel that. Do not change proposal scoring."

@@ -1070,6 +1070,16 @@ def _map_exclude_reason(conjunction: Mapping[str, str]) -> str:
     return "scope_mismatch"
 
 
+def _is_word_internal_apostrophe(task: str, pos: int) -> bool:
+    """Return True if task[pos] sits between word characters (e.g. don't, об'єкт)."""
+    return (
+        pos > 0
+        and pos + 1 < len(task)
+        and _is_word_cont_char(task[pos - 1])
+        and _is_word_start_char(task[pos + 1])
+    )
+
+
 def _clause_is_quoted_context(task: str, clause: _Clause) -> bool:
     """Return True if the containing clause is quoted text (§2.3.2).
 
@@ -1082,14 +1092,11 @@ def _clause_is_quoted_context(task: str, clause: _Clause) -> bool:
         return True
 
     # Non-word-internal single quotes inside the clause.
-    n_task = len(task)
     for pos in range(clause.start, clause.end):
-        ch = task[pos]
-        if ch in _SINGLE_QUOTE_CHARS:
-            prev_word = pos > 0 and _is_word_cont_char(task[pos - 1])
-            next_word = pos + 1 < n_task and _is_word_start_char(task[pos + 1])
-            if not (prev_word and next_word):
-                return True
+        if task[pos] in _SINGLE_QUOTE_CHARS and not _is_word_internal_apostrophe(
+            task, pos
+        ):
+            return True
 
     # Markdown blockquote marker `>` on the line containing the clause.
     if _MD_BLOCKQUOTE_LINE_RE.search(clause_text):
@@ -1098,9 +1105,11 @@ def _clause_is_quoted_context(task: str, clause: _Clause) -> bool:
     if _MD_BLOCKQUOTE_LINE_RE.match(task[line_start : clause.start]):
         return True
 
-    # Enclosing Markdown code fences or multi-clause quote spans before clause.
+    # Enclosing Markdown code fences, inline code, or multi-clause quote spans before clause.
     prefix = task[: clause.start]
     if prefix.count("```") % 2 == 1 or prefix.count("~~~") % 2 == 1:
+        return True
+    if prefix.replace("```", "").count("`") % 2 == 1:
         return True
     if prefix.count('"') % 2 == 1:
         return True
@@ -1109,6 +1118,22 @@ def _clause_is_quoted_context(task: str, clause: _Clause) -> bool:
     if prefix.count("“") > prefix.count("”"):
         return True
     if prefix.count("„") > (prefix.count("“") + prefix.count("”")):
+        return True
+
+    # Unclosed non-word-internal single quotes (ordinary ' and typographic ‘/’) before clause.
+    ascii_single_quotes = 0
+    typo_single_open = 0
+    typo_single_close = 0
+    for pos in range(clause.start):
+        ch = task[pos]
+        if ch in _SINGLE_QUOTE_CHARS and not _is_word_internal_apostrophe(task, pos):
+            if ch == "'":
+                ascii_single_quotes += 1
+            elif ch == "‘":
+                typo_single_open += 1
+            elif ch == "’":
+                typo_single_close += 1
+    if ascii_single_quotes % 2 == 1 or typo_single_open > typo_single_close:
         return True
     return False
 
