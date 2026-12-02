@@ -10,3 +10,5 @@ __pycache__/
 # Local lock / temp persistence files
 *.lock
 .*.tmp
+/memory/store.jsonl
+/memory/store.jsonl.lock

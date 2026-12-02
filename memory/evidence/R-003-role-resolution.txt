@@ -1,0 +1,22 @@
+# evidence snapshot: R-003-role-resolution
+# source_commit: 0d46b81
+# source_path: memory_core/cli.py
+# source_file_sha256: c87188cc279f39466bd6ee854d113b98204f63841d9b0f8d4b78e0473d18dab8
+# selector: ('grep', 'TRUSTED_ROLE_ENV', 0, 14)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+TRUSTED_ROLE_ENV = "MEMORY_CORE_TRUSTED_ROLE"
+
+
+def _resolve_trusted_role() -> str:
+    """Role comes from the host environment, never from a CLI argument the agent can type.
+
+    This CLI is a trusted-local-user tool, not a security boundary: a caller with shell
+    access can still set the environment. Real isolation needs the host to own the process.
+    """
+    role = os.environ.get(TRUSTED_ROLE_ENV, "worker")
+    if role not in VALID_ROLES:
+        raise SystemExit(f"Invalid {TRUSTED_ROLE_ENV}: {role!r}")
+    return role
+
+

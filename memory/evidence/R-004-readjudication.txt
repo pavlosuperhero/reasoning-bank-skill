@@ -1,0 +1,21 @@
+# evidence snapshot: R-004-readjudication
+# source_commit: 6054800
+# source_path: evaluation/fixtures/applies_when/adjudication_g2_g4.json
+# source_file_sha256: 8a0b69f55f796161e806071ce33eaaa8e8fbf9cd065da107e608a77cfa089ba9
+# selector: ('lines', 1, 14)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+{
+ "contract_revision": "G2-G4 ordering (2.2/4)",
+ "basis": "scratch ordered-pipeline reading of 2.2, same author as the fixtures; NOT independent",
+ "total_changed": 20,
+ "verdict_changes": 12,
+ "reason_only_changes": 8,
+ "owner_reported_cases_changed": [
+  "N-02",
+  "N-03",
+  "B-01",
+  "B-02",
+  "T-01"
+ ],
+ "changes": [

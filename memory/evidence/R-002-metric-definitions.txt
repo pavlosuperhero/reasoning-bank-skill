@@ -1,0 +1,10 @@
+# evidence snapshot: R-002-metric-definitions
+# source_commit: 11170ac
+# source_path: trials/PREREGISTRATION.md
+# source_file_sha256: 8b6d3b90dd9eab4dcb332231c1967b523318a35250675e6b5244eadba9922363
+# selector: ('grep', 'Metric definitions', 0, 3)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+**Metric definitions.** `retrieval_recall` = expected IDs among candidates. `injected_recall` = expected IDs in `res.selected` (current_evidence). `historical_list_only_recall` = expected IDs in `res.historical` only. `historical_selected_union_list_recall` = expected IDs in `selected ∪ historical` in `historical_research` mode. The earlier "historical 46/49" was retrieval recall, mislabelled. Denominator is 49 expected record IDs over the 54 cases.
+
+**Evaluator commit.** The commit that introduces this amendment. Labels and thresholds are not changed to restore the old number.

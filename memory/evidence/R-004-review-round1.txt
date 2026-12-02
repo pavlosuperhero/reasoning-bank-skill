@@ -1,0 +1,31 @@
+# evidence snapshot: R-004-review-round1
+# source_commit: 37795f3
+# source_path: evaluation/fixtures/applies_when/review_round1.json
+# source_file_sha256: 2d835e37e6110947ccff774e13c9261581ada5a73b66b3a912746ff9db6b1c72
+# selector: ('lines', 1, 24)
+# Verbatim excerpt of the file at that commit. Not live code: it records what the evidence said.
+---
+{
+ "reviewed_commit": "fae0e02",
+ "reviewer": "fresh claude general-purpose subagent; spec + records + anonymised cases only; expected labels, origin, notes, groups, invariants and case ids hidden",
+ "independent_by_family": false,
+ "blind_to_expected": true,
+ "case_order_seed": 20261203,
+ "transcription_note": "Reviewer JSON was transcribed by hand into /tmp/v2_compare.json for comparison; the raw reviewer text is not archived here.",
+ "totals": {
+  "cases": 36,
+  "verdict_match": 33,
+  "reason_match": 31,
+  "ambiguity_flagged": 24,
+  "false_confirmations": 0,
+  "missed_verified": 0
+ },
+ "disagreements": [
+  {
+   "case": "S-04",
+   "blind_id": "Q05",
+   "expected": [
+    "excluded",
+    "explain_only"
+   ],
+   "reviewer": [

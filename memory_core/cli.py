@@ -12,8 +12,18 @@ import os
 from pathlib import Path
 import sys
 
-from memory_core.engine import EligibilityVerdict, MemoryIndex, WorktreeState
-from memory_core.store import CorruptStoreError, StaleDerivedCacheError, TransactionalMemoryStore
+from memory_core.engine import (
+    EligibilityVerdict,
+    MemoryIndex,
+    VALID_RESPONSE_SCHEMAS,
+    WorktreeState,
+)
+from memory_core.store import (
+    CorruptStoreError,
+    StaleDerivedCacheError,
+    TransactionalMemoryStore,
+    VALID_STORAGE_MODES,
+)
 from memory_core.writer import Proposal, VALID_ROLES
 
 
@@ -32,16 +42,41 @@ def _verdict_to_dict(v: EligibilityVerdict) -> dict:
 
 
 def _cmd_query(args: argparse.Namespace) -> int:
-    store = TransactionalMemoryStore(Path(args.store))
+    response_schema = args.response_schema
+    if response_schema == 2 and args.allow_unconfirmed_triggers:
+        print(
+            json.dumps(
+                {
+                    "status": "invalid_arguments",
+                    "response_schema_version": 2,
+                    "error": (
+                        "--allow-unconfirmed-triggers is not permitted with --response-schema 2; "
+                        "schema v2 requires explicit trigger confirmation for applicable_advice."
+                    ),
+                },
+                indent=2,
+            )
+        )
+        return 2
+    storage_mode = args.storage_mode
+    if storage_mode == "auto" and args.source_root:
+        storage_mode = "derived"
+    store = TransactionalMemoryStore(Path(args.store), storage_mode=storage_mode)
     source_root = Path(args.source_root) if args.source_root else (Path(args.repo) if args.repo else None)
     try:
         records, _ = store.load(source_root=source_root, verify_derived=True)
-        idx = store.build_index(source_root=source_root, verify_derived=True)
+        idx = MemoryIndex(records)
     except StaleDerivedCacheError as exc:
-        print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
+        err_payload: dict = {"status": "stale_derived_cache", "error": str(exc)}
+        if response_schema == 2:
+            err_payload = {"status": "stale_derived_cache", "response_schema_version": 2, "error": str(exc)}
+        print(json.dumps(err_payload, indent=2))
         return 2
     except CorruptStoreError as exc:
-        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        err_payload = {"status": "corrupt_store", "error": str(exc)}
+        if response_schema == 2:
+            err_payload = {"status": "corrupt_store", "response_schema_version": 2, "error": str(exc)}
+        print(json.dumps(err_payload, indent=2))
         return 4
 
     versions = _parse_versions(args.version or [])
@@ -78,27 +113,61 @@ def _cmd_query(args: argparse.Namespace) -> int:
         anchor_dominance=not args.no_anchor_dominance,
         relative_cutoff=args.relative_cutoff,
         require_trigger_confirmation=require_confirmation,
+        response_schema=response_schema,
     )
 
-    payload = {
-        "status": "ok",
-        "mode": res.mode,
-        "budget": {"max_records": args.max_records, "max_chars": args.max_chars},
-        "selected": [MemoryIndex.project_record(r) for r in res.selected],
-        "historical": [
-            {"record": MemoryIndex.project_record(rec), "verdict": _verdict_to_dict(verdict)}
-            for rec, verdict in res.historical
-        ],
-        "withheld": [_verdict_to_dict(v) for v in res.withheld],
-        "provenance_updates": res.provenance_updates,
-    }
+    if response_schema == 2:
+        payload = {
+            "status": "ok",
+            "response_schema_version": 2,
+            "mode": res.mode,
+            "budget": {
+                "max_records": args.max_records,
+                "max_chars": args.max_chars,
+                "used_records": res.used_records,
+                "used_chars": res.used_chars,
+            },
+            "selected": [
+                MemoryIndex.project_record_v2(
+                    rec,
+                    EligibilityVerdict(rec["id"], rec.get("status", "active"), "current", None, "verified_current"),
+                )
+                for rec in res.selected
+            ],
+            "applicable_advice": [
+                MemoryIndex.project_record_v2(rec, verdict, confirmation_basis="caller_asserted")
+                for rec, verdict in res.applicable_advice
+            ],
+            "historical": [
+                {"record": MemoryIndex.project_record_v2(rec, verdict), "verdict": _verdict_to_dict(verdict)}
+                for rec, verdict in res.historical
+            ],
+            "withheld": [_verdict_to_dict(v) for v in res.withheld],
+            "provenance_updates": res.provenance_updates,
+        }
+    else:
+        payload = {
+            "status": "ok",
+            "mode": res.mode,
+            "budget": {"max_records": args.max_records, "max_chars": args.max_chars},
+            "selected": [MemoryIndex.project_record(r) for r in res.selected],
+            "historical": [
+                {"record": MemoryIndex.project_record(rec), "verdict": _verdict_to_dict(verdict)}
+                for rec, verdict in res.historical
+            ],
+            "withheld": [_verdict_to_dict(v) for v in res.withheld],
+            "provenance_updates": res.provenance_updates,
+        }
     print(json.dumps(payload, indent=2, ensure_ascii=False))
     return 0
 
 
 def _cmd_get(args: argparse.Namespace) -> int:
     """Escalation path: return the full canonical record that `query` only projected."""
-    store = TransactionalMemoryStore(Path(args.store))
+    storage_mode = args.storage_mode
+    if storage_mode == "auto" and args.source_root:
+        storage_mode = "derived"
+    store = TransactionalMemoryStore(Path(args.store), storage_mode=storage_mode)
     source_root = Path(args.source_root) if args.source_root else None
     try:
         records, _ = store.load(source_root=source_root, verify_derived=True)
@@ -152,7 +221,7 @@ def _resolve_trusted_role() -> str:
 
 
 def _cmd_propose(args: argparse.Namespace) -> int:
-    store = TransactionalMemoryStore(Path(args.store))
+    store = TransactionalMemoryStore(Path(args.store), storage_mode=args.storage_mode)
     proposals = _load_proposals_arg(args.proposal_json)
     trusted_role = _resolve_trusted_role()
     try:
@@ -182,13 +251,16 @@ def _cmd_propose(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify_cache(args: argparse.Namespace) -> int:
-    store = TransactionalMemoryStore(Path(args.store))
+    store = TransactionalMemoryStore(Path(args.store), storage_mode="derived")
     source_root = Path(args.source_root) if args.source_root else None
     try:
         digests = store.verify_derived_cache(source_root=source_root)
     except StaleDerivedCacheError as exc:
         print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
         return 2
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
     print(json.dumps({"status": "ok", "derived_from": digests}, indent=2, ensure_ascii=False))
     return 0
 
@@ -206,8 +278,10 @@ def main(argv: list[str] | None = None) -> int:
 
     q = sub.add_parser("query", help="Run fail-closed retrieval and store-wide governance")
     q.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
+    q.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
+                   help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
     q.add_argument("--repo", help="Git worktree root used to compute live SHA-256 digests and missing paths")
-    q.add_argument("--source-root", help="Canonical YAML root for derived cache freshness check")
+    q.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
     q.add_argument("--task", required=True, help="Task description or query text")
     q.add_argument("--path", action="append", help="Exact repo-relative path anchor (repeatable)")
     q.add_argument("--symbol", action="append", help="Exact symbol anchor (repeatable)")
@@ -221,6 +295,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Opt out of the fail-closed default: episodes without a confirmed trigger may be selected",
     )
     q.add_argument("--mode", choices=("current_evidence", "historical_research"), default="current_evidence")
+    q.add_argument(
+        "--response-schema",
+        type=int,
+        choices=VALID_RESPONSE_SCHEMAS,
+        default=1,
+        help="Response JSON schema version (1=frozen v1 default; 2=Fact-only selected + applicable_advice)",
+    )
     q.add_argument("--max-records", type=int, default=3)
     q.add_argument("--max-chars", type=int, default=1800)
     q.add_argument("--relative-cutoff", type=float, default=0.60)
@@ -229,12 +310,16 @@ def main(argv: list[str] | None = None) -> int:
 
     g = sub.add_parser("get", help="Return the full record for an ID returned by query")
     g.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
-    g.add_argument("--source-root", help="Canonical YAML root for derived cache freshness check")
+    g.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
+                   help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
+    g.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
     g.add_argument("--id", required=True, help="Record ID")
     g.set_defaults(func=_cmd_get)
 
     p = sub.add_parser("propose", help="Apply proposals through TransactionalMemoryStore with role boundary")
     p.add_argument("--store", required=True, help="Path to canonical JSON store")
+    p.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
+                   help="Explicit storage mode (default: auto; derived targets reject direct writes)")
     p.add_argument("--proposal-json", required=True, help="Proposal JSON string or @/path/to/proposals.json")
     p.set_defaults(func=_cmd_propose)
 
