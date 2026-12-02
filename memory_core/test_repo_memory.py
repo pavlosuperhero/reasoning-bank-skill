@@ -138,6 +138,82 @@ class RepoMemoryTest(unittest.TestCase):
         res = subprocess.run(["git", "ls-files", "memory/store.jsonl"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(res.stdout.strip(), "")
 
+    def test_applies_when_rules_positive_negated_unrelated_and_unsupported_controls(self):
+        """Episodes carrying applies_when (R-005, R-007) pass positive checks and reject negative/unsupported controls."""
+        from memory_core import MemoryIndex, WorktreeState
+
+        idx = MemoryIndex(self.records)
+        state = WorktreeState.from_worktree(ROOT, self.records, confirmed_trigger_ids={"R-005", "R-007"})
+
+        def _claim(action: str, target: str, task: str, phrase: str) -> dict:
+            start = task.index(phrase)
+            return {
+                "action": action,
+                "target": target,
+                "polarity": "affirmed",
+                "intent": "change_request",
+                "temporal_scope": "current_task",
+                "witness": {"text": phrase, "start": start, "end": start + len(phrase)},
+            }
+
+        # R-005: positive, negated, unrelated, unsupported construction, and no-claim bypass resistance
+        pos_r5 = "Run the sealed holdout evaluation harness"
+        res = idx.query(pos_r5, state=state, response_schema=2,
+                        applicability_claims={"R-005": [_claim("perform", "sealed_holdout", pos_r5, "Run the sealed holdout")]})
+        self.assertEqual([r["id"] for r, _ in res.applicable_advice], ["R-005"])
+        self.assertEqual(res.confirmation_basis_by_id["R-005"], "deterministic_witness")
+        self.assertEqual(res.applicable_advice[0][1].eligibility_result, "historical_only")
+
+        neg_r5 = "Do not run the sealed holdout"
+        res_neg = idx.query(neg_r5, state=state, response_schema=2,
+                            applicability_claims={"R-005": [_claim("perform", "sealed_holdout", neg_r5, "run the sealed holdout")]})
+        self.assertEqual(res_neg.applicable_advice, [])
+        self.assertEqual(res_neg.applicability_traces["R-005"].applicability_verdict, "excluded")
+
+        unrel_r5 = "Run the logging benchmark for docs"
+        res_unrel = idx.query(unrel_r5, state=state, response_schema=2,
+                              applicability_claims={"R-005": [_claim("perform", "sealed_holdout", unrel_r5, "Run the logging")]})
+        self.assertEqual(res_unrel.applicable_advice, [])
+
+        unsup_r5 = '"Run the sealed holdout" is an example command'
+        res_unsup = idx.query(unsup_r5, state=state, response_schema=2,
+                              applicability_claims={"R-005": [_claim("perform", "sealed_holdout", unsup_r5, "Run the sealed holdout")]})
+        self.assertEqual(res_unsup.applicable_advice, [])
+        self.assertEqual(res_unsup.applicability_traces["R-005"].primary_reason, "unsupported_construction")
+
+        res_noclaim = idx.query(pos_r5, state=state, response_schema=2)
+        self.assertEqual(res_noclaim.applicable_advice, [])
+        self.assertEqual(res_noclaim.applicability_traces["R-005"].primary_reason, "no_witness")
+
+        # R-007: positive, negated, unrelated, unsupported construction, and no-claim bypass resistance
+        pos_r7 = "Verify the derived cache body integrity hashing"
+        res7 = idx.query(pos_r7, state=state, response_schema=2,
+                         applicability_claims={"R-007": [_claim("perform", "derived_cache", pos_r7, "Verify the derived cache")]})
+        self.assertEqual([r["id"] for r, _ in res7.applicable_advice], ["R-007"])
+        self.assertEqual(res7.confirmation_basis_by_id["R-007"], "deterministic_witness")
+        self.assertEqual(res7.applicable_advice[0][1].eligibility_result, "historical_only")
+
+        neg_r7 = "Do not rebuild the derived cache"
+        res7_neg = idx.query(neg_r7, state=state, response_schema=2,
+                             applicability_claims={"R-007": [_claim("perform", "derived_cache", neg_r7, "rebuild the derived cache")]})
+        self.assertEqual(res7_neg.applicable_advice, [])
+        self.assertEqual(res7_neg.applicability_traces["R-007"].applicability_verdict, "excluded")
+
+        unrel_r7 = "Rebuild the CSS bundle for docs"
+        res7_unrel = idx.query(unrel_r7, state=state, response_schema=2,
+                               applicability_claims={"R-007": [_claim("perform", "derived_cache", unrel_r7, "Rebuild the CSS")]})
+        self.assertEqual(res7_unrel.applicable_advice, [])
+
+        unsup_r7 = "Stop rebuilding the derived cache"
+        res7_unsup = idx.query(unsup_r7, state=state, response_schema=2,
+                               applicability_claims={"R-007": [_claim("perform", "derived_cache", unsup_r7, "rebuilding the derived cache")]})
+        self.assertEqual(res7_unsup.applicable_advice, [])
+        self.assertEqual(res7_unsup.applicability_traces["R-007"].primary_reason, "unsupported_construction")
+
+        res7_noclaim = idx.query(pos_r7, state=state, response_schema=2)
+        self.assertEqual(res7_noclaim.applicable_advice, [])
+        self.assertEqual(res7_noclaim.applicability_traces["R-007"].primary_reason, "no_witness")
+
 
 def _documented_commands() -> list[list[str]]:
     """Every `python3 -m memory_core.cli ...` command quoted in AGENTS.md, as an argv list, with placeholders filled in."""
