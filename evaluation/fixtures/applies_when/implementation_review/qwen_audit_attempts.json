@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "audit_kind": "independent_read_only_verifier_audit_ledger",
+  "reviewer_model": "qwen/qwen3.6-35b-a3b",
+  "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+  "audited_implementation_commit": "6bdcdfe3980e4c2adbada3912f5f679be2da2a3d",
+  "audited_files_sha256": {
+    "memory_core/applies_when.py": "67996b1e7138701ebd58c41bd269342928d4251e3b21ea63551a9bba9d95a909",
+    "memory_core/CONTRACT_v2_applies_when.md": "f7a7be1d3024748ff8ec0c7e9382dabaa04e901c1ae8a8904130d8de11a9695a"
+  },
+  "final_structured_audit_completed_cleanly": false,
+  "independent_audit_status": "INCOMPLETE",
+  "preservation_failure_disclosure": "Raw JSON responses from Attempts 1 and 2 were overwritten by subsequent runs before attempt-level archiving was introduced. Missing raw bodies are NOT fabricated; exact token usage, finish_reason='length', wall time, and logged excerpts are retained. Attempts 3 and 4 raw JSON responses are preserved verbatim.",
+  "honest_status_summary": "INCOMPLETE. All 4 Qwen3.6-35B-A3B attempts terminated with finish_reason='length' because LM Studio kept model thinking enabled. Attempts 1-3 emitted 0 content chars (all completion tokens consumed by reasoning_content; Attempt 2 entered a greedy repetition loop at temperature=0.0). Attempt 4 emitted 2,374 chars of structured JSON covering 3 findings (BUG-01, BUG-02, EDGE-03) before truncating mid-string in EDGE-03. Mechanically refuting the 7 findings extracted from incomplete Attempts 3 and 4 does not establish that the overall audit completed.",
+  "totals_across_all_attempts": {
+    "attempt_count": 4,
+    "completed_stop_count": 0,
+    "truncated_length_count": 4,
+    "total_prompt_tokens": 90554,
+    "total_completion_tokens": 28384,
+    "total_reasoning_tokens": 26572,
+    "total_tokens": 118938,
+    "total_wall_seconds": 596.65
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "requested_config": {
+        "model": "qwen/qwen3.6-35b-a3b",
+        "temperature": 0.0,
+        "max_tokens": 4096,
+        "prompt_scope": "full_contract_and_impl"
+      },
+      "effective_config": {
+        "thinking_enabled": true,
+        "max_tokens": 4096
+      },
+      "finish_reason": "length",
+      "outcome": "truncated_in_reasoning_zero_content",
+      "prompt_tokens": 30175,
+      "completion_tokens": 4096,
+      "reasoning_tokens": 3886,
+      "total_tokens": 34271,
+      "content_chars": 0,
+      "wall_seconds": 111.76,
+      "raw_preservation_status": "overwritten_by_attempt_2_before_ledger_preservation; exact usage, finish_reason, wall_seconds, and tail excerpt preserved in orchestrator logs"
+    },
+    {
+      "attempt": 2,
+      "requested_config": {
+        "model": "qwen/qwen3.6-35b-a3b",
+        "temperature": 0.0,
+        "max_tokens": 12000,
+        "prompt_scope": "full_contract_and_impl"
+      },
+      "effective_config": {
+        "thinking_enabled": true,
+        "max_tokens": 12000
+      },
+      "finish_reason": "length",
+      "outcome": "greedy_repetition_loop_in_reasoning_zero_content",
+      "prompt_tokens": 30175,
+      "completion_tokens": 12000,
+      "reasoning_tokens": 11283,
+      "total_tokens": 42175,
+      "content_chars": 0,
+      "wall_seconds": 253.33,
+      "raw_preservation_status": "overwritten_by_attempt_3_before_ledger_preservation; exact usage, finish_reason, wall_seconds, and reasoning excerpts preserved in orchestrator logs"
+    },
+    {
+      "attempt": 3,
+      "requested_config": {
+        "model": "qwen/qwen3.6-35b-a3b",
+        "temperature": 0.2,
+        "presence_penalty": 0.4,
+        "frequency_penalty": 0.4,
+        "max_tokens": 4096,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "prompt_scope": "focused_checklist_and_impl"
+      },
+      "effective_config": {
+        "thinking_enabled": true,
+        "note": "LM Studio ignored chat_template_kwargs.enable_thinking=False; reasoning remained enabled",
+        "max_tokens": 4096
+      },
+      "finish_reason": "length",
+      "outcome": "truncated_at_end_of_reasoning_zero_content",
+      "prompt_tokens": 15129,
+      "completion_tokens": 4096,
+      "reasoning_tokens": 4037,
+      "total_tokens": 19225,
+      "content_chars": 0,
+      "wall_seconds": 79.04,
+      "raw_artifact_path": "evaluation/fixtures/applies_when/implementation_review/qwen_audit_attempt3_truncated.json"
+    },
+    {
+      "attempt": 4,
+      "requested_config": {
+        "model": "qwen/qwen3.6-35b-a3b",
+        "temperature": 0.2,
+        "presence_penalty": 0.4,
+        "frequency_penalty": 0.4,
+        "max_tokens": 8192,
+        "prompt_scope": "focused_checklist_and_impl_brief_reasoning_request"
+      },
+      "effective_config": {
+        "thinking_enabled": true,
+        "max_tokens": 8192
+      },
+      "finish_reason": "length",
+      "outcome": "partial_structured_json_emitted_then_truncated_in_EDGE_03",
+      "prompt_tokens": 15075,
+      "completion_tokens": 8192,
+      "reasoning_tokens": 7366,
+      "total_tokens": 23267,
+      "content_chars": 2374,
+      "wall_seconds": 152.52,
+      "raw_artifact_path": "evaluation/fixtures/applies_when/implementation_review/qwen_audit_attempt4_raw.json"
+    }
+  ]
+}

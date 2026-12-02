@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "defect_id": "GATE2-DEFECT-02",
+  "title": "Multi-clause spans enclosed in single quotes, typographic single quotes, or Markdown inline backticks bypassed Stage 5b quotation check",
+  "contract_ref": "memory_core/CONTRACT_v2_applies_when.md §2.3.2 (line 191: quoted text is not supported)",
+  "discovered_on_commit": "a0f7baaa38c6fa119d3b6b84fc9521a79597cff5",
+  "discovered_on_file_sha256": {
+    "memory_core/applies_when.py": "222264f350dc02fb1e2fd00645fabafafab43f8db21bde7347e66986759ad8df"
+  },
+  "reproducers": [
+    {
+      "name": "single_quote_multiclause",
+      "record_id": "R-002",
+      "task": "'First note. Change proposal scoring.'",
+      "witness": {
+        "text": "Change proposal scoring",
+        "start": 13,
+        "end": 36
+      },
+      "expected": ["unconfirmed", "unsupported_construction"],
+      "observed_buggy_output": ["verified", "ok"]
+    },
+    {
+      "name": "typo_single_quote_multiclause",
+      "record_id": "R-002",
+      "task": "‘First note. Change proposal scoring.’",
+      "witness": {
+        "text": "Change proposal scoring",
+        "start": 13,
+        "end": 36
+      },
+      "expected": ["unconfirmed", "unsupported_construction"],
+      "observed_buggy_output": ["verified", "ok"]
+    },
+    {
+      "name": "md_inline_code_multiclause",
+      "record_id": "R-002",
+      "task": "`First note. Change proposal scoring.`",
+      "witness": {
+        "text": "Change proposal scoring",
+        "start": 13,
+        "end": 36
+      },
+      "expected": ["unconfirmed", "unsupported_construction"],
+      "observed_buggy_output": ["verified", "ok"]
+    }
+  ],
+  "root_cause": "_clause_is_quoted_context checked enclosing double quotes, guillemets, and fenced code blocks across preceding clauses, but omitted unclosed non-word-internal single quotes (', ‘/’) and inline backticks (`) in the prefix before clause.start."
+}

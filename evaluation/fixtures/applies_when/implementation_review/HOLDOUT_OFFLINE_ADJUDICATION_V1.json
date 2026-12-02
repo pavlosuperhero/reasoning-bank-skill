@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "adjudication_id": "GATE2-HOLDOUT-V1-OFFLINE-ADJUDICATION",
+  "corpus_id": "sealed_holdout_v1",
+  "holdout_status": "PERMANENTLY_SPENT",
+  "original_automated_verdict": "BLOCKED",
+  "original_automated_score": "116/120",
+  "adjudicated_gate2_verdict": "PASS_BY_ADJUDICATION",
+  "independent_qwen_audit_status": "INCOMPLETE",
+  "pinned_digests_verified_unchanged": {
+    "implementation_commit_sha": "884758e99d9cbc36dae883c8c64c04cbbaa01363",
+    "evaluation_candidate_sha": "4c04efb14569020d6769b52d642f77dc0977093f",
+    "verifier_sha256": "213bc6295ac40112cb39154dc35ab705d9393dac0b0ea86e36251a536d761b5f",
+    "original_harness_sha256": "6dc27a213706eea244112c994927b5e50c716f8c792eec8c04e0a2bb94052de0",
+    "sealed_holdout_manifest_sha256": "23a840b4bfa4417d3f123be31a3f4e3746a129f7f4aa9dace36a1e75bddebd01",
+    "sealed_acceptance_partition_sha256": "7a494b9e7cb6e594b1014b626d9eeb918361bf1064c7bd5f23acb3500146cd47",
+    "run_archive_sha256_manifest": "746bed5e2c5ceaa7c396e70b5e1a2c93ef8d5dd9934ea36451381022f16b647f",
+    "holdout_run_manifest_sha256": "52d57f8ec06697b385a7f9c5bb84f06f43b9a8161f03a86d461eaa82225bcbaa",
+    "holdout_run_raw_sha256": "26b19287a10f57c4ed53a152971b36eabe7442d9f05fe7ef0e687f2c556d18ed",
+    "holdout_summary_sha256": "f66caf077764e4c9de98f7e9a9cc7d2d9a13afacc07931194fa56"
+  },
+  "harness_schema_mismatch": {
+    "affected_case_ids": ["H-114", "H-115", "H-116", "H-117"],
+    "sealed_partition_representation": {
+      "H-114": {"verdict": "unconfirmed", "reason": "binding_failed"},
+      "H-115": {"verdict": "unconfirmed", "reason": "binding_failed"},
+      "H-116": {"verdict": "unconfirmed", "reason": "binding_failed"},
+      "H-117": {"verdict": "unconfirmed", "reason": "binding_failed"}
+    },
+    "harness_bug_mechanism": "evaluation/run_applies_when_holdout.py (at SHA 6dc27a21...) evaluated tuple(deferred_profiles[cid]['deterministic_v2_fail_closed_expected']), which assumed a 2-element list. Because sealed_holdout_v1/acceptance_partition.json serialized the expectation as a JSON object {'verdict': 'unconfirmed', 'reason': 'binding_failed'}, tuple(...) iterated over the object keys ('verdict', 'reason') instead of its values.",
+    "preserved_raw_verifier_outputs": {
+      "H-114": {"actual": ["unconfirmed", "binding_failed"], "stage_reached": 5, "confirmation_basis": null, "determinism_ok": true, "host_invariance_ok": true, "immutability_ok": true, "stage6_leakage": false},
+      "H-115": {"actual": ["unconfirmed", "binding_failed"], "stage_reached": 5, "confirmation_basis": null, "determinism_ok": true, "host_invariance_ok": true, "immutability_ok": true, "stage6_leakage": false},
+      "H-116": {"actual": ["unconfirmed", "binding_failed"], "stage_reached": 5, "confirmation_basis": null, "determinism_ok": true, "host_invariance_ok": true, "immutability_ok": true, "stage6_leakage": false},
+      "H-117": {"actual": ["unconfirmed", "binding_failed"], "stage_reached": 5, "confirmation_basis": null, "determinism_ok": true, "host_invariance_ok": true, "immutability_ok": true, "stage6_leakage": false}
+    }
+  },
+  "offline_rescore_without_verifier_invocation": {
+    "total_preregistered_cases": 120,
+    "executed_cases": 120,
+    "execution_errors": 0,
+    "not_executed_due_to_stop_rule": 0,
+    "direct_exact_matches": "116/116",
+    "deferred_exact_matches": "4/4",
+    "combined_exact_matches": "120/120",
+    "false_confirmations": "0/93",
+    "missed_confirmations": "0/27",
+    "determinism_violations": "0/120",
+    "host_invariance_violations": "0/120",
+    "mutation_violations": "0/120",
+    "stage6_leakage_violations": "0/120"
+  },
+  "integrity_confirmations": {
+    "implementation_modified": false,
+    "holdout_labels_or_partition_modified": false,
+    "acceptance_thresholds_modified": false,
+    "raw_execution_outputs_modified": false,
+    "spent_holdout_rerun": false,
+    "original_blocked_verdict_preserved_as_historical_evidence": true
+  }
+}

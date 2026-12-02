@@ -1,0 +1,39 @@
+{
+  "proposal_status": "PROPOSED_FOR_REVIEWED_PR_ADOPTION",
+  "target_store": "memory/episodes.jsonl",
+  "episode": {
+    "id": "R-005",
+    "type": "episode",
+    "status": "historical_observation",
+    "scope": "Designing or running an automated evaluation harness against an independently authored sealed holdout",
+    "trigger": "Evaluating a frozen implementation against a separately authored or sealed fixture partition without validating the complete fixture schema before execution.",
+    "observation": "During the Gate 2 one-shot holdout evaluation of deterministic_v2 (commit 4c04efb, verifier SHA 213bc629), all 120/120 holdout cases executed with 0 false confirmations (0/93), 0 missed confirmations (0/27), and 116/116 direct exact matches, yet the automated harness returned BLOCKED (116/120, 0/4 deferred). The 4 deferred cases (H-114..H-117) all returned ('unconfirmed', 'binding_failed'), matching the sealed expectations, but the harness parsed expected pairs as ['verdict', 'reason'] because the sealed acceptance_partition.json serialized deterministic_v2_fail_closed_expected as an object {'verdict': ..., 'reason': ...} while the harness called tuple(...) assuming a 2-element list.",
+    "cause": {
+      "confidence": "high",
+      "explanation": "Independently valid component outputs (a valid verifier and a valid sealed partition) still produce an incorrect acceptance decision when the evaluator and fixture schema disagree on serialization shape. Calling tuple() on a Python dict silently iterates over its keys instead of raising a schema error."
+    },
+    "action": "Validate the complete evaluation input contract (partition structure, expectation representation, required keys, and closed verdict/reason vocabularies) fail-closed before executing case 0 or spending a sealed holdout. Add synthetic harness tests covering both valid serialization shapes and malformed schemas/partitions.",
+    "verification_and_limits": "Reproduced offline against preserved run archive holdout_run_v1 (RUN_SHA256 746bed5e) and pinned sealed acceptance_partition.json (SHA 7a494b9e) without rerunning the spent holdout. Fixed in evaluation/run_applies_when_holdout.py (commit 8b57ffa) with 5 synthetic regression tests in evaluation/test_applies_when_holdout_harness.py. This lesson applies to evaluation harness design and does not waive holdout spending or post-hoc tuning prohibitions.",
+    "sources": [
+      {
+        "label": "Preserved automated BLOCKED summary (holdout_run_v1)",
+        "path": "evaluation/fixtures/applies_when/holdout_run_v1/holdout_summary.json",
+        "sha256": "f66caf077764e4c9de98f7e9a9cc7d2d9a13afacc07931194fa56"
+      },
+      {
+        "label": "Preserved raw holdout outputs (holdout_run_v1)",
+        "path": "evaluation/fixtures/applies_when/holdout_run_v1/holdout_run_raw.jsonl",
+        "sha256": "26b19287a10f57c4ed53a152971b36eabe7442d9f05fe7ef0e687f2c556d18ed"
+      },
+      {
+        "label": "Owner offline adjudication artifact",
+        "path": "evaluation/fixtures/applies_when/implementation_review/HOLDOUT_OFFLINE_ADJUDICATION_V1.json"
+      },
+      {
+        "label": "Hardened harness schema validation (commit 8b57ffa)",
+        "path": "evaluation/run_applies_when_holdout.py",
+        "sha256": "beca410432a8fe92a5bcbd8cfb393cb616f92e8c9e4baa1a8a36d49ef67fb71b"
+      }
+    ]
+  }
+}
