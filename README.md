@@ -9,6 +9,14 @@ A portable [Agent Skill](https://agentskills.io/specification) and stdlib-only d
 
 ---
 
+## Our North Star
+
+Make engineering experience a durable, transferable asset rather than something lost between people, projects, and AI sessions.
+
+No team should have to repeatedly rediscover knowledge it has already earned.
+
+Provide an open, accessible practice for accumulating, verifying, maintaining, and reusing experience, independent of any particular AI model, vendor, or tool.
+
 ## How It Works
 
 ```mermaid
