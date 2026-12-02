@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "started_at_utc": "2026-12-02T11:22:40.458137+00:00",
+  "finished_at_utc": "2026-12-02T11:22:40.511653+00:00",
+  "profile": "deterministic_v2",
+  "stop_on_safety_violation": true,
+  "environment": {
+    "python_version": "3.14.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64"
+  },
+  "integrity": {
+    "verifier_sha256": "213bc6295ac40112cb39154dc35ab705d9393dac0b0ea86e36251a536d761b5f",
+    "holdout_manifest_sha256": "23a840b4bfa4417d3f123be31a3f4e3746a129f7f4aa9dace36a1e75bddebd01",
+    "verified_holdout_files": {
+      "records.jsonl": "4cd715b8a91543bb4a66549e216dc413486d5d90ca65cca5268598628c03d9a6",
+      "cases.jsonl": "7b798141c579fbe8c5d4ae5c511e6611d237a162819b1d1022fdd44ff80832fd",
+      "acceptance_partition.json": "7a494b9e7cb6e594b1014b626d9eeb918361bf1064c7bd5f23acb3500146cd47",
+      "LABEL_REVIEW_RECEIPT.json": "836b69f08e1bb51b0895e0f092ab7d66248a51940170879258158058d7153d09",
+      "PROVENANCE_RECEIPT.json": "5c9bc38959e96259ec39d38d55b02bee2d62bc321bb6a92b2c0b1a46e55ca7ef"
+    }
+  },
+  "harness_sha256": "6dc27a213706eea244112c994927b5e50c716f8c792eec8c04e0a2bb94052de0"
+}

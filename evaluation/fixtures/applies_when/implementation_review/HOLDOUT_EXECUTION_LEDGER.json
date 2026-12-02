@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "corpus_id": "sealed_holdout_v1",
+  "holdout_status": "PERMANENTLY_SPENT",
+  "owner_authorization": "One-shot execution explicitly authorized by owner on 2026-12-02 under preregistered policy.",
+  "executed_shas": {
+    "implementation_commit_sha": "884758e99d9cbc36dae883c8c64c04cbbaa01363",
+    "evaluation_candidate_sha": "4c04efb14569020d6769b52d642f77dc0977093f",
+    "verifier_sha256": "213bc6295ac40112cb39154dc35ab705d9393dac0b0ea86e36251a536d761b5f",
+    "harness_sha256": "6dc27a213706eea244112c994927b5e50c716f8c792eec8c04e0a2bb94052de0",
+    "contract_sha256": "f7a7be1d3024748ff8ec0c7e9382dabaa04e901c1ae8a8904130d8de11a9695a",
+    "dev_frozen_manifest_sha256": "9954efbd64471239d6bc80d0f5a033fdc01c4380ef0dee7fcbb8113288a55040",
+    "holdout_manifest_sha256": "23a840b4bfa4417d3f123be31a3f4e3746a129f7f4aa9dace36a1e75bddebd01"
+  },
+  "archive_dir": "evaluation/fixtures/applies_when/holdout_run_v1",
+  "archive_run_sha256_path": "evaluation/fixtures/applies_when/holdout_run_v1/RUN_SHA256.json",
+  "archive_run_sha256_digest": "746bed5e2c5ceaa7c396e70b5e1a2c93ef8d5dd9934ea36451381022f16b647f",
+  "frozen_policy_verdict": "BLOCKED",
+  "stopped_early": false,
+  "independent_qwen_audit_status": "INCOMPLETE",
+  "adjudication_note": "All 120/120 cases executed with 0 execution errors, 0 false confirmations (0/93), 0 missed confirmations (0/27), 0 determinism/host-invariance/mutation/Stage-6 violations, and 116/116 exact matches on the direct deterministic_v2 partition. All 4 deferred_host_confirmation cases (H-114..H-117) returned actual=('unconfirmed', 'binding_failed') at stage 5, but the frozen harness scored them 0/4 because sealed_holdout_v1/acceptance_partition.json encoded deterministic_v2_fail_closed_expected as a dict {'verdict': ..., 'reason': ...} instead of a 2-element list, causing tuple(...) to extract the dict keys ['verdict', 'reason']. Result preserved verbatim without rerunning; awaiting owner adjudication."
+}
