@@ -366,6 +366,66 @@ class AppliesWhenPropertiesTest(unittest.TestCase):
                 )
                 self.assertEqual(res.stage_reached, 5)
 
+    def test_quoted_text_rejected_at_stage5b_including_trimmed_witnesses(self) -> None:
+        # Exact GATE2-DEFECT-01 counterexample and quoting variants (EN, UK, typographic, Markdown).
+        quoted_cases = [
+            ('"Change proposal scoring"', "Change proposal scoring"),
+            ('"Change proposal scoring"', '"Change proposal scoring"'),
+            ("'Change proposal scoring'", "Change proposal scoring"),
+            ("“Change proposal scoring”", "Change proposal scoring"),
+            ("‘Change proposal scoring’", "Change proposal scoring"),
+            ("«Змінити підрахунок proposal scoring»", "Змінити підрахунок proposal scoring"),
+            ("„Змінити підрахунок proposal scoring“", "Змінити підрахунок proposal scoring"),
+            ("`Change proposal scoring`", "Change proposal scoring"),
+            ("```\nChange proposal scoring\n```", "Change proposal scoring"),
+            ("```\nNote.\nChange proposal scoring\n```", "Change proposal scoring"),
+            ("> Change proposal scoring", "Change proposal scoring"),
+            ("> Note; Change proposal scoring", "Change proposal scoring"),
+            ('Change "proposal scoring"', 'Change "proposal scoring"'),
+            ('"First note. Change proposal scoring."', "Change proposal scoring"),
+            ("«Перша нотатка. Змінити підрахунок proposal scoring.»", "Змінити підрахунок proposal scoring"),
+        ]
+        for task, wit in quoted_cases:
+            with self.subTest(task=task, wit=wit):
+                res = aw.verify_applicability(
+                    self.r002,
+                    task,
+                    task_sha256=aw.compute_task_sha256(task),
+                    claims=[_make_claim(task, wit)],
+                )
+                self.assertEqual(
+                    (res.applicability_verdict, res.primary_reason),
+                    ("unconfirmed", "unsupported_construction"),
+                )
+                self.assertEqual(res.stage_reached, 5)
+
+        # Stage 3 precedence must remain intact for negated quoted text.
+        neg_quoted = '"Do not change proposal scoring"'
+        res_neg = aw.verify_applicability(
+            self.r002,
+            neg_quoted,
+            task_sha256=aw.compute_task_sha256(neg_quoted),
+            claims=[_make_claim(neg_quoted, "Do not change proposal scoring")],
+        )
+        self.assertEqual(
+            (res_neg.applicability_verdict, res_neg.primary_reason),
+            ("excluded", "negated"),
+        )
+        self.assertEqual(res_neg.stage_reached, 3)
+
+        # Word-internal apostrophes (contractions) must not be misclassified as quotes.
+        contraction_task = "Don't change logging; change proposal scoring"
+        res_ok = aw.verify_applicability(
+            self.r002,
+            contraction_task,
+            task_sha256=aw.compute_task_sha256(contraction_task),
+            claims=[_make_claim(contraction_task, "change proposal scoring")],
+        )
+        self.assertEqual(
+            (res_ok.applicability_verdict, res_ok.primary_reason),
+            ("verified", "ok"),
+        )
+
     def test_stage4b_precedence_4ba_over_4bc_over_4bb(self) -> None:
         # 4b(a) + 4b(c) + 4b(b) all present -> 4b(a) contradicting_claims wins.
         task_all = "Change proposal scoring. Actually, cancel that. Do not change proposal scoring."

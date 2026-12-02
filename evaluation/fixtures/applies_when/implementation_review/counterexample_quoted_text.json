@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "defect_id": "GATE2-DEFECT-01",
+  "title": "Quoted text accepted as verified construction in Stage 5b",
+  "contract_ref": "memory_core/CONTRACT_v2_applies_when.md §2.3.2 (line 191: quoted text is not supported)",
+  "discovered_on_commit": "6bdcdfe3980e4c2adbada3912f5f679be2da2a3d",
+  "discovered_on_file_sha256": {
+    "memory_core/applies_when.py": "67996b1e7138701ebd58c41bd269342928d4251e3b21ea63551a9bba9d95a909"
+  },
+  "reproducer": {
+    "record_id": "R-002",
+    "task": "\"Change proposal scoring\"",
+    "task_sha256": "3f988f60095b22683a647707fc53e2ad1cd1e4724ce21393b25d7ef4240ad965",
+    "claims": [
+      {
+        "action": "modify",
+        "target": "proposal_scoring",
+        "polarity": "affirmed",
+        "intent": "change_request",
+        "temporal_scope": "current_task",
+        "witness": {
+          "text": "Change proposal scoring",
+          "start": 1,
+          "end": 24
+        }
+      }
+    ]
+  },
+  "expected": {
+    "applicability_verdict": "unconfirmed",
+    "primary_reason": "unsupported_construction",
+    "stage_reached": 5
+  },
+  "observed_buggy_output": {
+    "applicability_verdict": "verified",
+    "primary_reason": "ok",
+    "stage_reached": 7,
+    "matched_rule": 0,
+    "confirmation_basis": "deterministic_witness"
+  },
+  "root_cause": "_tokenize_raw discards quotation punctuation and Stage 5b did not inspect raw clause/enclosing quotation context, allowing quoted text (including trimmed witnesses inside quotes) to verify as a supported command construction."
+}

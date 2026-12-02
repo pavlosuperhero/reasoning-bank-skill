@@ -75,6 +75,11 @@ _ALLOWED_LEXICON_KEYS: frozenset[str] = frozenset({"actions", "targets"})
 _ALLOWED_LANGS: frozenset[str] = frozenset({"en", "uk"})
 _TARGET_ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _CLAUSE_PUNCT_SEPARATORS: frozenset[str] = frozenset({";", ".", "!", "?"})
+_DIRECT_QUOTE_CHARS: frozenset[str] = frozenset(
+    {'"', "`", "“", "”", "„", "‟", "«", "»"}
+)
+_SINGLE_QUOTE_CHARS: frozenset[str] = frozenset({"'", "‘", "’"})
+_MD_BLOCKQUOTE_LINE_RE = re.compile(r"(?:^|\n)[ \t]*>")
 
 # Stage-local reason priority (lower integer = higher priority).
 _STAGE_REASON_PRIORITY: Mapping[int, Mapping[str, int]] = MappingProxyType(
@@ -1065,6 +1070,49 @@ def _map_exclude_reason(conjunction: Mapping[str, str]) -> str:
     return "scope_mismatch"
 
 
+def _clause_is_quoted_context(task: str, clause: _Clause) -> bool:
+    """Return True if the containing clause is quoted text (§2.3.2).
+
+    Detects ordinary, typographic, Ukrainian, and Markdown quoting inside the
+    clause or enclosing the clause across clause separators, while preserving
+    word-internal apostrophes (e.g. ``don't``, Ukrainian ``об'єкт``).
+    """
+    clause_text = task[clause.start : clause.end]
+    if any(ch in _DIRECT_QUOTE_CHARS for ch in clause_text):
+        return True
+
+    # Non-word-internal single quotes inside the clause.
+    n_task = len(task)
+    for pos in range(clause.start, clause.end):
+        ch = task[pos]
+        if ch in _SINGLE_QUOTE_CHARS:
+            prev_word = pos > 0 and _is_word_cont_char(task[pos - 1])
+            next_word = pos + 1 < n_task and _is_word_start_char(task[pos + 1])
+            if not (prev_word and next_word):
+                return True
+
+    # Markdown blockquote marker `>` on the line containing the clause.
+    if _MD_BLOCKQUOTE_LINE_RE.search(clause_text):
+        return True
+    line_start = task.rfind("\n", 0, clause.start) + 1
+    if _MD_BLOCKQUOTE_LINE_RE.match(task[line_start : clause.start]):
+        return True
+
+    # Enclosing Markdown code fences or multi-clause quote spans before clause.
+    prefix = task[: clause.start]
+    if prefix.count("```") % 2 == 1 or prefix.count("~~~") % 2 == 1:
+        return True
+    if prefix.count('"') % 2 == 1:
+        return True
+    if prefix.count("«") > prefix.count("»"):
+        return True
+    if prefix.count("“") > prefix.count("”"):
+        return True
+    if prefix.count("„") > (prefix.count("“") + prefix.count("”")):
+        return True
+    return False
+
+
 def _terminal_result(
     *,
     verdict: Verdict,
@@ -1481,6 +1529,18 @@ def verify_applicability(
             continue
 
         clause = covered[0]
+        # 1b. Quoted text is not a supported construction (§2.3.2).
+        if _clause_is_quoted_context(task, clause):
+            rejected_by_idx[idx] = ClaimReason(
+                claim_index=idx,
+                stage=5,
+                verdict="unconfirmed",
+                claim_reason="unsupported_construction",
+                action=action,
+                target=target,
+            )
+            continue
+
         # Map witness matches to clause token indices by exact raw offset.
         act_m = action_matches[0]
         tgt_m = target_matches[0]
