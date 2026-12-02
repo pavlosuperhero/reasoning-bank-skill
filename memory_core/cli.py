@@ -58,6 +58,23 @@ def _cmd_query(args: argparse.Namespace) -> int:
             )
         )
         return 2
+    claims = None
+    if args.claims_json is not None:
+        try:
+            if response_schema != 2:
+                raise ValueError("--claims-json requires --response-schema 2")
+            raw = args.claims_json
+            if raw.startswith("@"):
+                raw = Path(raw[1:]).read_text(encoding="utf-8")
+            claims = json.loads(raw)
+            if not isinstance(claims, dict) or not all(isinstance(v, list) for v in claims.values()):
+                raise ValueError("expected a JSON object mapping episode IDs to claim arrays")
+        except (ValueError, OSError, RecursionError) as exc:
+            error = {"status": "invalid_arguments", "error": str(exc)}
+            if response_schema == 2:
+                error["response_schema_version"] = 2
+            print(json.dumps(error, indent=2))
+            return 2
     storage_mode = args.storage_mode
     if storage_mode == "auto" and args.source_root:
         storage_mode = "derived"
@@ -114,6 +131,7 @@ def _cmd_query(args: argparse.Namespace) -> int:
         relative_cutoff=args.relative_cutoff,
         require_trigger_confirmation=require_confirmation,
         response_schema=response_schema,
+        applicability_claims=claims,
     )
 
     if response_schema == 2:
@@ -135,7 +153,7 @@ def _cmd_query(args: argparse.Namespace) -> int:
                 for rec in res.selected
             ],
             "applicable_advice": [
-                MemoryIndex.project_record_v2(rec, verdict, confirmation_basis="caller_asserted")
+                MemoryIndex.project_record_v2(rec, verdict, confirmation_basis=res.confirmation_basis_by_id[rec["id"]])
                 for rec, verdict in res.applicable_advice
             ],
             "historical": [
@@ -288,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--version", action="append", help="Verified runtime/tool version as tool=ver (repeatable)")
     q.add_argument("--changed", action="append", help="Known modified/dirty repo-relative path (repeatable)")
     q.add_argument("--trigger-absent", action="append", help="Episode ID whose trigger is absent (repeatable)")
+    q.add_argument("--claims-json", help="Schema 2 Step A claims by episode ID, as JSON or @path")
     q.add_argument("--confirm-trigger", action="append", help="Episode ID whose trigger is confirmed (repeatable)")
     q.add_argument(
         "--allow-unconfirmed-triggers",
