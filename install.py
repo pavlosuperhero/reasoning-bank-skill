@@ -17,13 +17,14 @@ MEMORY_CORE_SRC = REPO_ROOT / "memory_core"
 MEMORY_CORE_RUNTIME_FILES: tuple[str, ...] = (
     "__init__.py",
     "engine.py",
+    "applies_when.py",
     "writer.py",
     "store.py",
     "cli.py",
 )
 CLI_LAUNCHER_CONTENT = (
     "#!/usr/bin/env python3\n"
-    '"""Bundled stdlib Memory Core v1 CLI launcher for the reasoning-bank skill."""\n'
+    '"""Bundled stdlib Memory Core CLI launcher for the reasoning-bank skill."""\n'
     "from pathlib import Path\n"
     "import sys\n\n"
     "sys.path.insert(0, str(Path(__file__).resolve().parent))\n"
@@ -138,6 +139,9 @@ def _planned_bundle_files(dest_skill_md: Path, *, include_core: bool) -> list[tu
         core_dest = scripts_dir / "memory_core"
         for fname in MEMORY_CORE_RUNTIME_FILES:
             files.append((core_dest / fname, (MEMORY_CORE_SRC / fname).read_bytes(), False))
+        # Keep the builder's relative import path to its sibling memory_core package.
+        builder = Path("memory/load_store.py")
+        files.append((scripts_dir / builder, (REPO_ROOT / builder).read_bytes(), False))
         files.append((scripts_dir / "memory_core_cli.py", CLI_LAUNCHER_CONTENT.encode("utf-8"), True))
     return files
 
