@@ -68,8 +68,8 @@ def chart_retrieval_precision_waste() -> str:
         ("Simple\nbaseline (P1)", 34.5, 74.5, 81.6, None),
         ("Structural\n+ aliases (P1)", 41.4, 64.1, 93.9, None),
         ("Core da3f067\nno pruning", 39.0, 61.5, 93.9, 85.7),
-        ("Core da3f067\nrel 0.60", 62.7, 37.2, 93.9, 85.7),
-        ("Core da3f067\nrel 0.75*", 84.2, 14.7, 93.9, 85.7),
+        ("Core da3f067\nrel 0.60 (default)", 62.7, 37.2, 93.9, 85.7),
+        ("Core da3f067\nrel 0.75 (exp.)*", 84.2, 14.7, 93.9, 85.7),
     ]
 
     group_w = plot_w / len(stages)
@@ -105,7 +105,7 @@ def chart_retrieval_precision_waste() -> str:
 
     out.append(
         f'  <text x="28" y="{h - 26}" fill="{MUTED}" font-family="{FONT}" font-size="11">'
-        f'* da3f067 rel 0.75 (unconfirmed_triggers): 32/38 (84.2%) P@3 micro (92.5% macro), 6 false attachments (-88% vs 50), 956 wasted chars (14.7%).</text>'
+        f'* Runtime default is rel 0.60 (32/51 = 62.7% P@3, 37.2% waste); experimental rel 0.75 hits 32/38 (84.2% P@3, 14.7% waste, 6 FPs).</text>'
     )
     out.append(
         f'  <text x="28" y="{h - 10}" fill="{MUTED}" font-family="{FONT}" font-size="11">'
@@ -162,11 +162,11 @@ def chart_qwen_ablation() -> str:
 
     out.append(
         f'  <text x="28" y="{h - 24}" fill="{MUTED}" font-family="{FONT}" font-size="11">'
-        f'Key takeaway: Pre-filtered compact episode injection (core-plus-episode) matched aider-current (4/5) with -5.5% tokens and -9.6% latency.</text>'
+        f'Directional signal (n=5/mode): core-plus-episode matched aider-current (4/5) at lower mean tokens/latency; confounded across format + R-301.</text>'
     )
     out.append(
         f'  <text x="28" y="{h - 8}" fill="{MUTED}" font-family="{FONT}" font-size="11">'
-        f'* Injecting full SKILL.md via Aider --read without pre-filtering added +39.3% tokens, 3.6x latency, and 1 timeout (180s).</text>'
+        f'* governance-no-episode varied both full SKILL.md --read and R-301 absence (+39.3% tokens, 3.6x latency, 1 timeout); not isolated causal proof.</text>'
     )
     out.append("</svg>")
     return "\n".join(out) + "\n"
@@ -330,7 +330,7 @@ def chart_applies_when_v2() -> str:
     )
     out.append(
         f'  <text x="28" y="{h - 12}" fill="{MUTED}" font-family="{FONT}" font-size="11">'
-        f'Full repo test suite verified live on da3f067: 209 tests PASS (1 skipped) across examples (2), evaluation (88), memory_core (101), trials (18).</text>'
+        f'Complete Gate 3 matrix (merged b5e7cf0): 217 tests (216 PASS, 1 skipped: CV2-21) across capture (2), eval (88), round3 (7), core (102), trials (18).</text>'
     )
     out.append("</svg>")
     return "\n".join(out) + "\n"

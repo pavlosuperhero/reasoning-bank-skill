@@ -2,7 +2,7 @@
 
 This document records the complete chronological evolution of `reasoning-bank` — from two competing research proposals through synthetic trials, real-repository audits, local LLM ablations, fail-closed trigger confirmation (Amendment A1), `100k`-record scale & POSIX durability tests, and the `deterministic_v2` `applies_when` verifier + sealed holdout evaluation.
 
-Every metric below is pinned to its exact denominator, read mode, and commit/protocol provenance (see [`trials/PREREGISTRATION.md`](../trials/PREREGISTRATION.md), [`DECISION.md`](../DECISION.md), and [`evaluation/fixtures/applies_when/holdout_run_v1/`](../evaluation/fixtures/applies_when/holdout_run_v1/)). Live offline and Aider corpus numbers were re-verified on `origin/main` (`da3f067`).
+Every metric below is pinned to its exact denominator, read mode, and commit/protocol provenance (see [`trials/PREREGISTRATION.md`](../trials/PREREGISTRATION.md), [`DECISION.md`](../DECISION.md), and [`evaluation/fixtures/applies_when/holdout_run_v1/`](../evaluation/fixtures/applies_when/holdout_run_v1/)). Historical Aider corpus and scale benchmarks remain pinned to `da3f067`; the complete Gate 3 regression matrix is verified on merged `main` (`b5e7cf0`).
 
 ---
 
@@ -14,7 +14,7 @@ flowchart LR
     R1["Phase 1<br>Synthetic Replay and<br>Track 1 Live Sweep<br>agy 1.5.21, 48 runs"] --> R2
     R2["Phase 2<br>Real Aider P1/P2 Audit<br>7/7 drifted hashes<br>64.1% wasted context"] --> R3
     R3["Phase 3<br>Real Aider + Qwen 3.6 35B<br>P3/P4 Pilot 24 runs<br>Frozen Ablation 20 runs"] --> R4
-    R4["Phase 4<br>Precision Pruning and<br>Amendment A1 Fail-Closed<br>P@3: 39.0% to 84.2%"] --> R5
+    R4["Phase 4<br>Precision Pruning and<br>Amendment A1 Fail-Closed<br>P@3: 62.7% def / 84.2% exp"] --> R5
     R5["Phase 5<br>100k Scale and<br>POSIX + JSONL Store<br>0.010ms p50, 0 leaks"] --> R6
     R6["Phase 6-7<br>CLI Schema v2 and<br>deterministic_v2 Verifier<br>120/120 Adjudicated Holdout"]
 ```
@@ -78,7 +78,9 @@ We ran real coding tasks on Aider backed by local `lm_studio/qwen/qwen3.6-35b-a3
 | `only-episode` (only `R-301`, no rules) | `3/5` (60%) | `3` | `2` | `0` | `3,661` | `19.5s` |
 | `governance-no-episode` (full `SKILL.md` via `--read`, no `R-301`) | `2/5` (40%) | `2` | `2` | `1` (`180s`) | `4,860` (+39.3%) | `63.6s` (+255%) |
 
-- **Operational lesson**: Episode `R-301` did *not* cause negative transfer — the two best modes both included `R-301`. Injecting full `SKILL.md` into single-shot Aider `--read` turns added `+39.3%` tokens and `3.6×` latency, proving that **deterministic pre-filtering before the LLM call** (`core-plus-episode`) is the right architecture for single-shot editor loops.
+- **Causal interpretation & limitations (`R-006`, `DECISION.md` §B)**:
+  - *Negative transfer from `R-301` — not supported*: `retry_only_copied_bug` occurred in every mode, including `governance-no-episode` (`2/5` with zero episodes), while the two highest-performing modes both included `R-301` (`core-plus-episode` `4/5`, `aider-current` `4/5`).
+  - *Full `SKILL.md` overhead in Aider `--read` — confounded two-factor directional signal (not isolated causal proof)*: `governance-no-episode` (`2/5`, one `180s` timeout, `+39.3%` tokens, `3.6×` latency) and `core-plus-episode` (`4/5`, `3,488` tok, `17.9s`) vary **both** governance instruction format **and** episode presence (`R-301`) simultaneously over a small sample (`n = 5` repeats/mode). This provides an operational directional signal favoring deterministic pre-filtering outside single-shot editor turns, not isolated single-factor proof of attention interference; multi-round real-repo coding lift (`Accepted@1`, cost per independently accepted edit) remains unmeasured (`F-012`).
 
 ---
 
@@ -96,8 +98,10 @@ Treating `top-3` as a **maximum budget ceiling rather than a fill quota**, we ad
 | Policy (`da3f067`, fail-closed `unconfirmed_triggers`) | `retrieval_recall` | `injected_recall` (`current_evidence`) | `selected ∪ historical` (`historical_research`) | `Precision@3` (micro / macro) | False Attachments | Wasted Context | `no_match` FP |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `no_pruning` | `46/49` (93.9%) | `32/49` (65.3%) | `42/49` (85.7%) | `32/82` (`39.0%` / `46.2%`) | `50` | `8,878` (`61.5%`) | `0` |
-| `anchor_dom_rel_0.60` | `46/49` (93.9%) | `32/49` (65.3%) | `42/49` (85.7%) | `32/51` (`62.7%` / `75.0%`) | `19` | `3,281` (`37.2%`) | `0` |
-| **`anchor_dom_rel_0.75`** | **`46/49` (93.9%)** | **`32/49` (65.3%)** | **`42/49` (85.7%)** | **`32/38` (`84.2%` / `92.5%`)** | **`6` (-88%)** | **`956` (`14.7%`, -89%)** | **`0`** |
+| **`anchor_dom_rel_0.60` (runtime default)** | **`46/49` (93.9%)** | **`32/49` (65.3%)** | **`42/49` (85.7%)** | **`32/51` (`62.7%` / `75.0%`)** | **`19`** | **`3,281` (`37.2%`)** | **`0`** |
+| `anchor_dom_rel_0.75` *(experimental)* | `46/49` (93.9%) | `32/49` (65.3%) | `42/49` (85.7%) | `32/38` (`84.2%` / `92.5%`) | `6` (-88%) | `956` (`14.7%`, -89%) | `0` |
+
+*Configuration distinction (`F-005`)*: `MemoryIndex.query()` and `memory_core/cli.py` ship with **`relative_cutoff=0.60`** (and `anchor_dominance=True`, `max_records=3`, `max_chars=1800`) as the runtime default; `anchor_dom_rel_0.75` is an **experimental** benchmark configuration, not the shipped default.
 
 - **A1 Candidate Predicate Ablation (`trials/eval_candidates.py`, 16-case frozen control set: 8 positive, 8 negative)**:
   - `C0` baseline (`path AND >= 2 tokens`): `2` false confirmations (negated-change queries `N-01`, `N-02`), `7` false abstentions, `2` current leakage, `3` missed current.
@@ -130,7 +134,7 @@ Re-verified live on `da3f067` via `trials/scale_benchmark.py` and `memory_core/`
 
 ## Phase 6–7 — Deterministic v2 `applies_when` Verifier & Sealed Holdout v1 (PRs #3, #8, #9)
 
-To replace brittle lexical trigger heuristics without introducing runtime LLMs, PR #3 (`bc993ed`), PR #8 (`c7b9f8c`), and PR #9 (`da3f067`) specified, independently audited, implemented, holdout-tested, and integrated a pure stdlib `deterministic_v2` applicability verifier (`memory_core/applicability.py`) into schema v2 queries.
+To replace brittle lexical trigger heuristics without introducing runtime LLMs, PR #3 (`bc993ed`), PR #8 (`c7b9f8c`), and PR #9 (`da3f067`) specified, independently audited, implemented, holdout-tested, and integrated a pure stdlib `deterministic_v2` applicability verifier (`memory_core/applies_when.py`, `verify_applicability`, SHA-256 `213bc629...`) into schema v2 queries (`F-011`).
 
 ![Deterministic v2 applies_when Verifier & Sealed Holdout v1](assets/applies-when-v2-holdout.svg)
 
@@ -141,19 +145,21 @@ To replace brittle lexical trigger heuristics without introducing runtime LLMs, 
 | **Cross-family stateless control review** | Local `qwen/qwen3.6-35b-a3b` (33 controls + 3 post-fix delta) | **`33/33`** decoded, **`0/30`** false verified, **`32/33`** verdict match, **`3/3`** delta exact match (`$0.00` paid) | **PASS** |
 | **Sealed Holdout v1 (automated run)** | `holdout_run_v1/holdout_summary.json` (120 unseen cases, permanently spent) | `116/120` (`116/116` direct, `0/4` deferred due to harness dict-key bug on `H-114..H-117`) | `BLOCKED` *(harness bug)* |
 | **Sealed Holdout v1 (offline adjudication)** | `HOLDOUT_OFFLINE_ADJUDICATION_V1.json` (zero verifier reruns, preserved raw outputs) | **`120/120`** (`116/116` direct + `4/4` deferred), **`0/93` false confirmations**, **`0/27` missed confirmations**, **`0/120`** determinism/host-invariance/mutation/Stage-6 violations, **`p50 = 146.6 µs` / `p95 = 188.83 µs`** | **`PASS_BY_ADJUDICATION`** |
-| **Full repository unit & invariant suite** | Live run on `da3f067` (`examples`, `evaluation`, `memory_core`, `trials`) | **`209 tests PASS` (`1` skipped)**: `examples/capture` (`2`), `evaluation` (`88`), `memory_core` (`101`, `1` skipped), `trials` (`18`) + `validate_skill.py` PASS | **PASS** |
+| **Partial test matrix (pre-PR #10)** | Historical run on `da3f067` (`examples/capture` 2, `evaluation` 88, `memory_core` 101 [1 skipped], `trials` 18) | **`209` tests** (`208` passed, `1` skipped: `test_cv2_21`); excluded `blind_review_round3/test_blind_packet.py` (7) and pre-dated PR #10 | **PASS** *(partial)* |
+| **Complete Gate 3 regression matrix (post-PR #10)** | Verified on merged `main` (`b5e7cf0` + PR #11 merge): all 5 unittest directories + standalone validators | **`217` tests (`216` passed, `1` skipped)** — `examples/capture` (`2`), `evaluation` (`88`), `evaluation/fixtures/applies_when/blind_review_round3` (`7`), `memory_core` (`102`, incl. `27` in `test_repo_memory.py`; `1` skipped: `test_cv2_21` — deferred Stage 6 authenticated host delivery), `trials` (`18`); plus `validate_skill.py`, `memory/make_evidence.py --check`, and `memory_core.cli verify-cache` | **PASS** |
 
 *Provenance notes*:
 - `sealed_holdout_v1` is **permanently spent** and never rerun; the original `BLOCKED` summary is preserved untouched alongside `HOLDOUT_OFFLINE_ADJUDICATION_V1.json`.
 - `independent_qwen_audit_status` on the implementation review remains explicitly recorded as `INCOMPLETE`.
+- Running `python3 -B -m unittest discover -s .` discovers only package-rooted suites (`memory_core` 102 + `trials` 18 = `120` tests, `1` skipped) because `evaluation/` and `examples/capture/` have no `__init__.py`; executing all 5 suites above covers the full 217-test Gate 3 regression matrix.
 
 ---
 
-## Current Readiness Status (`da3f067`)
+## Current Readiness Status (`b5e7cf0` merged; benchmarks pinned to `da3f067`)
 
-- **Memory Core (`memory_core/`, v1 + JSONL canonical store + CLI schema v2 + `deterministic_v2` verifier)**: **`209` tests passing (`1` skipped)**; fail-closed governance, `100k` scale, POSIX crash safety, and `120/120` adjudicated `deterministic_v2` sealed holdout (`0/93` false confirmations) verified.
-- **Portable `reasoning-bank` Skill (`reasoning-bank/SKILL.md` + `install.py`)**: **`GO — integration prototype`** — Agent Skills spec valid, `claude plugin validate` passed, `16/16` Track 1 + `8/8` lifecycle pass on `agy 1.5.21`, bundled stdlib CLI launcher tested.
+- **Memory Core (`memory_core/`, v1 + JSONL canonical store + CLI schema v2 + `deterministic_v2` `memory_core/applies_when.py`)**: complete Gate 3 regression matrix **`217` tests (`216` passed, `1` skipped: `test_cv2_21`)** verified on merged `b5e7cf0`; fail-closed governance, `100k` scale (`da3f067`), POSIX crash safety, and `120/120` adjudicated `deterministic_v2` sealed holdout (`0/93` false confirmations) verified.
+- **Portable `reasoning-bank` Skill (`reasoning-bank/SKILL.md` + `install.py`)**: **`GO — integration prototype`** (`F-012`, not publicly released) — Agent Skills spec valid, `claude plugin validate` passed, `16/16` Track 1 + `8/8` lifecycle pass on `agy 1.5.21`, bundled stdlib CLI launcher tested.
 - **Still open before claiming full multi-client production lift**:
   1. Multi-round (`≥ 3` seeds) paired `Accepted@1` & cost sweep on **20–30 unseen real-repo tasks** against a **clean pinned Aider commit** (`trials/PREREGISTRATION.md` §2.2–§2.3).
   2. Live authenticated multi-client runtime verification beyond `agy 1.5.21` (Claude Code after `/login`, Codex, Copilot CLI / VS Code, Gemini CLI, Cursor, OpenCode, Windsurf, Cline).
-  3. Stage 6 host-authenticated confirmation adapter (explicitly deferred beyond `deterministic_v2`).
+  3. Stage 6 host-authenticated confirmation adapter (`CV2-21` / `host_attested`, explicitly deferred beyond `deterministic_v2`, `F-013`).
