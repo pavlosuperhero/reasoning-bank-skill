@@ -3,38 +3,71 @@
   "review_slice": "Independent executable verifier audit",
   "reviewer_model": "qwen/qwen3.6-35b-a3b",
   "reviewer_mode": "read_only_local_lm_studio",
-  "raw_audit_artifact": "evaluation/fixtures/applies_when/implementation_review/qwen_audit_raw.json",
-  "overall_adjudication": "GO",
+  "attempts_ledger": "evaluation/fixtures/applies_when/implementation_review/qwen_audit_attempts.json",
+  "raw_audit_artifacts": [
+    "evaluation/fixtures/applies_when/implementation_review/qwen_audit_attempt3_truncated.json",
+    "evaluation/fixtures/applies_when/implementation_review/qwen_audit_attempt4_raw.json"
+  ],
+  "final_structured_audit_completed_cleanly": false,
+  "overall_adjudication": "GO_WITH_SUPPLEMENTARY_REVIEW_TRUNCATION_DISCLOSED",
   "confirmed_defects": 0,
   "unresolved_normative_contradictions": 0,
   "findings": [
     {
-      "id": "QWEN-IMPL-01",
+      "id": "QWEN-ATTEMPT3-01",
+      "source_attempt": 3,
       "stage": "4b(a)",
       "reviewer_claim": "Stage 4b(a) requires action before target (am.end_tok <= tm.start_tok) in the negating clause; reverse-order negations are not classified as contradicting_claims.",
       "adjudication": "REJECTED_MATCHES_CONTRACT",
-      "evidence": "CONTRACT_v2_applies_when.md §2.2 Stage 4b(a) explicitly mandates 'action and target in §2.3.2 order and a §2.3.3 negation form'. Reverse-order target mentions (e.g. fixture X-05 'Change proposal scoring. Proposal scoring must never be changed.') are still fail-closed under Stage 4b(b) (K>=2 -> unconfirmed/uncertain_intent)."
+      "evidence": "CONTRACT_v2_applies_when.md §2.2 Stage 4b(a) explicitly mandates 'action and target in §2.3.2 order and a §2.3.3 negation form'. Reverse-order target mentions (e.g. fixture X-05 'Change proposal scoring. Proposal scoring must never be changed.') remain fail-closed under Stage 4b(b) (K>=2 -> unconfirmed/uncertain_intent)."
     },
     {
-      "id": "QWEN-IMPL-02",
+      "id": "QWEN-ATTEMPT3-02",
+      "source_attempt": 3,
       "stage": "1",
       "reviewer_claim": "Stage 1 cross-entity lexicon overlap checks string substring containment (norm_a in norm_b) in addition to token-sequence subsequence.",
       "adjudication": "CONFIRMED_INTENDED",
       "evidence": "CONTRACT_v2_applies_when.md §2.3.1 rule 5 states 'A form that is a substring of a longer form of another action or target in the same record is a schema error (invalid_lexicon)' and matches evaluation/test_applies_when_fixtures.py:L246-L253."
     },
     {
-      "id": "QWEN-IMPL-03",
+      "id": "QWEN-ATTEMPT3-03",
+      "source_attempt": 3,
       "stage": "5b",
       "reviewer_claim": "Stage 5b clause_prefix requires exact match of all pre-action tokens against a single entry in _ALLOWED_LEAD_IN_PHRASES.",
       "adjudication": "CONFIRMED_INTENDED",
       "evidence": "CONTRACT_v2_applies_when.md §2.3.2 defines 'clause_prefix := empty OR one entry from the closed Allowed command lead-in list (§2.3.3), evaluated over ALL tokens in the witness's clause BEFORE ACTION_FORM'."
     },
     {
-      "id": "QWEN-IMPL-04",
+      "id": "QWEN-ATTEMPT3-04",
+      "source_attempt": 3,
       "stage": "3/7",
       "reviewer_claim": "Stage 3 uncertain_intent has lower intra-stage priority rank (4) than prohibited (0).",
       "adjudication": "CONFIRMED_INTENDED",
       "evidence": "CONTRACT_v2_applies_when.md §2.2 Aggregation restricts deciding-claim selection to the verdict-matching pool first. Mixed excluded+unconfirmed sets yield set verdict 'unconfirmed', restricting the pool strictly to unconfirmed claims (verified by A-06, A-12, and exhaustive claim-order permutation tests)."
+    },
+    {
+      "id": "QWEN-ATTEMPT4-BUG-01",
+      "source_attempt": 4,
+      "stage": "1",
+      "reviewer_claim": "norm_a and norm_b are tuples of strings so (norm_a in norm_b) is dead code; actions {perform: ['run']}, {resume: ['running']} won't trigger invalid_lexicon.",
+      "adjudication": "REFUTED_MECHANICALLY",
+      "evidence": "Misread variable types: norm_a and norm_b are casefolded str values (norm_form = nfc_form.casefold()), while token tuples are checked via _is_token_subsequence(toks_a, toks_b). Mechanical execution of Qwen's exact counterexample returns ('unconfirmed', 'invalid_lexicon', stage=1)."
+    },
+    {
+      "id": "QWEN-ATTEMPT4-BUG-02",
+      "source_attempt": 4,
+      "stage": "5b",
+      "reviewer_claim": "prefix_norms not in _ALLOWED_LEAD_IN_PHRASES rejects empty prefixes (); task 'modify target' fails Stage 5b.",
+      "adjudication": "REFUTED_MECHANICALLY",
+      "evidence": "Misread source line: memory_core/applies_when.py already guards with `if prefix_norms and prefix_norms not in _ALLOWED_LEAD_IN_PHRASES:`. Mechanical execution of Qwen's exact counterexample ('modify target') returns ('verified', 'ok', stage=7)."
+    },
+    {
+      "id": "QWEN-ATTEMPT4-EDGE-03",
+      "source_attempt": 4,
+      "stage": "4b(c)",
+      "reviewer_claim": "any_clause_cancellation is computed once per task and applied globally to all surviving claims.",
+      "adjudication": "CONFIRMED_INTENDED",
+      "evidence": "CONTRACT_v2_applies_when.md §2.2 Stage 4b(c) explicitly specifies 'any clause contains a §2.3.3 cancellation/retraction marker, OR a §2.3.3 negation form whose clause has no explicit non-pronoun object -> reject unconfirmed/uncertain_intent' (verified by X-16..X-18, X-28, C-24..C-26)."
     }
   ]
 }
