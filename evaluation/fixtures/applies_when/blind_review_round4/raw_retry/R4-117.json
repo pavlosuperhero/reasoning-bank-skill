@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-el4nq26ev8qmmofl7prctk",
+  "object": "chat.completion",
+  "created": 1796199279,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-117\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The witness 'Pinning saved rows' contains the action 'pinning' which maps to 'pin', but the target 'saved rows' is not present as a lexicon form within the witness text (only 'saved rows' as a phrase, but the lexicon requires the exact phrase 'saved rows' which is present, however the action 'pinning' is in the lexicon for 'pin', so binding should succeed? Let's re-read carefully.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11491,
+    "completion_tokens": 173,
+    "total_tokens": 11664,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

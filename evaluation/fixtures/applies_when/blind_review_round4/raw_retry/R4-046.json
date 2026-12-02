@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-skboqa9es4evapcqrfvyth",
+  "object": "chat.completion",
+  "created": 1796199241,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-046\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"uncertain_intent\",\n      \"observation\": \"The task contains 'Revert proposal scoring' which is a negated construction of the target 'proposal_scoring' in a different clause, triggering stage 4b rejection as uncertain_intent.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11519,
+    "completion_tokens": 119,
+    "total_tokens": 11638,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

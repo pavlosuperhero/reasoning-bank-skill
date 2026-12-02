@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-g39n3t1a9gin3qtsa78r1",
+  "object": "chat.completion",
+  "created": 1796199273,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-108\",\n      \"verdict\": \"excluded\",\n      \"primary_reason\": \"negated\",\n      \"observation\": \"The task contains a clear negation ('is not requested') of the target action within the witness span, triggering stage 3 exclusion.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11516,
+    "completion_tokens": 107,
+    "total_tokens": 11623,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-9q16rgo9wfq9s8t17210o9",
+  "object": "chat.completion",
+  "created": 1796199252,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-083\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"binding_failed\",\n      \"observation\": \"The claim targets 'proposal_logging', but the record's lexicon only defines 'proposal_scoring', 'report_denominators', and 'historical_rescoring', causing a binding failure.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 11804,
+    "completion_tokens": 119,
+    "total_tokens": 11923,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}
