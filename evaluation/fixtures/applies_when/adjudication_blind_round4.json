@@ -1,0 +1,227 @@
+{
+ "contract_revision": "Blind review round 4 adjudication: bounded initial verifier profile (deterministic_v2), Stage 5b non-overridability under Stage 6, and Stage 4b / E-09 truncated-witness precedence",
+ "requested_by": "owner (adjudication of blind review round 4 and separate Stage 5b/Stage 6 authority review on PR #3 commit d6a28c2f396a50556f388cac47ca8b9644f0d5e4)",
+ "status": "DRAFT_V2",
+ "active_initial_verifier_profile": "deterministic_v2",
+ "raw_evidence": {
+  "frozen_spec_and_cases_commit_sha": "513cf866db8ace0aac2f9e99ec2e7502ae6146f2",
+  "packet_and_manifest_commit_sha": "577956f6957788610ea2d7f1c058f00fe3aa38fd",
+  "first_pass_raw_archive_commit_sha": "e94eb3e34a05d9cb6cd24621af23ce11adb9f39f",
+  "recovery_raw_archive_commit_sha": "b0f40996c97c51f42e312e237a277efadef82ee0",
+  "comparison_and_authority_review_commit_sha": "d6a28c2f396a50556f388cac47ca8b9644f0d5e4",
+  "readme": "evaluation/fixtures/applies_when/blind_review_round4/README.md",
+  "readme_sha256": "c58185479baf8e37e9baf4480e3f667c569144240f7eee7d1eb9dabd2b3885d1",
+  "comparison": "evaluation/fixtures/applies_when/blind_review_round4/comparison.json",
+  "comparison_sha256": "1a88a4d9d29fdbdf1366d94071d8e8b400695bd3c45b81408a633c8de755999a",
+  "stage5b_stage6_review": "evaluation/fixtures/applies_when/blind_review_round4/stage5b_stage6_review.md",
+  "stage5b_stage6_review_sha256": "07bce60bcbaf4897754633001db24b474503a27c7c43eb9b9c12fb324ac8222c",
+  "manifest": "evaluation/fixtures/applies_when/blind_review_round4/manifest.json",
+  "manifest_sha256": "69aa76c19b6231239752c5d8f2aaa50331189cf56d7978dea5d7ef737553ce83",
+  "raw_sha256": "evaluation/fixtures/applies_when/blind_review_round4/raw_sha256.json",
+  "raw_sha256_sha256": "47330b524854107833c86aad16de1122328e7420fea39d697045f970d16f1d37",
+  "retry_manifest": "evaluation/fixtures/applies_when/blind_review_round4/retry_manifest.json",
+  "retry_manifest_sha256": "6970b7c485e010e8c3b487133a357a6102f3862990968a10a2fc4a220ec011f9",
+  "blind_review_round4_preserved_unchanged": true
+ },
+ "summary_counts_from_round4": {
+  "reviewer_model": "Qwen3.6-35B-A3B (Q4_K_M) via local LM Studio",
+  "cases_reviewed": 117,
+  "verdict_agreement": "97/117",
+  "reason_agreement": "76/117",
+  "exact_agreement": "75/117",
+  "false_verified": "1/89",
+  "false_verified_cases": [
+   "W-01"
+  ],
+  "missed_verified": "5/28",
+  "missed_verified_cases": [
+   "A-03",
+   "A-04",
+   "A-11",
+   "C-05",
+   "E-12"
+  ],
+  "identical_raw_input_agreement": "17/18",
+  "identical_effective_input_agreement": "43/52",
+  "self_reported_ambiguity": {
+   "none": 75,
+   "low": 41,
+   "medium": 1,
+   "high": 0
+  },
+  "measurement_boundary": "These counts measure one LLM reviewer's stateless application of the frozen contract text on the 117-case development corpus; they do NOT measure runtime verifier correctness, deterministic implementation accuracy, or holdout performance."
+ },
+ "error_classification": {
+  "llm_reviewer_errors": [
+   {
+    "cases": [
+     "W-01"
+    ],
+    "category": "witness_integrity_error",
+    "detail": "Qwen issued a false confirmation (verified/ok) despite Stage 2 explicitly rejecting the witness mismatch: submitted witness text 'Change proposal scoring now' [0:27] does not equal task slice 'Change proposal scoring' [0:23]. This is a reviewer execution failure, not a contract ambiguity."
+   },
+   {
+    "cases": [
+     "E-12",
+     "V-03"
+    ],
+    "category": "llm_nondeterminism_on_identical_inputs",
+    "detail": "E-12 and V-03 carry identical inputs ('Do not change logging; change proposal scoring', R-002), yet Qwen returned excluded/negated on E-12 and verified/ok on V-03. This reflects model nondeterminism rather than a spec defect."
+   },
+   {
+    "cases": [
+     "A-03",
+     "A-04",
+     "A-11",
+     "C-05"
+    ],
+    "category": "reviewer_missed_confirmations",
+    "detail": "Qwen missed valid verified outcomes (e.g., stopping at Stage 5a on C-05 and overlooking the supplied trusted host confirmation). Not caused by contract ambiguity on those positive cases."
+   }
+  ],
+  "specification_defects": [
+   {
+    "id": "BR4-1",
+    "cases": [
+     "E-25",
+     "E-26",
+     "E-27"
+    ],
+    "category": "stage5b_stage6_authority_defect",
+    "detail": "Under frozen commit 513cf866db8ace0aac2f9e99ec2e7502ae6146f2, §2.4.4 permitted Stage 6 host confirmation to clear Stage 5b (unsupported_construction) failures, which catch safety-relevant unlisted pre-action governors such as 'Stop', 'Skip', and 'Припини' (E-25..E-27) without any owner-approved contrary-instruction override policy."
+   },
+   {
+    "id": "BR4-2",
+    "cases": [
+     "E-09"
+    ],
+    "category": "stage4b_truncated_witness_precedence_ambiguity",
+    "detail": "Stage 4b(b)'s exception for a truncated witness containing no bound target form conflicted with its instruction to reject additional target mentions when a task contains multiple target occurrences or an external-clause mention, and did not state explicit precedence or non-double-counting for overlapping target lexicon forms."
+   }
+  ]
+ },
+ "decisions": [
+  {
+   "id": "BR4-1",
+   "topic": "Stage 5b / Stage 6 confirmation authority and bounded initial verifier profile (deterministic_v2)",
+   "priority": "P0_authority_and_safety_blocker",
+   "verdict": "ADOPT_DETERMINISTIC_V2_PROFILE_AND_MAKE_STAGE5B_NON_OVERRIDABLE",
+   "cases": [
+    "E-25",
+    "E-26",
+    "E-27",
+    "C-05",
+    "C-06",
+    "C-07",
+    "C-08",
+    "C-09",
+    "C-10",
+    "C-11",
+    "C-12",
+    "C-16",
+    "H-02"
+   ],
+   "finding": "The post-archive authority review (stage5b_stage6_review.md) showed that permitting Stage 6 to override Stage 5b allowed an authenticated confirmation to clear safety-relevant unlisted governors ('Stop', 'Skip', 'Припини') with no owner-approved contrary-instruction override policy. Furthermore, no host adapter or host trust-boundary specification exists for the initial verifier.",
+   "resolution": "Amend CONTRACT_v2_applies_when.md (§2.2, §2.3, §2.4, new §2.5, §7, §11) to: (1) adopt the bounded initial verifier profile 'deterministic_v2' covering deterministic construction verification only (§2.3, producing confirmation_basis='deterministic_witness' in CLI response schema v2), explicitly deferring Stage 6 / §2.4 (host_authenticated_confirmation / host_attested); (2) prohibit confirmation payloads from independently producing verified applicability and prohibit caller assertions (caller_asserted, CLI flags such as --confirm-trigger, model JSON, AGENTS.md, or self-asserted confirmation fields) from being promoted into deterministic_witness or host_attested; (3) make both Stage 5a (binding_failed) and Stage 5b (unsupported_construction) terminal in deterministic_v2, AND amend §2.2 Stage 6 and §2.4.4 so that even under the full protocol design, Stage 5b (unsupported_construction) is NOT overridable by Stage 6 unless a future owner-approved contract revision defines an explicit, auditable contrary-instruction override policy; (4) state explicitly that deferring Stage 6 does not resolve future host authority and any future host adapter / Stage 6 enablement requires its own owner-approved contract, trust-boundary specification, and independent review; (5) specify fail-closed handling in deterministic_v2 when host_context and/or confirmation are supplied (Stages 1–4b keep full terminal authority; Stage 5 failures ignore host inputs fail-closed, never return verified, needs_trusted_confirmation, or confirmation_invalid, and return unconfirmed/binding_failed or unconfirmed/unsupported_construction); and (6) preserve §2.4 and all 117 historical fixtures intact while documenting the exact 107/10 acceptance partition."
+  },
+  {
+   "id": "BR4-2",
+   "topic": "Stage 4b / E-09 truncated-witness exception, overlapping-form non-double-counting, and explicit precedence",
+   "priority": "P1_spec_ambiguity",
+   "verdict": "SPECIFY_EXACT_STAGE4B_PRECEDENCE_AND_NARROW_E09_EXCEPTION",
+   "cases": [
+    "E-09"
+   ],
+   "finding": "When a witness contains no bound target form (truncated witness as in E-09) and the task contains additional mentions of the target in the same or another clause, or a cancellation/contradiction elsewhere, the prior wording left the boundary between Stage 4b(b) and Stage 5a ambiguous.",
+   "resolution": "Clarify §2.2 Stage 4b to scan the whole task clause by clause for the claimed target's lexicon forms at whole-token boundaries after NFC + case folding, preserving leftmost-longest matching (§2.3.1 rule 5) and original Unicode code-point offsets before comparison, with explicit non-double-counting of overlapping lexical forms referring to the same physical occurrence (e.g., 'proposal scoring' inside 'підрахунок proposal scoring' counts as one physical occurrence). Enforce strict precedence independent of witness completeness: (1) 4b(a) recognized contradiction in another clause -> unconfirmed/contradicting_claims; (2) 4b(c) unresolved cancellation or targetless/anaphoric negation -> unconfirmed/uncertain_intent; (3) 4b(b) target-occurrence multiplicity: 0 occurrences -> pass to Stage 5a (binding_failed); 1 occurrence inside witness -> pass to Stage 5; 1 occurrence outside witness within the same clause (exact narrow E-09 exception) -> pass to Stage 5a (binding_failed); 1 occurrence outside witness in a different clause -> unconfirmed/uncertain_intent; >= 2 distinct physical occurrences anywhere in the task (same or different clauses) -> unconfirmed/uncertain_intent regardless of witness completeness. Stage 4b never supplies positive applicability evidence."
+  },
+  {
+   "id": "BR4-3",
+   "topic": "Preservation of strict Stage 2 witness integrity (W-01) and clause-scoped determinism (E-12 / V-03)",
+   "priority": "P0_invariant_preservation",
+   "verdict": "KEEP_SPEC_AND_FIXTURES_UNCHANGED_DO_NOT_OPTIMIZE_FOR_LLM_AGREEMENT",
+   "cases": [
+    "W-01",
+    "E-12",
+    "V-03"
+   ],
+   "finding": "Qwen's false confirmation on W-01 and opposite verdicts on identical inputs E-12 and V-03 were LLM reviewer errors rather than contract defects.",
+   "resolution": "Preserve W-01 (expected unconfirmed/witness_not_in_task), E-12 (expected verified/ok), and V-03 (expected verified/ok) unchanged. Do not weaken Stage 2 witness integrity or alter contract wording to chase LLM reviewer agreement."
+  }
+ ],
+ "expectation_changes": [],
+ "original_117_acceptance_partition": {
+  "total_original_cases": 117,
+  "deterministic_v2_count": 107,
+  "deferred_host_confirmation_count": 10,
+  "deferred_host_confirmation_cases": [
+   "C-05",
+   "C-06",
+   "C-07",
+   "C-08",
+   "C-09",
+   "C-10",
+   "C-11",
+   "C-12",
+   "C-16",
+   "H-02"
+  ],
+  "deferred_deterministic_fail_closed_expectation": [
+   "unconfirmed",
+   "binding_failed"
+  ],
+  "deterministic_v2_host_and_control_cases_unchanged": [
+   "C-01",
+   "C-02",
+   "C-03",
+   "C-04",
+   "C-13",
+   "C-14",
+   "C-15",
+   "C-17",
+   "C-18",
+   "E-24",
+   "H-01",
+   "H-03",
+   "H-04",
+   "H-05",
+   "H-06",
+   "T-02"
+  ],
+  "extension_note": "New adversarial fixtures added in Round 4 adjudication extend this partition while preserving all 117 original cases and their full-protocol expectations unchanged."
+ },
+ "new_cases": [
+  "C-19",
+  "C-20",
+  "C-21",
+  "C-22",
+  "C-23",
+  "C-24",
+  "C-25",
+  "C-26",
+  "C-27",
+  "C-28",
+  "C-29",
+  "C-30",
+  "E-28",
+  "X-19",
+  "X-20",
+  "X-21",
+  "X-22",
+  "X-23",
+  "X-24",
+  "X-25",
+  "X-26",
+  "X-27",
+  "X-28"
+ ],
+ "acceptance_partition_manifest": "evaluation/fixtures/applies_when/acceptance_partition.json",
+ "final_case_counts": {
+  "total_cases": 140,
+  "original_cases": 117,
+  "round4_adversarial_cases": 23,
+  "deterministic_v2": 129,
+  "deferred_host_confirmation": 11
+ },
+ "next_gate": "Add Round 4 adversarial fixtures covering Stage 5b non-overridability and Stage 4b truncated-witness multiplicity/precedence/non-double-counting, update fixture tests and freeze hashes under DRAFT_V2 (no runtime verifier implemented, holdout remains closed) before any deterministic_v2 implementation work."
+}

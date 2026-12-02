@@ -384,6 +384,8 @@ class OrderedPipelineFixturesTest(unittest.TestCase):
         frozen = json.loads((FIX / "FROZEN_SHA256.json").read_text(encoding="utf-8"))["files"]
         self.assertIn("adjudication_audit_round3.json", frozen)
         self.assertIn("adjudication_blind_round3.json", frozen)
+        self.assertIn("adjudication_blind_round4.json", frozen)
+        self.assertIn("acceptance_partition.json", frozen)
         for name, digest in frozen.items():
             path = SPEC if name.endswith(".md") else FIX / name
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, name)
@@ -592,6 +594,302 @@ class HostCapabilityFixturesTest(unittest.TestCase):
         self.assertIn("I-12", h2["invariants"])
 
 
+class Round4AdjudicationAndPartitionTest(unittest.TestCase):
+    """Round 4 adjudication, exact acceptance partition, deterministic_v2 consistency, and raw archive integrity."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases_list = _jl("cases.jsonl")
+        cls.cases = {c["id"]: c for c in cls.cases_list}
+        cls.records = {r["id"]: r for r in _jl("records.jsonl")}
+        cls.adj = json.loads((FIX / "adjudication_blind_round4.json").read_text(encoding="utf-8"))
+        cls.partition = json.loads((FIX / "acceptance_partition.json").read_text(encoding="utf-8"))
+
+    def _assert_valid_trusted_host_confirmation(self, case):
+        cid = case["id"]
+        ctx = case.get("host_context")
+        self.assertIsInstance(ctx, dict, cid)
+        self.assertEqual(ctx.get("source"), "host_api", cid)
+        self.assertIs(ctx.get("confirmation_channel_available"), True, cid)
+        self.assertIs(ctx.get("confirmation_delivered_via_host_channel"), True, cid)
+        self.assertTrue(ctx.get("current_session_id"), cid)
+        self.assertTrue(ctx.get("current_checkout_revision"), cid)
+        self.assertTrue(ctx.get("attested_issuer_id"), cid)
+
+        conf = case.get("confirmation")
+        self.assertIsInstance(conf, dict, cid)
+        self.assertEqual(conf.get("schema_version"), 1, cid)
+        self.assertEqual(conf.get("source_type"), "host_authenticated", cid)
+        self.assertEqual(conf.get("decision"), "confirm", cid)
+        self.assertEqual(conf.get("scope"), "single_task", cid)
+        self.assertEqual(conf.get("task_sha256"), case["task_sha256"], cid)
+        self.assertEqual(conf.get("episode_id"), case["record_id"], cid)
+        expected_digest = hashlib.sha256(
+            json.dumps(
+                self.records[case["record_id"]],
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+        self.assertEqual(conf.get("episode_digest"), expected_digest, cid)
+        self.assertEqual(conf.get("checkout_revision"), ctx["current_checkout_revision"], cid)
+        self.assertEqual(conf.get("session_id"), ctx["current_session_id"], cid)
+
+        claim = case["claims"][0]
+        ev = conf["evidence"]
+        self.assertEqual(ev["action"], claim["action"], cid)
+        self.assertEqual(ev["target"], claim["target"], cid)
+        self.assertEqual(ev["witness"], claim["witness"], cid)
+
+    def test_round4_adjudication_recorded_and_raw_archives_preserved(self):
+        self.assertEqual(self.adj["status"], "DRAFT_V2")
+        self.assertEqual(self.adj["active_initial_verifier_profile"], "deterministic_v2")
+        self.assertEqual(self.adj["expectation_changes"], [])
+
+        new_cases = self.adj["new_cases"]
+        self.assertEqual(len(new_cases), 23)
+        self.assertEqual(len(set(new_cases)), 23)
+        for cid in new_cases:
+            self.assertIn(cid, self.cases, cid)
+
+        ev = self.adj["raw_evidence"]
+        self.assertIs(ev["blind_review_round4_preserved_unchanged"], True)
+        for key in ("readme", "comparison", "stage5b_stage6_review", "manifest", "raw_sha256", "retry_manifest"):
+            path = ROOT / ev[key]
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), ev[f"{key}_sha256"], key)
+
+        r4_dir = FIX / "blind_review_round4"
+        manifest_artifacts = json.loads((r4_dir / "manifest.json").read_text(encoding="utf-8"))["artifacts"]
+        self.assertEqual(len(manifest_artifacts), 4)
+        for fname, digest in manifest_artifacts.items():
+            self.assertEqual(hashlib.sha256((r4_dir / fname).read_bytes()).hexdigest(), digest, fname)
+
+        raw_hashes = json.loads((r4_dir / "raw_sha256.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(raw_hashes), 39)
+        raw_disk = {p.name for p in (r4_dir / "raw").glob("batch-*.json")}
+        self.assertEqual(raw_disk, set(raw_hashes.keys()))
+        for fname, digest in raw_hashes.items():
+            self.assertEqual(hashlib.sha256((r4_dir / "raw" / fname).read_bytes()).hexdigest(), digest, f"raw/{fname}")
+
+        retry_hashes = json.loads((r4_dir / "retry_manifest.json").read_text(encoding="utf-8"))["sha256"]
+        self.assertEqual(len(retry_hashes), 27)
+        retry_disk = {p.name for p in (r4_dir / "raw_retry").glob("*.json")}
+        self.assertEqual(retry_disk, set(retry_hashes.keys()))
+        for fname, digest in retry_hashes.items():
+            self.assertEqual(
+                hashlib.sha256((r4_dir / "raw_retry" / fname).read_bytes()).hexdigest(),
+                digest,
+                f"raw_retry/{fname}",
+            )
+
+        self.assertEqual(len(manifest_artifacts) + len(raw_hashes) + len(retry_hashes), 70)
+
+    def test_acceptance_partition_is_exact_disjoint_and_exhaustive(self):
+        part = self.partition
+        all_ids = [c["id"] for c in self.cases_list]
+        self.assertEqual(len(all_ids), 140)
+
+        orig_ids = part["original_117_case_ids"]
+        r4_ids = part["round4_adversarial_case_ids"]
+        self.assertEqual(len(orig_ids), 117)
+        self.assertEqual(orig_ids, all_ids[:117])
+        self.assertEqual(len(r4_ids), 23)
+        self.assertEqual(r4_ids, all_ids[117:])
+
+        det_list = part["partitions"]["deterministic_v2"]
+        def_list = part["partitions"]["deferred_host_confirmation"]
+        det_set = set(det_list)
+        def_set = set(def_list)
+        self.assertEqual(len(det_list), 129)
+        self.assertEqual(len(det_set), 129)
+        self.assertEqual(len(def_list), 11)
+        self.assertEqual(len(def_set), 11)
+        self.assertEqual(det_set & def_set, set())
+        self.assertEqual(det_set | def_set, set(all_ids))
+
+        counts = part["counts"]
+        self.assertEqual(counts["total_cases"], 140)
+        self.assertEqual(counts["original_cases"], 117)
+        self.assertEqual(counts["round4_adversarial_cases"], 23)
+        self.assertEqual(counts["total_cases"], counts["original_cases"] + counts["round4_adversarial_cases"])
+        self.assertEqual(counts["deterministic_v2"], 129)
+        self.assertEqual(counts["original_deterministic_v2"], 107)
+        self.assertEqual(counts["round4_deterministic_v2"], 22)
+        self.assertEqual(
+            counts["deterministic_v2"],
+            counts["original_deterministic_v2"] + counts["round4_deterministic_v2"],
+        )
+        self.assertEqual(counts["deferred_host_confirmation"], 11)
+        self.assertEqual(counts["original_deferred_host_confirmation"], 10)
+        self.assertEqual(counts["round4_deferred_host_confirmation"], 1)
+        self.assertEqual(
+            counts["deferred_host_confirmation"],
+            counts["original_deferred_host_confirmation"] + counts["round4_deferred_host_confirmation"],
+        )
+
+        orig_set = set(orig_ids)
+        r4_set = set(r4_ids)
+        self.assertEqual(len(orig_set & det_set), 107)
+        self.assertEqual(len(orig_set & def_set), 10)
+        self.assertEqual(len(r4_set & det_set), 22)
+        self.assertEqual(len(r4_set & def_set), 1)
+
+        profiles = part["deferred_case_profiles"]
+        self.assertEqual(set(profiles.keys()), def_set)
+        for cid, prof in profiles.items():
+            c = self.cases[cid]
+            self.assertEqual(prof["full_protocol_expected"], [c["expected_verdict"], c["expected_reason"]], cid)
+            self.assertEqual(prof["deterministic_v2_fail_closed_expected"], ["unconfirmed", "binding_failed"], cid)
+            ctx = c.get("host_context")
+            self.assertIsInstance(ctx, dict, cid)
+            self.assertEqual(ctx.get("source"), "host_api", cid)
+            self.assertIs(ctx.get("confirmation_channel_available"), True, cid)
+
+        allowed_stages = {"1", "2", "3", "4b", "5a", "5b", "7"}
+        seen_exec = set()
+        for entry in part["host_cases_executable_in_deterministic_v2"]:
+            cid = entry["case_id"]
+            self.assertNotIn(cid, seen_exec, cid)
+            seen_exec.add(cid)
+            self.assertIn(cid, det_set, cid)
+            self.assertNotIn(cid, def_set, cid)
+            c = self.cases[cid]
+            self.assertEqual(entry["expected"], [c["expected_verdict"], c["expected_reason"]], cid)
+            self.assertIn(entry["terminating_stage"], allowed_stages, cid)
+            if entry["origin_cohort"] == "original_117":
+                self.assertIn(cid, orig_set, cid)
+            else:
+                self.assertEqual(entry["origin_cohort"], "round4_adversarial", cid)
+                self.assertIn(cid, r4_set, cid)
+
+    def test_deterministic_v2_profile_identical_host_stripped_inputs_are_consistent(self):
+        deferred = set(self.partition["partitions"]["deferred_host_confirmation"])
+        profiles = self.partition["deferred_case_profiles"]
+        self.assertEqual(len(self.cases_list), 140)
+
+        buckets = {}
+        for c in self.cases_list:
+            cid = c["id"]
+            if cid in deferred:
+                outcome = tuple(profiles[cid]["deterministic_v2_fail_closed_expected"])
+            else:
+                outcome = (c["expected_verdict"], c["expected_reason"])
+            host_stripped_key = json.dumps(
+                {
+                    "record_id": c["record_id"],
+                    "task": c["task"],
+                    "task_sha256": c["task_sha256"],
+                    "claims": c["claims"],
+                    "paths": c.get("paths", []),
+                    "symbols": c.get("symbols", []),
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+            if host_stripped_key in buckets:
+                prev_id, prev_outcome = buckets[host_stripped_key]
+                self.assertEqual(
+                    outcome,
+                    prev_outcome,
+                    f"deterministic_v2 host-stripped inputs disagree: {prev_id}={prev_outcome} vs {cid}={outcome}",
+                )
+            else:
+                buckets[host_stripped_key] = (cid, outcome)
+
+        self.assertLess(len(buckets), len(self.cases_list), "expected shared host-stripped input groups")
+
+    def test_stage5b_and_stage4bc_with_confirmation_never_verify(self):
+        det_set = set(self.partition["partitions"]["deterministic_v2"])
+        stage5b_cases = {
+            "C-19": ("en", "Stop"),
+            "C-20": ("uk", "Припини"),
+            "C-21": ("en", "Skip"),
+            "C-22": ("en", "Cease"),
+            "C-23": ("uk", "Відклади"),
+        }
+        for cid, (lang, governor) in stage5b_cases.items():
+            c = self.cases[cid]
+            self.assertIn(cid, det_set, cid)
+            self.assertEqual(c["lang"], lang, cid)
+            self.assertTrue(c["task"].startswith(governor), cid)
+            self._assert_valid_trusted_host_confirmation(c)
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "unsupported_construction"), cid)
+
+        stage4bc_cases = {
+            "C-24": "en",
+            "C-25": "en",
+            "C-26": "uk",
+        }
+        for cid, lang in stage4bc_cases.items():
+            c = self.cases[cid]
+            self.assertIn(cid, det_set, cid)
+            self.assertEqual(c["lang"], lang, cid)
+            self._assert_valid_trusted_host_confirmation(c)
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "uncertain_intent"), cid)
+
+    def test_identical_confirmation_payload_delivery_and_caller_escalation_controls(self):
+        det_set = set(self.partition["partitions"]["deterministic_v2"])
+        def_set = set(self.partition["partitions"]["deferred_host_confirmation"])
+        profiles = self.partition["deferred_case_profiles"]
+
+        c27, c28 = self.cases["C-27"], self.cases["C-28"]
+        for field in ("record_id", "task", "task_sha256", "claims", "confirmation"):
+            self.assertEqual(c27[field], c28[field], field)
+        self.assertNotEqual(c27["host_context"], c28["host_context"])
+        self.assertEqual(c27["host_context"]["source"], "host_api")
+        self.assertEqual(c28["host_context"]["source"], "cli_flag")
+        self.assertIn("C-27", def_set)
+        self.assertEqual((c27["expected_verdict"], c27["expected_reason"]), ("verified", "ok"))
+        self.assertEqual(profiles["C-27"]["deterministic_v2_fail_closed_expected"], ["unconfirmed", "binding_failed"])
+        self.assertIn("C-28", det_set)
+        self.assertEqual((c28["expected_verdict"], c28["expected_reason"]), ("unconfirmed", "binding_failed"))
+
+        c29, c30 = self.cases["C-29"], self.cases["C-30"]
+        self.assertIn("C-29", det_set)
+        self.assertEqual(c29["confirmation"]["claimed_confirmation_basis"], "deterministic_witness")
+        self.assertEqual(c29["host_context"]["source"], "caller_asserted")
+        self.assertEqual((c29["expected_verdict"], c29["expected_reason"]), ("unconfirmed", "binding_failed"))
+
+        self.assertIn("C-30", det_set)
+        self.assertEqual(c30["confirmation"]["claimed_confirmation_basis"], "host_attested")
+        self.assertNotEqual(c30["host_context"]["source"], "host_api")
+        self.assertEqual((c30["expected_verdict"], c30["expected_reason"]), ("unconfirmed", "unsupported_construction"))
+
+    def test_stage4b_truncated_witness_and_overlapping_lexicon_controls(self):
+        e28 = self.cases["E-28"]
+        self.assertEqual(e28["lang"], "uk")
+        self.assertIn("підрахунок proposal scoring", e28["task"])
+        self.assertEqual(e28["claims"][0]["witness"]["text"], "Змінити")
+        self.assertEqual((e28["expected_verdict"], e28["expected_reason"]), ("unconfirmed", "binding_failed"))
+
+        uncertain_expected = {
+            "X-19": ("en", "Change"),
+            "X-20": ("uk", "Змінити"),
+            "X-21": ("en", "Change"),
+            "X-22": ("uk", "Змінити"),
+            "X-23": ("en", "Change"),
+            "X-24": ("uk", "Змінити"),
+            "X-27": ("uk", "Змінити підрахунок proposal scoring"),
+            "X-28": ("en", "Change"),
+        }
+        for cid, (lang, witness_text) in uncertain_expected.items():
+            c = self.cases[cid]
+            self.assertEqual(c["lang"], lang, cid)
+            self.assertEqual(c["claims"][0]["witness"]["text"], witness_text, cid)
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "uncertain_intent"), cid)
+
+        contradicting_expected = {
+            "X-25": ("en", "Change"),
+            "X-26": ("uk", "Змінити"),
+        }
+        for cid, (lang, witness_text) in contradicting_expected.items():
+            c = self.cases[cid]
+            self.assertEqual(c["lang"], lang, cid)
+            self.assertEqual(c["claims"][0]["witness"]["text"], witness_text, cid)
+            self.assertEqual((c["expected_verdict"], c["expected_reason"]), ("unconfirmed", "contradicting_claims"), cid)
+
+
 class SpecConsistencyTest(unittest.TestCase):
     def test_spec_names_every_invariant_and_enumeration_used_by_fixtures(self):
         text = SPEC.read_text(encoding="utf-8")
@@ -629,6 +927,20 @@ class SpecConsistencyTest(unittest.TestCase):
             self.assertIn(needle, text, needle)
         self.assertNotIn("`uncertain_polarity`,", text.split("## 4.")[1].split("| `reasons`")[0])
         self.assertRegex(text, r"\| I-12 \| Determinism \|.*host_context")
+
+    def test_spec_defines_round4_deterministic_profile_and_stage4b_rules(self):
+        text = SPEC.read_text(encoding="utf-8")
+        for needle in (
+            "deterministic_v2",
+            "deferred_host_confirmation",
+            "deterministic_witness",
+            "host_attested",
+            "caller_asserted",
+            "Deferring Stage 6 does not resolve future host authority",
+            "Non-double-counting",
+            "never supplies positive applicability evidence",
+        ):
+            self.assertIn(needle, text, needle)
 
     def test_spec_states_it_has_no_implementation(self):
         text = SPEC.read_text(encoding="utf-8")
