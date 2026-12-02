@@ -2,16 +2,12 @@
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
 from install import install_skill
-
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def write_records(path, records):
@@ -23,6 +19,19 @@ def source(path):
 
 
 class InstalledLifecycleTest(unittest.TestCase):
+    def test_full_episode_from_standalone_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            dest, = install_skill("project", ["universal"], project_root=repo)
+            cli = Path(dest["path"]).parent / "scripts/memory_core_cli.py"
+            store = repo / "standalone.json"
+            episode = {"id": "R1", "type": "episode", "status": "historical_observation",
+                       "trigger": "Change score", "verification_and_limits": "Baseline only"}
+            store.write_text(json.dumps({"schema_version": 1, "records": [episode]}))
+            result = subprocess.run([sys.executable, "-I", "-B", cli, "get", "--store", store, "--id", "R1"],
+                                    cwd=repo, capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(result.stdout), {"status": "ok", "record": episode})
+
     def test_canonical_handoff_and_subsequent_query(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
@@ -38,16 +47,19 @@ class InstalledLifecycleTest(unittest.TestCase):
                 self.assertEqual(proc.returncode, expected, proc.stderr + proc.stdout)
                 return proc.stdout
 
-            # -I drops the working directory, user site and PYTHONPATH. Only the
-            # installed scripts directory is added to the cache builder's path.
             mem = repo / "memory"
             mem.mkdir()
-            builder = mem / "load_store.py"
-            shutil.copyfile(ROOT / "memory/load_store.py", builder)
+            facts, episodes = mem / "facts.jsonl", mem / "episodes.jsonl"
+            facts.touch()
+            episodes.touch()
+            store = mem / "store.jsonl"
 
             def rebuild():
-                run("-c", "import sys,runpy; sys.path.insert(0,sys.argv[1]); "
-                    "runpy.run_path(sys.argv[2], run_name='__main__')", scripts, builder)
+                run(scripts / "memory/load_store.py", "--repo", repo)
+
+            rebuild()
+            empty = json.loads(run(cli, "query", "--repo", repo, "--store", store, "--task", "score"))
+            self.assertEqual(empty["selected"], [])
 
             code = repo / "score.py"
             code.write_text("def score():\n    return 1\n")
@@ -68,11 +80,9 @@ class InstalledLifecycleTest(unittest.TestCase):
                            trigger="Change score", symbols=["score"], applies_when=rule,
                            observation="Baseline score was 1", action="Check the expected return",
                            verification_and_limits="Observed in the baseline only", sources=[source(evidence)])
-            facts, episodes = mem / "facts.jsonl", mem / "episodes.jsonl"
             write_records(facts, [fact])
             write_records(episodes, [episode])
             rebuild()
-            store = mem / "store.jsonl"
 
             def query(task, ids=(), expected=0):
                 claim = {"action": "modify", "target": "score", "polarity": "affirmed",
@@ -89,7 +99,7 @@ class InstalledLifecycleTest(unittest.TestCase):
             self.assertEqual([r["id"] for r in initial["selected"]], ["F1"])
             self.assertEqual(initial["withheld"][0]["reason"], "no_witness")
             record = json.loads(run(cli, "get", "--store", store, "--source-root", repo, "--id", "R1"))
-            self.assertEqual(record["record"]["applies_when"], rule)
+            self.assertEqual(record["record"], episode)
             self.assertEqual(query(task, ["R1"])["applicable_advice"][0]["confirmation_basis"],
                              "deterministic_witness")
             negative = query("Do not change score", ["R1"])
@@ -107,6 +117,9 @@ class InstalledLifecycleTest(unittest.TestCase):
                                                    verification_and_limits="Verified on the updated score.py",
                                                    sources=[source(updated)])])
             self.assertEqual(query(task, expected=2)["status"], "stale_derived_cache")
+            stale = json.loads(run(cli, "get", "--store", store, "--source-root", repo,
+                                   "--id", "R1", expected=2))
+            self.assertEqual(stale["status"], "stale_derived_cache")
             rebuild()
             final = query(task, ["R1", "R2"])
             self.assertEqual([r["id"] for r in final["selected"]], ["F2"])
