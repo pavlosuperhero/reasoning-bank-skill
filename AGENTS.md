@@ -1,3 +1,16 @@
+## Product North Star
+
+Make engineering experience a durable, transferable asset rather than something lost between people, projects, and AI sessions.
+
+No team should have to repeatedly rediscover knowledge it has already earned.
+
+Provide an open, accessible practice for accumulating, verifying, maintaining, and reusing experience, independent of any particular AI model, vendor, or tool.
+
+- Prefer a simple, portable knowledge practice that people and agents can adopt independently of this implementation.
+- Capture durable, decision-relevant experience and preserve evidence, history, uncertainty and user ownership; do not turn routine work into research or bureaucracy.
+- Reduce repeated investigation and unnecessary interaction without weakening freshness, applicability, compatibility or trust safeguards.
+- Evaluate changes by practical accepted outcomes and total cost of reuse; publish limitations and negative results. Do not equate retrieval success with proven engineering benefit.
+
 ## Repository memory
 
 This repository opts in to repository memory and uses it on itself. Storage is **tracked in Git** as canonical JSONL under `memory/`:
