@@ -21,7 +21,9 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from typing import Iterable
+from typing import Iterable, Mapping, Sequence
+
+from .applies_when import ApplicabilityResult, verify_applicability
 
 VALID_RESPONSE_SCHEMAS = (1, 2)
 HISTORICAL_EPISODE_STATUSES = frozenset({
@@ -83,7 +85,7 @@ class WorktreeState:
     - If a record declares a source `sha256`, `provenance.*_sha256` (non-`before_*`),
       or `required_versions`, absence from `file_hashes` / `versions` is treated as
       `not_checked` -> `needs_verification` (never promoted to `current`).
-    - If `confirmed_trigger_ids` is provided (not `None`), an episode not present in
+    - For legacy trigger checks, if `confirmed_trigger_ids` is provided (not `None`), an episode not present in
       `confirmed_trigger_ids` is treated as `trigger_not_confirmed` -> `historical_only`
       + `hypothesis_only`.
     """
@@ -176,6 +178,25 @@ class GovernanceResult:
     applicable_advice: list[tuple[dict, EligibilityVerdict]] = field(default_factory=list)
     used_records: int = 0
     used_chars: int = 0
+    confirmation_basis_by_id: dict[str, str] = field(default_factory=dict)
+    applicability_traces: dict[str, ApplicabilityResult] = field(default_factory=dict)
+
+
+@dataclass
+class _QueryApplicability:
+    task: str
+    claims: Mapping[str, Sequence[Mapping]]
+    task_sha256: str | None
+    traces: dict[str, ApplicabilityResult] = field(default_factory=dict)
+    confirmation_basis_by_id: dict[str, str] = field(default_factory=dict)
+
+    def verify(self, record: dict) -> ApplicabilityResult:
+        rid = record["id"]
+        if rid not in self.traces:
+            self.traces[rid] = verify_applicability(
+                record, self.task, claims=self.claims.get(rid, ()), task_sha256=self.task_sha256
+            )
+        return self.traces[rid]
 
 
 class MemoryIndex:
@@ -372,6 +393,7 @@ class MemoryIndex:
         *,
         require_trigger_confirmation: bool = False,
         response_schema: int = 1,
+        applicability: _QueryApplicability | None = None,
     ) -> EligibilityVerdict:
         rec = self.by_id[rid]
         lifecycle = rec.get("status", "unknown")
@@ -562,7 +584,18 @@ class MemoryIndex:
                 or bool(rec.get("require_trigger_confirmation"))
                 or state.confirmed_trigger_ids is not None
             )
-            if needs_trigger_proof and (
+            if response_schema == 2 and "applies_when" in rec:
+                trace = applicability.verify(rec) if applicability is not None else None
+                if trace is None or trace.applicability_verdict != "verified":
+                    excluded = trace is not None and trace.applicability_verdict == "excluded"
+                    return EligibilityVerdict(
+                        rid, lifecycle, "historical_only",
+                        "trigger_absent" if excluded else "hypothesis_only",
+                        trace.primary_reason if trace else "no_witness", updated_paths,
+                        verification_status="verified" if excluded else "not_checked",
+                    )
+                applicability.confirmation_basis_by_id[rid] = "deterministic_witness"
+            elif needs_trigger_proof and (
                 state.confirmed_trigger_ids is None or rid not in state.confirmed_trigger_ids
             ):
                 return EligibilityVerdict(
@@ -574,6 +607,8 @@ class MemoryIndex:
                     updated_paths,
                     verification_status="not_checked",
                 )
+            elif applicability is not None:
+                applicability.confirmation_basis_by_id[rid] = "caller_asserted"
             if response_schema == 2:
                 if lifecycle in HISTORICAL_EPISODE_STATUSES:
                     return EligibilityVerdict(
@@ -675,6 +710,7 @@ class MemoryIndex:
         *,
         require_trigger_confirmation: bool = False,
         response_schema: int = 1,
+        applicability: _QueryApplicability | None = None,
     ) -> EligibilityVerdict:
         """Check direct eligibility, hard `depends_on`, store-wide `conflict_key`, and `cannot_link`."""
         if rid in node_cache:
@@ -696,6 +732,7 @@ class MemoryIndex:
             state,
             require_trigger_confirmation=require_trigger_confirmation,
             response_schema=response_schema,
+            applicability=applicability,
         )
         if not self._is_admissible(rec, direct, response_schema=response_schema):
             node_cache[rid] = direct
@@ -724,6 +761,7 @@ class MemoryIndex:
                     dep_stack,
                     require_trigger_confirmation=require_trigger_confirmation,
                     response_schema=response_schema,
+                    applicability=applicability,
                 )
                 dep_rec = self.by_id[dep_id]
                 # A Fact's hard `depends_on` strictly requires `eligibility_result == "current"`
@@ -760,6 +798,7 @@ class MemoryIndex:
                         state,
                         require_trigger_confirmation=require_trigger_confirmation,
                         response_schema=response_schema,
+                        applicability=applicability,
                     )
                     if self._is_admissible(partner_rec, partner_direct, response_schema=response_schema):
                         v = EligibilityVerdict(
@@ -783,6 +822,7 @@ class MemoryIndex:
                     state,
                     require_trigger_confirmation=require_trigger_confirmation,
                     response_schema=response_schema,
+                    applicability=applicability,
                 )
                 if self._is_admissible(partner_rec, partner_direct, response_schema=response_schema):
                     v = EligibilityVerdict(
@@ -810,6 +850,7 @@ class MemoryIndex:
         *,
         require_trigger_confirmation: bool = False,
         response_schema: int = 1,
+        applicability: _QueryApplicability | None = None,
     ) -> EligibilityVerdict:
         """Evaluate node governance AND atomic transitive `must_link` group completeness."""
         if rid in group_cache:
@@ -823,6 +864,7 @@ class MemoryIndex:
             set(),
             require_trigger_confirmation=require_trigger_confirmation,
             response_schema=response_schema,
+            applicability=applicability,
         )
         if not self._is_admissible(rec, node_v, response_schema=response_schema):
             group_cache[rid] = node_v
@@ -852,6 +894,7 @@ class MemoryIndex:
                     set(),
                     require_trigger_confirmation=require_trigger_confirmation,
                     response_schema=response_schema,
+                    applicability=applicability,
                 )
                 if not self._is_admissible(self.by_id[comp_id], comp_v, response_schema=response_schema):
                     v = EligibilityVerdict(
@@ -883,6 +926,8 @@ class MemoryIndex:
         max_token_df_ratio: float = 0.50,
         require_trigger_confirmation: bool = True,
         response_schema: int = 1,
+        applicability_claims: Mapping[str, Sequence[Mapping]] | None = None,
+        task_sha256: str | None = None,
     ) -> GovernanceResult:
         """Retrieve bounded candidates using inverted indexes and govern them store-wide.
 
@@ -995,6 +1040,7 @@ class MemoryIndex:
         provenance_updates: dict[str, dict[str, str]] = {}
 
         if response_schema == 2:
+            applicability = _QueryApplicability(task, applicability_claims or {}, task_sha256)
             used_records = 0
             used_chars = 0
             non_admissible: list[tuple[dict, EligibilityVerdict]] = []
@@ -1011,6 +1057,7 @@ class MemoryIndex:
                     node_cache,
                     require_trigger_confirmation=require_trigger_confirmation,
                     response_schema=2,
+                    applicability=applicability,
                 )
                 if v.updated_paths:
                     provenance_updates[rid] = v.updated_paths
@@ -1021,7 +1068,7 @@ class MemoryIndex:
                     for item in to_add:
                         mid = item["id"]
                         mv = node_cache[mid]
-                        basis = "caller_asserted" if self._is_episode_record(item) else None
+                        basis = applicability.confirmation_basis_by_id.get(mid)
                         proj = self.project_record_v2(item, mv, confirmation_basis=basis)
                         group_chars += len(json.dumps(proj, ensure_ascii=False))
                     if used_records + len(to_add) <= max_records and used_chars + group_chars <= max_chars:
@@ -1077,6 +1124,8 @@ class MemoryIndex:
                 withheld=withheld,
                 provenance_updates=provenance_updates,
                 applicable_advice=applicable_advice,
+                confirmation_basis_by_id=applicability.confirmation_basis_by_id,
+                applicability_traces=applicability.traces,
                 used_records=used_records,
                 used_chars=used_chars,
             )

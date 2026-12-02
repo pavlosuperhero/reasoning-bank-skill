@@ -9,6 +9,7 @@ The canonical files are the single source of truth. The store is a read-only der
 - the rebuild is one atomic replace under the exclusive store lock. Neither the store nor its `.lock` file is
   deleted, so every process keeps locking the same inode.
 """
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -66,4 +67,6 @@ def build(root: Path = ROOT) -> Path:
 
 
 if __name__ == "__main__":
-    print(build())
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--repo", type=Path, default=ROOT, help="Repository containing the canonical memory/ directory")
+    print(build(parser.parse_args().repo.resolve()))

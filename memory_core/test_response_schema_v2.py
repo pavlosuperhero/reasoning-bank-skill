@@ -10,7 +10,7 @@ from memory_core import MemoryIndex, WorktreeState
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "evaluation" / "fixtures" / "cli_response_v2"
-PHASE_B_DEFERRED = {"CV2-20", "CV2-21"}
+PHASE_B_DEFERRED = {"CV2-21"}
 
 
 def _jl(name: str) -> list[dict]:
@@ -28,6 +28,8 @@ def _run_cli_query(store_path: Path, query: dict, mode: str, response_schema: in
     ]
     if response_schema is not None:
         argv.extend(["--response-schema", str(response_schema)])
+    if "claims" in query:
+        argv.extend(["--claims-json", json.dumps(query["claims"])])
     for sym in query.get("symbols", ()):
         argv.extend(["--symbol", sym])
     for cid in query.get("confirm_triggers", ()):
@@ -35,6 +37,18 @@ def _run_cli_query(store_path: Path, query: dict, mode: str, response_schema: in
     for tid in query.get("trigger_absent", ()):
         argv.extend(["--trigger-absent", tid])
     return subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+
+
+def score_run_inputs(task):
+    rule = {
+        "schema_version": 1, "any": [{"action": "modify", "target": "score_run"}],
+        "lexicon": {"actions": {"modify": {"en": ["changing"]}},
+                    "targets": {"score_run": {"en": ["score_run logic"]}}},
+    }
+    claim = {"action": "modify", "target": "score_run", "polarity": "affirmed",
+             "intent": "change_request", "temporal_scope": "current_task",
+             "witness": {"text": task, "start": 0, "end": len(task)}}
+    return rule, claim
 
 
 class ResponseSchemaV2RuntimeTest(unittest.TestCase):
@@ -58,7 +72,7 @@ class ResponseSchemaV2RuntimeTest(unittest.TestCase):
         executed = []
         for c in self.cases:
             cid = c["id"]
-            if cid in PHASE_B_DEFERRED:
+            if cid == "CV2-20" or cid in PHASE_B_DEFERRED:
                 continue
             executed.append(cid)
             exp = c["expected"]
@@ -163,11 +177,40 @@ class ResponseSchemaV2RuntimeTest(unittest.TestCase):
 
         self.assertEqual(len(executed), 20, f"Expected 20 Phase A fixtures, ran {len(executed)}")
 
-    def test_phase_b_deferred_trusted_applicability_fixtures(self):
-        self.skipTest(
-            "Phase B deferred (not yet implemented): CV2-20 (deterministic_witness) requires applies_when v2 verifier "
-            "and CV2-21 (host_attested) requires authenticated host channel; never faked via --confirm-trigger."
-        )
+    def test_cv2_20(self):
+        case = next(c for c in self.cases if c["id"] == "CV2-20")
+        query = case["query"]
+        rule, claim = score_run_inputs(query["task"])
+        records = [dict(r, applies_when=rule) if r["id"] == "R-OBS" else r for r in self.records]
+        path = Path(self.td.name) / "cv2-20.json"
+        path.write_text(json.dumps({"schema_version": 1, "records": records}))
+        res = _run_cli_query(path, dict(query, claims={"R-OBS": [claim]}), case["mode"], 2)
+        exp = case["expected"]
+        self.assertEqual(res.returncode, exp["exit_code"], res.stdout)
+        out = json.loads(res.stdout)
+        self.assertEqual(out["response_schema_version"], exp["response_schema_version"])
+        for bucket in ["selected", "applicable_advice", "historical", "withheld"]:
+            self.assertEqual([r["id"] for r in out[bucket]], exp[bucket + "_ids"])
+        advice = out["applicable_advice"][0]
+        for field, value in exp["applicable_advice_meta"]["R-OBS"].items():
+            self.assertEqual(advice[field], value)
+        self.assertEqual(out["budget"]["used_chars"], sum(
+            len(json.dumps(r, ensure_ascii=False)) for r in out["selected"] + [advice]
+        ))
+
+    def test_claim_transport_failures_are_structured(self):
+        for schema, payload in [(1, {}), (2, []), (2, {"R-OBS": {"source": "host_api"}})]:
+            with self.subTest(schema=schema, payload=payload):
+                query = dict(self.cases[0]["query"], claims=payload)
+                res = _run_cli_query(self.store_path, query, "current_evidence", schema)
+                self.assertEqual(res.returncode, 2)
+                error = json.loads(res.stdout)
+                self.assertEqual(error["status"], "invalid_arguments")
+                self.assertEqual(error.get("response_schema_version"), 2 if schema == 2 else None)
+
+    @unittest.skip("CV2-21 requires deferred Stage 6 authenticated host delivery")
+    def test_cv2_21(self):
+        pass
 
     def test_r5_byte_for_byte_v1_parity_omitted_and_explicit_schema_1(self):
         golden = json.loads((FIX / "v1_baseline_golden.json").read_text(encoding="utf-8"))
