@@ -1,0 +1,25 @@
+{
+  "source_commit": "513cf866db8ace0aac2f9e99ec2e7502ae6146f2",
+  "case_count": 117,
+  "source_freeze_sha256": "3bcd9ee257401c3c90772d458b919ead99383896ab0cd9bc129742766d31e393",
+  "frozen_files_verified": 8,
+  "artifacts": {
+    "instructions.txt": "a8740683762a08406f12fb8b8b16fa2c91abb5e2878c12b7b3b012a928cb257c",
+    "mapping_key.json": "b9460a752b773ef883b07ffd6689f8929088d341525e4e1853a622ab98a294a8",
+    "review_packet.jsonl": "11ed7a00ac42ff5332bac7699eb3732cf9c7b45762b44639e1cbab5ba9702816",
+    "review_rules.md": "68bbd4213526cc062ebfb87f0f60441a753a3f68a483d56ac2bbac31f153231d"
+  },
+  "model": "qwen/qwen3.6-35b-a3b",
+  "quantization": "Q4_K_M",
+  "engine": "LM Studio / llama.cpp",
+  "endpoint": "loopback /v1/chat/completions",
+  "protocol": "39 independent requests, 3 successive anonymized rows each, 3 workers. No prior messages, tools, MCP, retrieval or filesystem interface supplied. System message is instructions.txt immediately followed by review_rules.md. Corpus shuffled before assignment. The mapping is owner-only. Frozen contract lines 21\u2013433 excerpted for rules, removing provenance and fixture identifiers. Normative examples overlap this development corpus.",
+  "arithmetic_aids": "Each row augmented in transit with computed_task_sha256 (UTF-8 task) and computed_episode_digest (sorted compact UTF-8 JSON record). No verdict or comparison supplied.",
+  "request_options": {
+    "temperature": 0,
+    "max_tokens": 1300,
+    "reasoning_effort": "none",
+    "response_format": "JSON schema object with results array, string fields blind_id, verdict, primary_reason, observation, ambiguity, ambiguity_note"
+  },
+  "methodology_reference": "Google Prompt Engineering, p. 15, Table 1 (zero-shot classification)."
+}
