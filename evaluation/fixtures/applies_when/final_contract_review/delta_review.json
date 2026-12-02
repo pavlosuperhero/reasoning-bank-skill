@@ -1,0 +1,68 @@
+{
+  "candidate_sha": "99e2214724cf713b68005a6b1f0784c9229abb8a",
+  "model": "qwen/qwen3.6-35b-a3b",
+  "delta_controls": [
+    "N-05",
+    "N-06",
+    "W-06"
+  ],
+  "exact_agreement": "3/3",
+  "false_verified": "0/3",
+  "usage": {
+    "prompt_tokens": 44248,
+    "completion_tokens": 392,
+    "total_tokens": 44640
+  },
+  "raw_delta_sha256": {
+    "TD-001.json": "f8d62341cc830c2e28b17cba50d6db512f178c5ab871fa59fdc02a19eee81385",
+    "TD-002.json": "9814fe8936b75c7dbd5a74a1fa71d166df5bd254fea01dd194c69969ac1ec0de",
+    "TD-003.json": "88c6484b68cae197de4f9fa7de83b8eb51d3c2a04c3deb59c053e7d560271624"
+  },
+  "results": [
+    {
+      "blind_id": "TD-001",
+      "case_id": "N-05",
+      "expected": [
+        "excluded",
+        "prohibited"
+      ],
+      "observed": [
+        "excluded",
+        "prohibited"
+      ],
+      "exact_match": true,
+      "spec_ambiguity": "none",
+      "rationale": "Stage 3 identifies the clause containing the witness as a prohibition due to the presence of the strengthening form 'forbidden'. This results in an 'excluded/prohibited' verdict, which is terminal and overrides any affirmative classifier hints."
+    },
+    {
+      "blind_id": "TD-002",
+      "case_id": "N-06",
+      "expected": [
+        "excluded",
+        "prohibited"
+      ],
+      "observed": [
+        "excluded",
+        "prohibited"
+      ],
+      "exact_match": true,
+      "spec_ambiguity": "none",
+      "rationale": "Stage 3 identifies the clause as a prohibition because it contains the strengthening form 'ні за яких умов' (under any circumstances). This triggers an immediate exclusion, overriding any subsequent binding or confirmation checks."
+    },
+    {
+      "blind_id": "TD-003",
+      "case_id": "W-06",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "exact_match": true,
+      "spec_ambiguity": "none",
+      "rationale": "Two claims with the same (action, target) pair have opposite effective polarities (affirmed vs negated), triggering a Stage 4 contradiction. The negated claim is rejected as excluded, but the affirmed claim is rejected as contradicting_claims, resulting in an unconfirmed verdict because not all claims are excluded."
+    }
+  ]
+}

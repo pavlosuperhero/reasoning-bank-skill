@@ -4,7 +4,7 @@
 
 **Normative & Baseline References:**
 - `memory_core/CONTRACT_v2_applies_when.md` (`DRAFT_V2`, post-Blind Review Round 4 adjudication)
-- `evaluation/fixtures/applies_when/adjudication_blind_round4.json` (`BR4-1`, `BR4-2`, `BR4-3`)
+- `evaluation/fixtures/applies_when/adjudication_blind_round4.json` (`BR4-1`, `BR4-2`, `BR4-3`, `BR4-4`)
 - `memory_core/CONTRACT_cli_response_v2.md` (`origin/main` `29a8f6339ff420330332a703fdd701dc2288e6ab`)
 - `memory_core/engine.py`, `memory_core/cli.py`, and `memory_core/test_response_schema_v2.py` (`origin/main` `29a8f6339ff420330332a703fdd701dc2288e6ab`)
 - `memory_core/CONTRACT_v1.md` (`FROZEN_V1` baseline)
@@ -52,7 +52,7 @@ The following items are **strictly out of scope** for `deterministic_v2` and mus
 | `memory_core/applies_when.py` *(canonical proposed path; alternative name `memory_core/applicability.py` obeys the same boundary)* | Pure inner policy module implementing `deterministic_v2` (Stages 1–5, Stage 6 fail-closed stub, Stage 7 rule match & aggregation, Unicode/clause/lexicon primitives, frozen DTOs) | Python 3 stdlib only (`dataclasses`, `hashlib`, `json`, `re`, `types`, `typing`, `unicodedata`). Zero imports from `cli.py`, `store.py`, `writer.py`, or `engine.py`. |
 | `memory_core/engine.py` *(Phase B wiring step, after Gate 3)* | Optional caller of `verify_applicability(...)` during candidate episode evaluation; propagates `deterministic_witness` basis without mutating `EligibilityVerdict` v1 serialization | Imports `memory_core.applies_when` inward. |
 | `memory_core/cli.py` *(Phase B wiring step, after Gate 3)* | Emits `confirmation_basis` derived from governance output in `--response-schema 2` without altering v1 output | Imports `memory_core.engine` only; never imports `applies_when.py` directly. |
-| `memory_core/test_applies_when.py` *(future unit/fixture/property tests)* | Exercises 140/140 development fixtures, Unicode offset integrity, claim-order permutation invariance, and input immutability | Imports `memory_core.applies_when`. |
+| `memory_core/test_applies_when.py` *(future unit/fixture/property tests)* | Exercises 142/142 development fixtures, Unicode offset integrity, claim-order permutation invariance, and input immutability | Imports `memory_core.applies_when`. |
 
 ### 2.2 Public Pure-Function Interface Signatures
 

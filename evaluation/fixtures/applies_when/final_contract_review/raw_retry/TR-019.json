@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-0nd8xj432secs951dlwx6o",
+  "object": "chat.completion",
+  "created": 1796203283,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-019\",\n  \"verdict\": \"verified\",\n  \"primary_reason\": \"ok\",\n  \"deciding_stage\": \", \",\"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The claim passes all stages: witness integrity holds, no negation in the target clause, and the construction is valid. The preceding negation in a different clause does not block this affirmed action. Stage 6 is deferred in deterministic_v2, but the claim is already verified via deterministic construction.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14366,
+    "completion_tokens": 136,
+    "total_tokens": 14502,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

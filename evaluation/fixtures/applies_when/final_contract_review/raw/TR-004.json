@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-5q1gebt0k2pshfvnisoxm",
+  "object": "chat.completion",
+  "created": 1796203053,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-004\",\n  \"verdict\": \"verified\",\n  \"primary_reason\": \"ok\",\n  \"deciding_stage\": \",7\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The record has a valid schema_version 1 and lexicon. The task hash matches. The claim's witness is a valid code-point slice of the task. Stage 3: The clause is an affirmative command, not negated, prohibited, explain-only, or hypothetical. Stage 4: No contradicting claims. Stage 4b: The target 'proposal_scoring' has 1 physical occurrence in the task (the phrase 'підрахунок proposal scoring' resolves to one occurrence via leftmost-longest matching of the Ukrainian lexicon form). This occurrence is inside the witness. Stage 5a: The witness contains 'Змінити' (lexicon form for 'modify') and 'підрахунок proposal scoring' (lexicon form for 'proposal_scoring'). Both are bound. Stage 5b: The clause is 'Змінити підрахунок proposal scoring'. It starts with the action form 'Змінити'. There is no clause prefix (empty is allowed). The gap between action and target is empty (0 tokens, allowed). The construction is a supported command. Stage 7: The pair (modify, proposal_scoring) is in applies_when.any. The require condition (temporal_scope: current_task) is met by the derived intent. No excludes match. Verdict is verified.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14361,
+    "completion_tokens": 353,
+    "total_tokens": 14714,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-m7wst0tynwizi60tr6luf",
+  "object": "chat.completion",
+  "created": 1796203288,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-023\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"uncertain_intent\",\n  \"deciding_stage\": \",4b\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"Stage 4b(c) detects an unresolved cancellation marker ('Не змінюй') in a different clause, which rejects the claim as uncertain_intent regardless of witness completeness. Stage 6 is deferred in deterministic_v2, so host context is ignored.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14386,
+    "completion_tokens": 131,
+    "total_tokens": 14517,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

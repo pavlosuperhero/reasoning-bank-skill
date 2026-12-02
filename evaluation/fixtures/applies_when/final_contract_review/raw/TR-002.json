@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-p3wyhhezhe8x8myi4df8r",
+  "object": "chat.completion",
+  "created": 1796203019,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-002\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \",5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Змінити' matches task[0:7]). Stage 3 (Derived safety gates): The clause is an affirmative command, no negation/prohibition/explain/hypothetical markers found. Stage 4 (Consistency): No contradicting claims. Stage 4b (Task-text contradiction scan): The target 'proposal_scoring' has 1 physical occurrence in the task ('підрахунок proposal scoring'). This occurrence is outside the witness ('Змінити'). However, the witness is in the same clause as the target occurrence (the entire task is one clause). Wait, let's re-read Stage 4b(b). '1 occurrence outside witness, within the same clause' -> narrow E-09 exception -> proceed to Stage 5a. So Stage 4b passes. Stage 5a (Construction binding): The claim's action is 'modify'. The lexicon for 'modify' in Ukrainian is ['змінити', 'змінюй']. The witness text is 'Змінити'. The verifier must bind ACTION_FORM and TARGET_FORM inside the witness. The witness contains 'Змінити', which binds to 'modify'. However, the witness does NOT contain the TARGET_FORM 'підрахунок proposal scoring' (or 'proposal scoring'). The target form is outside the witness. Therefore, binding of TARGET_FORM fails inside the witness. Result: binding_failed. Stage 5b is not reached because 5a fails first. Stage 6 is deferred in deterministic_v2. Final verdict: unconfirmed/binding_failed.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14348,
+    "completion_tokens": 429,
+    "total_tokens": 14777,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

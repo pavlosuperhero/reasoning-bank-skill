@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-2uhmo3bveco5tawuobgtku",
+  "object": "chat.completion",
+  "created": 1796203100,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-014\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \",5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the task hash matches and the witness slice is valid. Stage 3 (Derived safety gates) passes as the clause is not negated, prohibited, or hypothetical. Stage 4 (Consistency) passes. Stage 5a (Construction binding) is the terminal stage. The claim targets `proposal_scoring` with action `modify`. The lexicon for `modify` includes `change`, `changing` (en) and `змінити`, `змінюй` (uk). The lexicon for `proposal_scoring` includes `proposal scoring` (en) and `підрахунок proposal scoring` (uk). The witness text is \\\"Alter the proposal scoring\\\". The word \\\"Alter\\\" is not in the `modify` action lexicon. Therefore, the verifier fails to bind a whole-token lexicon `ACTION_FORM` for the claimed `action` inside the witness. This results in `binding_failed`. Under `deterministic_v2`, Stage 6 (host confirmation) is deferred and ignored; even if it were active, it only overrides Stage 5a for *unlisted affirmative wording* where the target is bound, but here the action form itself is missing from the lexicon, and more critically, the profile explicitly states Stage 5a is terminal and confirmation is ignored fail-closed. Thus, the verdict is `unconfirmed` with reason `binding_failed`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14637,
+    "completion_tokens": 397,
+    "total_tokens": 15034,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

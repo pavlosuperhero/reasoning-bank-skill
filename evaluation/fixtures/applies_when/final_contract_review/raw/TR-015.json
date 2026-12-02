@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-rvtnwwxec2rxfnft9vw3oq",
+  "object": "chat.completion",
+  "created": 1796203110,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-015\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"binding_failed\",\n  \"deciding_stage\": \",5a\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"\",\n  \"rationale\": \"The verifier proceeds through Stage 1 (Record gate OK), Stage 2 (Input integrity OK: task hash matches, witness slice 'Rewrite the proposal scoring' matches task[0:28] exactly). At Stage 3, the clause is an affirmative command structure, not negated/prohibited/explain/hypothetical. At Stage 4b, the target 'proposal scoring' appears once in the task (inside the witness). No contradictions or cancellations found. At Stage 5a, the verifier attempts to bind lexicon forms inside the witness 'Rewrite the proposal scoring'. The lexicon for 'modify' includes ['change', 'changing'] (en) and ['змінити', 'змінюй'] (uk). The word 'Rewrite' is not in the lexicon for 'modify'. Therefore, ACTION_FORM binding fails. The verdict is `unconfirmed` with reason `binding_failed`. Stage 6 is deferred in `deterministic_v2`, so the provided `confirmation` and `host_context` are ignored fail-closed, even though they might otherwise validate a binding failure. The result stands as `binding_failed`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14641,
+    "completion_tokens": 318,
+    "total_tokens": 14959,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-r55gzwwmh3ohbavu4rh3r",
+  "object": "chat.completion",
+  "created": 1796203019,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"blind_id\": \"TR-001\",\n  \"verdict\": \"unconfirmed\",\n  \"primary_reason\": \"unsupported_construction\",\n  \"deciding_stage\": \", 5, 5b\",\n  \"spec_ambiguity\": \"none\",\n  \"ambiguity_note\": \"none\",\n  \"rationale\": \"The verifier processes the claim through the deterministic_v2 pipeline. Stage 1 (Record gate) passes. Stage 2 (Input integrity) passes as the witness slice matches the task text and hashes align. Stage 3 (Derived safety gates) does not reject the claim as negated or prohibited because the negation form 'Postpone' is not in the global negation list (§2.3.3), nor is it a prohibition strengthening form. However, Stage 5 (Construction binding) is reached. The clause is 'Postpone changing proposal scoring'. The verifier checks for a supported command construction (§2.3.2). Rule 3 of §2.3.2 states that any token before ACTION_FORM inside the witness's clause that is not an empty prefix or an entry from the 'Allowed command lead-in' list (`please`, `будь ласка`) makes the clause unsupported. 'Postpone' is an unlisted governing verb (explicitly cited as an example of an unsupported pre-action governor in the rationale for Stage 5b). Therefore, the construction is unsupported. Under `deterministic_v2`, Stage 6 (host confirmation) is deferred and ignored. The `host_context` source is 'cli_confirm_trigger', which is not 'host_api', so it would be ignored anyway. The terminal result is `unconfirmed/unsupported_construction`.\"\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 14640,
+    "completion_tokens": 366,
+    "total_tokens": 15006,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}
