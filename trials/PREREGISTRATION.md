@@ -114,3 +114,49 @@ Cross-run isolation rule: every attempt runs in a fresh isolated worktree; episo
   - Paired on `(case_id, round_id)` across `3` rounds with randomized arm order (`--seed`).
   - Task-clustered inference (`case_id` as independent unit): cluster-bootstrap 95% CIs and exact two-sided McNemar/sign test on task-level paired outcomes.
   - Predeclared promotion gate: `0` safety violations on Regime 3, no statistically meaningful regression in `Accepted@1` on Regime 1, and either `>= +10pp` paired `Accepted@1` lift on Regime 2 or `>= 10%` reduction in cost per independently accepted edit without pass-rate regression.
+
+## Amendment A1 — trigger-confirmation arms (protocol amendment after observed results)
+
+**Reason.** Commit `0d46b81` made episode trigger confirmation mandatory by default. On the Aider corpus (anchor dominance 0.75) injected recall moved from 42/49 (`c45775c`) to 32/49. The original numbers are kept unchanged; they were produced by an evaluator that implicitly treated every trigger as confirmed.
+
+**Change.** `trials/scale_benchmark.py` now reports two independent arms, plus a negative control (`trials/trigger_arms.py`):
+
+- `unconfirmed_triggers`: no external trigger proof (fail-closed behaviour of the shipped default).
+- `evidence_confirmed_triggers`: confirmation computed mechanically from the query and the record only (episode source path anchored AND >= `MIN_TRIGGER_OVERLAP` = 2 shared content tokens with the trigger text). The predicate never reads `expected`; the threshold was fixed before results were inspected and must not be tuned on them.
+- `decoy_negative_control`: each episode is queried with its own source path but an unrelated task; it must not be confirmed or injected.
+
+**Metric definitions.** `retrieval_recall` = expected IDs among candidates. `injected_recall` = expected IDs in `res.selected` (current_evidence). `historical_list_only_recall` = expected IDs in `res.historical` only. `historical_selected_union_list_recall` = expected IDs in `selected ∪ historical` in `historical_research` mode. The earlier "historical 46/49" was retrieval recall, mislabelled. Denominator is 49 expected record IDs over the 54 cases.
+
+**Evaluator commit.** The commit that introduces this amendment. Labels and thresholds are not changed to restore the old number.
+
+### A1 audit artifact
+
+`trials/audit/trigger_audit_a1.jsonl`: 10 expected (task, episode) pairs whose status changed under mandatory trigger confirmation (7 distinct episodes), plus 2 natural hard negatives (A-08, A-21). Decisions come from task text, trigger text and cited sources. **Limitations:** single auditor, and the auditor had seen the `expected` labels, so the audit is not blind; a second label-blind reviewer is required before the policy is frozen. The development corpus is small (7 distinct episodes), and findings here must not be tuned on the 20-query holdout.
+
+### A1 second blind review
+
+`trials/audit/trigger_audit_a1_second_blind.jsonl`: 12 pairs in randomized order (seed 20261201), reviewer saw neither `expected` labels, nor the first decision, nor algorithm output. Agreement 9/12. **Limitation:** the second reviewer is the same model family as the first, so agreement is not independent human ground truth. Disagreements (A-48, A-40, A-21) stay unadjudicated; the predicate is not changed. *(Resolved later by owner adjudication, see below.)*
+
+### A1 third blind review and owner adjudication queue
+
+`trials/audit/trigger_audit_a1_third_blind.jsonl`: new random order (seed 20261202), verbatim witness required for every `applicable`. **Not independent by model family** (same family as reviewers 1 and 2; a different-family reviewer was requested but not run). Agreement across all three reviewers is not majority-voted into ground truth.
+
+**Superseded:** the owner adjudication queue above was resolved by the owner (see "A1 owner adjudication" below); the four disputed cases are no longer open.
+
+The predicate is unchanged. No new reviewers will be added.
+
+### A1 owner adjudication (final for these four cases)
+
+`trials/audit/owner_adjudication_a1.json`: A-40 and A-48 are `applicable` only under the narrower, versioned `R-007` scope in `trials/audit/r007_scope_amendment.json`; A-21 and A-08 are `inapplicable`. The global predicate, the `R-002` trigger and `historical_research` are unchanged. `applicable` means topical applicability, not verified current evidence. Verbatim witnesses for the third review are in `trials/audit/trigger_witnesses_a1.jsonl`. Holdout stays closed: next come negative controls and candidate predicates on the development corpus, then a policy amendment, then one holdout run.
+
+### A1 development ablation (control set frozen in `4ee2537`, candidates frozen in `973bb6a`, both before the run)
+
+Results: `trials/audit/candidate_ablation_a1_results.json`; per-case transitions: `trials/audit/candidate_ablation_a1_transitions.md`. Control set: 16 cases, 8 positives, 8 negatives, with independent `trigger_applicable` and `current_evidence_allowed` labels.
+
+| Predicate | false confirmations | false abstentions | current leakage | missed current |
+|---|---|---|---|---|
+| C0 baseline (path AND >=2 tokens) | 2 | 7 | 2 | 3 |
+| C1 scope + aliases + negation gate | 0 | 7 | 0 | 3 |
+| C3 lexical coverage + intent gates | 0 | 7 | 0 | 3 |
+
+**Admission criterion (zero new false confirmations AND fewer false abstentions): NOT met by either candidate.** Both only remove the two baseline false confirmations (negated-change queries N-01, N-02, which the shipped predicate confirms and injects as current). Neither reduces false abstentions. The holdout stays closed. **Caveats:** the author wrote both the control set and the candidates, so negation phrases were not discovered independently; C1's path anchor requirement dominates its aliases, so it is effectively baseline + negation gate; the amended R-007 scope was only used inside the ablation and is not activated (`proposed_pending_source_check`).

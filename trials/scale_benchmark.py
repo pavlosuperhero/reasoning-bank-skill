@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from trials.trigger_arms import DECOY_TASK, confirm_triggers
 from memory_core import MemoryIndex, Proposal, RenameEvent, WorktreeState, reconcile_proposals
 
 
@@ -117,6 +118,74 @@ def eval_p1_anchor_dominance_on_aider() -> dict:
             "no_match_fp": no_match_fp,
         }
     out["missing_from_current_injected_audit_at_0.75"] = stage_audit
+    return out
+
+
+def eval_trigger_arms_on_aider(rel: float = 0.75) -> dict:
+    """Amendment A1: unconfirmed vs evidence-confirmed trigger arms, plus decoy negative control."""
+    from trials.aider_p1_p2_eval import AIDER_ROOT, CASES_PATH, load_aider_records
+
+    records = load_aider_records(AIDER_ROOT, use_aliases=True)
+    cases = [json.loads(l) for l in CASES_PATH.read_text(encoding="utf-8").splitlines() if l.strip()]
+    idx = MemoryIndex(records)
+    episode_ids = {r["id"] for r in records if r.get("type") == "episode" or "trigger" in r}
+    kw = dict(anchor_dominance=True, relative_cutoff=rel)
+    out = {}
+    for arm in ("unconfirmed_triggers", "evidence_confirmed_triggers"):
+        tot = inj = ret = hist_list = hist_union = fp = ep_injected = 0
+        useful = wasted = 0
+        for c in cases:
+            exp = set(c["expected"])
+            tot += len(exp)
+            conf = set()
+            if arm == "evidence_confirmed_triggers":
+                conf = confirm_triggers(records, c["task"], c.get("paths", ()), c.get("symbols", ()))
+            state = WorktreeState(confirmed_trigger_ids=conf)
+            args = dict(paths=c.get("paths", ()), symbols=c.get("symbols", ()), state=state, **kw)
+            cur = idx.query(c["task"], mode="current_evidence", **args)
+            his = idx.query(c["task"], mode="historical_research", **args)
+            sel = {r["id"] for r in cur.selected}
+            ret += len({r["id"] for r in cur.candidates} & exp)
+            inj += len(sel & exp)
+            fp += len(sel - exp)
+            ep_injected += len(sel & episode_ids - conf)  # episodes injected without confirmation
+            hl = {r["id"] for r, _ in his.historical}
+            hist_list += len(hl & exp)
+            hist_union += len(({r["id"] for r in his.selected} | hl) & exp)
+            for r in cur.selected:
+                cost = MemoryIndex._estimate_chars(r)
+                if r["id"] in exp:
+                    useful += cost
+                else:
+                    wasted += cost
+        out[arm] = {
+            "retrieval_recall": f"{ret}/{tot}",
+            "injected_recall": f"{inj}/{tot}",
+            "historical_list_only_recall": f"{hist_list}/{tot}",
+            "historical_selected_union_list_recall": f"{hist_union}/{tot}",
+            "precision_micro": f"{inj}/{inj+fp}",
+            "false_attachments": fp,
+            "wasted_context_share": f"{100*wasted/(useful+wasted):.1f}%" if useful + wasted else "0.0%",
+            "unconfirmed_episodes_injected_as_current": ep_injected,
+        }
+    # Negative control: topically-anchored decoy (episode source path, unrelated task).
+    false_confirmed = decoy_injected = n_decoy = 0
+    for rec in records:
+        if rec["id"] not in episode_ids:
+            continue
+        paths = sorted(p for p in (s.get("path") for s in rec.get("sources", []) if isinstance(s, dict)) if p)
+        if not paths:
+            continue
+        n_decoy += 1
+        conf = confirm_triggers(records, DECOY_TASK, paths)
+        false_confirmed += rec["id"] in conf
+        res = idx.query(DECOY_TASK, paths=paths, state=WorktreeState(confirmed_trigger_ids=conf), **kw)
+        decoy_injected += rec["id"] in {r["id"] for r in res.selected}
+    out["decoy_negative_control"] = {
+        "decoys": n_decoy,
+        "false_confirmed_triggers": false_confirmed,
+        "decoy_episodes_injected": decoy_injected,
+    }
     return out
 
 
@@ -495,6 +564,7 @@ def main(argv=None):
     if not args.scale_only:
         report["p1_aider_anchor_dominance"] = eval_p1_anchor_dominance_on_aider()
         report["p1_unseen_holdout_anchor_dominance"] = eval_unseen_holdout_anchor_dominance()
+        report["a1_trigger_arms"] = eval_trigger_arms_on_aider()
     if not args.aider_only:
         report["p2_p3_p4_scale_tiers"] = {
             f"{int(n)}": run_scale_tier(int(n)) for n in args.tiers.split(",")

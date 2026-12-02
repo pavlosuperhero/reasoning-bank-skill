@@ -310,10 +310,10 @@ def audit_real_aider_provenance(aider_root: Path = AIDER_ROOT) -> dict:
 
 
 def _record_char_cost(rec: dict) -> int:
-    body = rec.get("claim") or " ".join(
-        str(rec.get(k, "")) for k in ("observation", "action", "verification_and_limits")
-    )
-    return len(f"{rec['id']} [{rec.get('scope', '')}] {body}")
+    """Same cost the engine charges against max_chars (serialized agent projection)."""
+    from memory_core import MemoryIndex
+
+    return MemoryIndex._estimate_chars(rec)
 
 
 def run_benchmark() -> dict:
