@@ -22,7 +22,7 @@ flowchart LR
     OUT1 --> H["Step 5: Handoff Reconciliation<br>No silent overwrites, Atomic POSIX commit"]
 ```
 
-- **Why this matters empirically** ([full graphs & trial history](docs/TRIALS_HISTORY.md)): on Aider's real 54-query corpus, anchor dominance + relative cutoff boosted `Precision@3` from `42.4% → 84.0%` (`100%` on a 20-query unseen holdout) while cutting wasted context from `57.2% → 17.5%` (`0%` holdout) with zero recall loss (`46/49` = `93.9%` accessible via dual read modes). At `100,000` aged-bank records, warm lookup stays at `0.006 ms` median (`1.05 ms` p95) with `0` unsafe leaks.
+- **Why this matters empirically** ([full graphs & trial history](docs/TRIALS_HISTORY.md)): verified live on `da3f067` (209 passing tests), anchor dominance + `0.75×` relative cutoff on Aider's 54-query corpus boosted `Precision@3` from `39.0% → 84.2%` (`92.5%` macro) while cutting wasted context from `61.5% → 14.7%` (`93.9%` retrieval recall, `85.7%` `selected ∪ historical`, `65.3%` fail-closed `current_evidence`). At `100,000` aged-bank records, warm lookup stays at `0.010 ms` median (`1.16 ms` p95) with `0` unsafe leaks, and the pure stdlib `deterministic_v2` `applies_when` verifier scored `120/120` on the adjudicated sealed holdout (`0/93` false confirmations, `146.6 µs` p50).
 
 ---
 

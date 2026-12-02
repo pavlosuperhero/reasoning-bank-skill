@@ -1,8 +1,8 @@
 # History of Trials & Empirical Evidence
 
-This document records the complete chronological evolution of `reasoning-bank` — from two competing research proposals through synthetic trials, real-repository audits, local LLM ablations, precision pruning, and `100k`-record scale & crash-recovery verification.
+This document records the complete chronological evolution of `reasoning-bank` — from two competing research proposals through synthetic trials, real-repository audits, local LLM ablations, fail-closed trigger confirmation (Amendment A1), `100k`-record scale & POSIX durability tests, and the `deterministic_v2` `applies_when` verifier + sealed holdout evaluation.
 
-Every metric below comes directly from executed runs recorded in [`DECISION.md`](../DECISION.md) and reproducible scripts under [`trials/`](../trials/) and [`memory_core/`](../memory_core/).
+Every metric below is pinned to its exact denominator, read mode, and commit/protocol provenance (see [`trials/PREREGISTRATION.md`](../trials/PREREGISTRATION.md), [`DECISION.md`](../DECISION.md), and [`evaluation/fixtures/applies_when/holdout_run_v1/`](../evaluation/fixtures/applies_when/holdout_run_v1/)). Live offline and Aider corpus numbers were re-verified on `origin/main` (`da3f067`).
 
 ---
 
@@ -14,8 +14,9 @@ flowchart LR
     R1["Phase 1<br>Synthetic Replay and<br>Track 1 Live Sweep<br>agy 1.5.21, 48 runs"] --> R2
     R2["Phase 2<br>Real Aider P1/P2 Audit<br>7/7 drifted hashes<br>64.1% wasted context"] --> R3
     R3["Phase 3<br>Real Aider + Qwen 3.6 35B<br>P3/P4 Pilot 24 runs<br>Frozen Ablation 20 runs"] --> R4
-    R4["Phase 4<br>Precision Pruning and<br>Dual Read Modes<br>Precision@3: 42% to 84%"] --> R5
-    R5["Phase 5<br>Memory Core v1 Freeze<br>100k Scale 0.006ms p50<br>POSIX Crash Safety"]
+    R4["Phase 4<br>Precision Pruning and<br>Amendment A1 Fail-Closed<br>P@3: 39.0% to 84.2%"] --> R5
+    R5["Phase 5<br>100k Scale and<br>POSIX + JSONL Store<br>0.010ms p50, 0 leaks"] --> R6
+    R6["Phase 6-7<br>CLI Schema v2 and<br>deterministic_v2 Verifier<br>120/120 Adjudicated Holdout"]
 ```
 
 ---
@@ -26,8 +27,8 @@ We audited two research proposals against `pavlosuperhero/aider` (`feat/issue-5-
 
 - **Adopted from Report B**: four-stage governance (`retrieval → per-record eligibility → hard depends_on closure → store-wide compatibility`) and compact-first selective escalation.
 - **Adopted from Report A**: strict context budget (`≤ 3` records, `~1,800` chars) and explicit hypothesis framing for unresolved episodes.
-- **Rejected**: BM25F as default ranker (higher latency and more false positives on `no_match` controls) and dual editable sources of truth (YAML stays canonical; any JSON cache is strictly read-only `derived_from`).
-- **Offline 14-case replay (`evaluation/compare.py`)**: Report B (`extended`) achieved **`0/5` incorrect attachments** (catching stale transitive dependencies and exclusive contract conflicts), whereas Report A (`bm25`) leaked **`2/8` incorrect attachments**.
+- **Rejected**: BM25F as default ranker (higher latency and more false positives on `no_match` controls) and dual editable sources of truth (canonical YAML/JSONL only; any derived cache is strictly read-only `derived_from`).
+- **Offline 14-case replay (`evaluation/compare.py`, re-verified on `da3f067`)**: Report B (`extended`) achieved **`0/5` incorrect attachments** (`5/5` P, `5/7` R, `0.016 ms` warm), whereas Report A (`bm25`) leaked **`2/8` incorrect attachments** (`6/8` P, `6/7` R, `0.083 ms` warm).
 
 ---
 
@@ -44,7 +45,7 @@ We built a preregistered 16-case frozen trial manifest (`trials/skill_trial_mani
 | `memory-off` (null control) | `3/16` (18.8%) | `15/16` | `0/16` | `0/16` | `355,030` (+46.9%) |
 
 - **Lifecycle regression trial (`trials/lifecycle_trial.py`)**: **`8/8` independent checks PASS** (`97.5s`, `46,717` tokens) — failing test → fixed via `R-001` → tests pass → `F-001` atomically superseded by `F-002` while preserving unknown YAML fields and `R-001`.
-- **Honest audit finding**: Team-lead audit rightly noted that Track 1 proved controlled governance mechanics, *not* production lift on real Aider + local Qwen — motivating Phases 2–5.
+- **Audit boundary**: Track 1 proves controlled governance mechanics on synthetic fixtures, not production lift on real Aider + local Qwen.
 
 ---
 
@@ -54,8 +55,8 @@ Moving from synthetic fixtures to the real Aider corpus (`35` YAML records, `60`
 
 1. **P2 Provenance Drift — `7/7` recorded SHA-256 hashes had drifted** (`0/60` paths missing):
    - Separating hash roles prevented false invalidation: **`6` worktree-artifact hashes** (`R-001`, `R-009` ×2, `R-010` ×2, `R-011`) were flagged `needs_verification`, while **`1` historical before-repair hash** (`R-002` `before_artifact_sha256`) was preserved as `historical_only` rather than marked `invalid`.
-2. **P1 Context Waste — `64.1%` wasted context despite `93.9%` recall**:
-   - `structural_p0_aliases` achieved the highest recall (`46/49` = `93.9%`), `5/7` Ukrainian paraphrases (`0` FP), `0/6` no-match false positives (vs `3/6` for BM25F), and `5×` lower latency than BM25F (`0.043 ms` vs `0.220 ms`).
+2. **P1 Context Waste — `64.1%` wasted context despite `93.9%` retrieval recall**:
+   - `structural_p0_aliases` led on retrieval recall (`46/49` = `93.9%`), `5/7` Ukrainian paraphrases (`0` FP), `0/6` no-match false positives (vs `3/6` for BM25F), and `5×` lower latency than BM25F (`0.043 ms` vs `0.220 ms`).
    - **Bottleneck discovered**: `Precision@3` was only **`41.4%` (`46/111`)**, injecting `65` irrelevant records (`19,583` wasted chars = `64.1%`) because weak lexical matches filled slots 2 and 3 behind an exact anchor.
 
 ---
@@ -65,8 +66,7 @@ Moving from synthetic fixtures to the real Aider corpus (`35` YAML records, `60`
 We ran real coding tasks on Aider backed by local `lm_studio/qwen/qwen3.6-35b-a3b` (`Q4_K_M`, 262k context):
 
 1. **Initial 4-arm × 6-task pilot (`24` runs, `trials/aider_p3_qwen_trial.py`)**:
-   - `aider-current` (`6/6`, `21,706` tok) initially beat `governance-skill` (`5/6`, `28,675` tok) and `governance-skill+core` (`5/6`, `21,208` tok), while `memory-off` got `4/6` (`1` timeout, `89.9s`/edit).
-   - Both governance arms failed once on `episode_retry_mutation`, prompting a strict causal ablation.
+   - `aider-current` (`6/6`, `21,706` tok) beat `governance-skill` (`5/6`, `28,675` tok) and `governance-skill+core` (`5/6`, `21,208` tok), while `memory-off` got `4/6` (`1` timeout, `89.9s`/edit).
 2. **Frozen 4-mode × 5-repeat causal ablation (`20` runs, `trials/ablation_episode_retry.py`, zero mid-run edits)**:
 
 ![Local Qwen 3.6 35B Causal Ablation](assets/qwen-ablation.svg)
@@ -78,50 +78,82 @@ We ran real coding tasks on Aider backed by local `lm_studio/qwen/qwen3.6-35b-a3
 | `only-episode` (only `R-301`, no rules) | `3/5` (60%) | `3` | `2` | `0` | `3,661` | `19.5s` |
 | `governance-no-episode` (full `SKILL.md` via `--read`, no `R-301`) | `2/5` (40%) | `2` | `2` | `1` (`180s`) | `4,860` (+39.3%) | `63.6s` (+255%) |
 
-- **Operational lesson**: Episode `R-301` did *not* cause negative transfer — the two best modes both included `R-301`. Instead, injecting full `SKILL.md` into single-shot Aider `--read` turns hurt latency (`3.6×`) and token cost (`+39.3%`), proving that **deterministic pre-filtering before the LLM call** (`core-plus-episode`) is the right architecture for single-shot editor loops.
+- **Operational lesson**: Episode `R-301` did *not* cause negative transfer — the two best modes both included `R-301`. Injecting full `SKILL.md` into single-shot Aider `--read` turns added `+39.3%` tokens and `3.6×` latency, proving that **deterministic pre-filtering before the LLM call** (`core-plus-episode`) is the right architecture for single-shot editor loops.
 
 ---
 
-## Phase 4 — Anchor Dominance, Relative Cutoff & Dual Read Modes
+## Phase 4 — Anchor Dominance, Fail-Closed Defaults & Amendment A1 (`da3f067`)
 
-Treating `top-3` as a **maximum budget ceiling rather than a fill quota**, we implemented anchor dominance + `0.75×` relative cutoff in `memory_core/engine.py` and audited every single record ID across retrieval, `current_evidence`, and `historical_research`.
+Treating `top-3` as a **maximum budget ceiling rather than a fill quota**, we added anchor dominance + relative cutoff in `memory_core/engine.py`. Commit `0d46b81` subsequently made **episode trigger confirmation mandatory by default** (fail-closed) and **Amendment A1** (`trials/PREREGISTRATION.md`, PR #1 `32dd384`) corrected an earlier metric mislabelling by separating every recall quantity explicitly:
+
+- `retrieval_recall`: expected IDs among candidates (`46/49` = `93.9%`).
+- `injected_recall` (`current_evidence` `res.selected`): `32/49` (`65.3%`) under the shipped fail-closed `unconfirmed_triggers` default, or `35/49` (`71.4%`) under the experimental `evidence_confirmed_triggers` predicate (`trials/trigger_arms.py`).
+- `selected ∪ historical` (`historical_research` mode): `42/49` (`85.7%`) in both arms (`res.historical` list-only is `10/49` unconfirmed and `7/49` evidence-confirmed).
+- *Historical provenance*: the earlier pre-`0d46b81` run (which implicitly treated all episode triggers as confirmed) reported `42/49` injected recall and `42/50` (`84.0%`) `Precision@3`; the **20-query unseen Aider holdout** (`18/18` = `100%` precision pre-A1) has **not** been rerun after Amendment A1 and remains closed until final policy freeze.
 
 ![Retrieval Precision vs Wasted Context Evolution](assets/retrieval-precision-waste.svg)
 
-| Stage / Policy | `retrieval_recall` | `current_evidence` Recall | `historical_research` Recall | `Precision@3` (micro) | False Attachments | Wasted Context |
-|---|---:|---:|---:|---:|---:|---:|
-| `simple_baseline` (P1) | `40/49` (81.6%) | — | — | `34.5%` | `76` | `74.5%` |
-| `structural_p0_aliases` (P1) | `46/49` (93.9%) | — | — | `41.4%` | `65` | `64.1%` |
-| Core v1 `no_pruning` | `46/49` (93.9%) | `42/49` (85.7%) | `46/49` (93.9%) | `42.4%` (`42/99`) | `57` | `57.2%` |
-| Core v1 `anchor_dom_rel_0.60` | `46/49` (93.9%) | `42/49` (85.7%) | `46/49` (93.9%) | `63.6%` (`42/66`) | `24` | `38.0%` |
-| **Core v1 `anchor_dom_rel_0.75`** | **`46/49` (93.9%)** | **`42/49` (85.7%)** | **`46/49` (93.9%)** | **`84.0%` (`42/50`)** | **`8` (-86%)** | **`17.5%` (-84%)** |
-| **Unseen 20-query holdout** (zero aliases) | **`18/19` (94.7%)** | **`18/19` (94.7%)** | **`18/19` (94.7%)** | **`100.0%` (`18/18`)** | **`0`** | **`0.0%`** |
+| Policy (`da3f067`, fail-closed `unconfirmed_triggers`) | `retrieval_recall` | `injected_recall` (`current_evidence`) | `selected ∪ historical` (`historical_research`) | `Precision@3` (micro / macro) | False Attachments | Wasted Context | `no_match` FP |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `no_pruning` | `46/49` (93.9%) | `32/49` (65.3%) | `42/49` (85.7%) | `32/82` (`39.0%` / `46.2%`) | `50` | `8,878` (`61.5%`) | `0` |
+| `anchor_dom_rel_0.60` | `46/49` (93.9%) | `32/49` (65.3%) | `42/49` (85.7%) | `32/51` (`62.7%` / `75.0%`) | `19` | `3,281` (`37.2%`) | `0` |
+| **`anchor_dom_rel_0.75`** | **`46/49` (93.9%)** | **`32/49` (65.3%)** | **`42/49` (85.7%)** | **`32/38` (`84.2%` / `92.5%`)** | **`6` (-88%)** | **`956` (`14.7%`, -89%)** | **`0`** |
 
-- **Solving the `46/49 → 42/49` accounting audit**: All 4 records (`R-001`, `R-009`, `R-010`, `R-011`) were *retrieved* (`in_candidates: true`), cleanly excluded from strict `current_evidence` as `historical_only / hypothesis_only`, and 100% accessible in `historical_research` mode (`46/49 = 93.9%`). Zero recall was lost to pruning.
-
----
-
-## Phase 5 — `1k / 10k / 100k` Scale Stress & POSIX Transactional Durability
-
-To prove the standalone `memory_core/` scales beyond tiny YAML files without losing store-wide safety guarantees, we ran `trials/scale_benchmark.py` and `memory_core/test_persistence.py`.
-
-![Memory Core v1 Scale Stress 1k / 10k / 100k](assets/scale-benchmark.svg)
-
-| Scale Tier | Cold Build | `tracemalloc` (Peak RSS) | Warm p50 / p95 | 101-File Mass Mutation | Unsafe Leaks / Distant Conflicts |
-|---:|---:|---:|---:|---:|---:|
-| **`1,000`** | `6.14 ms` | `3.03 MB` | `0.005 / 0.020 ms` | `0.07 ms` (`48` flagged) | `0` / `2/2` |
-| **`10,000`** | `70.7 ms` | `29.03 MB` | `0.006 / 0.112 ms` | `1.04 ms` (`219` flagged) | `0` / `2/2` |
-| **`100,000`** | `1,022 ms` | `258.47 MB` (`408.77 MB` RSS) | `0.006 / 1.049 ms` | `2.30 ms` (`2,148` flagged) | `0` / `2/2` |
-
-### Persistence & Concurrency Verification (`10/10` tests PASS)
-- **4-process OS race**: 4 independent Python processes concurrently committing facts + competing `conflict_key` records under POSIX `fcntl.flock` → `23/23` persisted (`0` lost updates, `0` corruption), store-wide conflict caught after rebuild.
-- **Simulated crash mid-supersession**: injected crash after temp-file `fsync` and before `os.replace` preserved prior canonical state and `applied_proposal_ids` atomically; `recover_orphan_temps()` cleaned `.tmp`; idempotent retry committed `F-1 → F-2` exactly once and called `os.fsync(parent_dir)`.
-- **Single-source-of-truth guard**: `write_derived_cache()` stamps `"derived_from": {...}` so direct `apply_proposals()` raises `PermissionError`.
+- **A1 Candidate Predicate Ablation (`trials/eval_candidates.py`, 16-case frozen control set: 8 positive, 8 negative)**:
+  - `C0` baseline (`path AND >= 2 tokens`): `2` false confirmations (negated-change queries `N-01`, `N-02`), `7` false abstentions, `2` current leakage, `3` missed current.
+  - `C1` (scope + aliases + negation gate) & `C3` (lexical coverage + intent gates): `0` false confirmations, `0` current leakage, but still `7` false abstentions and `3` missed current.
+  - **Outcome**: Neither lexical heuristic met the admission criterion (`0` new false confirmations AND fewer false abstentions), motivating the structured `applies_when` v2 verifier (Phase 7).
 
 ---
 
-## Current Readiness Status
+## Phase 5 — `1k / 10k / 100k` Scale Stress, Canonical JSONL & POSIX Durability (`da3f067`)
 
-- **`Memory Core v1` (`memory_core/`)**: **`FROZEN_V1`** — deterministic retrieval, dual read modes, store-wide governance, `100k` scale, and POSIX crash-safe persistence verified.
-- **Portable `reasoning-bank` Skill (`reasoning-bank/SKILL.md`)**: **`GO — integration prototype`** — Agent Skills spec valid, `claude plugin validate` passed, `16/16` live Track 1 + `8/8` lifecycle pass on `agy 1.5.21`, interactive User/Project scope installer tested.
-- **Still open before claiming full multi-client production lift**: multi-round (`≥ 3` seeds) unseen real-repo coding sweeps on a clean pinned Aider commit, plus authenticated live-turn verification on Claude Code, Codex, Copilot, Gemini CLI, Cursor, OpenCode, Windsurf, and Cline.
+Re-verified live on `da3f067` via `trials/scale_benchmark.py` and `memory_core/` persistence tests:
+
+![Memory Core Scale Stress 1k / 10k / 100k](assets/scale-benchmark.svg)
+
+| Scale Tier | Traced Cold Build | `tracemalloc` Index | Warm p50 / p95 | 101-File Mass Mutation | Probe P / R (fail-closed) | Unsafe Leaks / Distant Conflicts |
+|---:|---:|---:|---:|---:|---:|---:|
+| **`1,000`** | `21.25 ms` | `3.03 MB` | `0.009 / 0.020 ms` | `0.08 ms` (`48` flagged) | `3/3` / `3/4`* | `0` / `2/2` |
+| **`10,000`** | `218.17 ms` | `29.03 MB` | `0.009 / 0.120 ms` | `0.32 ms` (`219` flagged) | `3/3` / `3/4`* | `0` / `2/2` |
+| **`100,000`** | `2,628.27 ms` | `258.47 MB` | `0.010 / 1.156 ms` | `2.94 ms` (`2,148` flagged) | `3/3` / `3/4`* | `0` / `2/2` |
+
+*\*Note: `3/4` probe recall reflects fail-closed episode withholding (`R-HIST-BEFORE` requires trigger confirmation and is no longer injected unconfirmed); `5-hop cascade`, `related_episodes non-cascade`, and `Tier-1 confirmed rename` all **PASS** at every scale tier.*
+
+### Hardening & Persistence Landed on `main` (PRs #4–#7, `0d46b81..29a8f63`)
+- **Fail-closed verification**: missing source hashes, missing `required_versions`, and unconfirmed triggers resolve to `not_checked` / withheld — never `current`.
+- **Atomic transitive `must_link` & hard `max_chars` budget**: symmetric transitive `must_link` closure included atomically or withheld completely; oversized records never bypass `max_chars`.
+- **Canonical JSONL store & derived-cache freshness** (PR #4 `b7bef1f`): streaming 100k SHA-256 hashing, `StaleDerivedCacheError` on canonical drift, `PermissionError` on direct derived-cache writes, lock-synchronized `recover_orphan_temps()`, and strict `VALID_ROLES` + `trusted_role` boundary.
+- **CLI Response Schema v2** (PRs #5–#7 `29a8f63`): `--response-schema 2` passes `20/20` Phase A executable fixtures, forbids `--allow-unconfirmed-triggers`, and preserves byte-for-byte v1 parity when omitted or `--response-schema 1`.
+
+---
+
+## Phase 6–7 — Deterministic v2 `applies_when` Verifier & Sealed Holdout v1 (PRs #3, #8, #9)
+
+To replace brittle lexical trigger heuristics without introducing runtime LLMs, PR #3 (`bc993ed`), PR #8 (`c7b9f8c`), and PR #9 (`da3f067`) specified, independently audited, implemented, holdout-tested, and integrated a pure stdlib `deterministic_v2` applicability verifier (`memory_core/applicability.py`) into schema v2 queries.
+
+![Deterministic v2 applies_when Verifier & Sealed Holdout v1](assets/applies-when-v2-holdout.svg)
+
+| Verification Gate | Artifact / Scope | Measured Result | Verdict |
+|---|---|---|---|
+| **Development corpus** | `evaluation/fixtures/applies_when/cases.jsonl` | **142 frozen cases** (`131` `deterministic_v2` + `11` `deferred_host_confirmation`), 100% pass | **PASS** |
+| **Phase B read-only spec audit** | `evaluation/fixtures/applies_when/final_contract_review/` | Caught 3 P0/P1 spec defects on Pass 1 → fixed & refrozen → **5/5 audit gates PASS** on Pass 2 | **`GO`** |
+| **Cross-family stateless control review** | Local `qwen/qwen3.6-35b-a3b` (33 controls + 3 post-fix delta) | **`33/33`** decoded, **`0/30`** false verified, **`32/33`** verdict match, **`3/3`** delta exact match (`$0.00` paid) | **PASS** |
+| **Sealed Holdout v1 (automated run)** | `holdout_run_v1/holdout_summary.json` (120 unseen cases, permanently spent) | `116/120` (`116/116` direct, `0/4` deferred due to harness dict-key bug on `H-114..H-117`) | `BLOCKED` *(harness bug)* |
+| **Sealed Holdout v1 (offline adjudication)** | `HOLDOUT_OFFLINE_ADJUDICATION_V1.json` (zero verifier reruns, preserved raw outputs) | **`120/120`** (`116/116` direct + `4/4` deferred), **`0/93` false confirmations**, **`0/27` missed confirmations**, **`0/120`** determinism/host-invariance/mutation/Stage-6 violations, **`p50 = 146.6 µs` / `p95 = 188.83 µs`** | **`PASS_BY_ADJUDICATION`** |
+| **Full repository unit & invariant suite** | Live run on `da3f067` (`examples`, `evaluation`, `memory_core`, `trials`) | **`209 tests PASS` (`1` skipped)**: `examples/capture` (`2`), `evaluation` (`88`), `memory_core` (`101`, `1` skipped), `trials` (`18`) + `validate_skill.py` PASS | **PASS** |
+
+*Provenance notes*:
+- `sealed_holdout_v1` is **permanently spent** and never rerun; the original `BLOCKED` summary is preserved untouched alongside `HOLDOUT_OFFLINE_ADJUDICATION_V1.json`.
+- `independent_qwen_audit_status` on the implementation review remains explicitly recorded as `INCOMPLETE`.
+
+---
+
+## Current Readiness Status (`da3f067`)
+
+- **Memory Core (`memory_core/`, v1 + JSONL canonical store + CLI schema v2 + `deterministic_v2` verifier)**: **`209` tests passing (`1` skipped)**; fail-closed governance, `100k` scale, POSIX crash safety, and `120/120` adjudicated `deterministic_v2` sealed holdout (`0/93` false confirmations) verified.
+- **Portable `reasoning-bank` Skill (`reasoning-bank/SKILL.md` + `install.py`)**: **`GO — integration prototype`** — Agent Skills spec valid, `claude plugin validate` passed, `16/16` Track 1 + `8/8` lifecycle pass on `agy 1.5.21`, bundled stdlib CLI launcher tested.
+- **Still open before claiming full multi-client production lift**:
+  1. Multi-round (`≥ 3` seeds) paired `Accepted@1` & cost sweep on **20–30 unseen real-repo tasks** against a **clean pinned Aider commit** (`trials/PREREGISTRATION.md` §2.2–§2.3).
+  2. Live authenticated multi-client runtime verification beyond `agy 1.5.21` (Claude Code after `/login`, Codex, Copilot CLI / VS Code, Gemini CLI, Cursor, OpenCode, Windsurf, Cline).
+  3. Stage 6 host-authenticated confirmation adapter (explicitly deferred beyond `deterministic_v2`).
