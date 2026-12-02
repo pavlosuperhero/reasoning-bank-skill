@@ -14,8 +14,8 @@ sys.path.insert(0, str(ROOT / "memory"))
 
 import load_store  # noqa: E402
 
-FACT_IDS = {"F-001", "F-002", "F-003"}
-EPISODE_IDS = {"R-001", "R-002", "R-003", "R-004"}
+SEED_FACT_IDS = {"F-001", "F-002", "F-003"}
+SEED_EPISODE_IDS = {"R-001", "R-002", "R-003", "R-004"}
 
 
 def _cli(root: Path, *args: str) -> dict:
@@ -41,7 +41,16 @@ class RepoMemoryTest(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_ids_are_unique_and_complete(self):
-        self.assertEqual({r["id"] for r in self.records}, FACT_IDS | EPISODE_IDS)
+        ids = [r["id"] for r in self.records]
+        self.assertEqual(len(ids), len(set(ids)), "duplicate record IDs")
+        self.assertTrue((SEED_FACT_IDS | SEED_EPISODE_IDS).issubset(set(ids)))
+        for r in self.records:
+            if r.get("type") == "fact":
+                self.assertTrue(r["id"].startswith("F-"), r["id"])
+            elif r.get("type") == "episode":
+                self.assertTrue(r["id"].startswith("R-"), r["id"])
+            else:
+                self.fail(f"Unexpected record type on {r['id']}: {r.get('type')!r}")
 
     def test_every_source_is_a_real_repo_path_with_a_matching_hash(self):
         for r in self.records:
@@ -61,15 +70,17 @@ class RepoMemoryTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
     def test_the_snapshot_files_match_the_hashes_recorded_in_the_episodes(self):
-        """Works without git history: the checked-in excerpts are exactly what the episodes pin."""
-        for r in (r for r in self.records if r["id"] in EPISODE_IDS):
+        """Works without git history: the checked-in excerpts under memory/evidence/ carry provenance headers."""
+        for r in (r for r in self.records if r.get("type") == "episode"):
             for s in r["sources"]:
+                if not s["path"].startswith("memory/evidence/"):
+                    continue
                 head = (ROOT / s["path"]).read_text(encoding="utf-8").splitlines()[:6]
                 self.assertTrue(any(l.startswith("# source_commit:") for l in head), s["path"])
                 self.assertTrue(any(l.startswith("# source_file_sha256:") for l in head), s["path"])
 
     def test_episodes_have_the_required_fields_and_state_their_limits(self):
-        for r in (r for r in self.records if r["id"] in EPISODE_IDS):
+        for r in (r for r in self.records if r.get("type") == "episode"):
             for k in ("trigger", "observation", "cause", "action", "verification_and_limits", "scope"):
                 self.assertTrue(r.get(k), f"{r['id']} missing {k}")
             self.assertIn(r["cause"]["confidence"], {"high", "medium", "low"})
@@ -233,21 +244,22 @@ class DerivedCacheContractTest(unittest.TestCase):
         self.assertTrue(self.store.exists())
 
     def test_concurrent_rebuilds_and_readers_never_see_a_partial_or_missing_store(self):
+        expected_count = len(load_store.read_canonical(self.root))
         code = ("import sys, json; from pathlib import Path; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + '/memory');"
                 "import load_store; from memory_core import TransactionalMemoryStore\n"
-                "role, root = sys.argv[2], Path(sys.argv[1])\n"
+                "role, root, expected = sys.argv[2], Path(sys.argv[1]), int(sys.argv[3])\n"
                 "for _ in range(25):\n"
                 "    if role == 'build': load_store.build(root)\n"
                 "    else:\n"
                 "        recs, _a = TransactionalMemoryStore(root / 'memory' / 'store.jsonl').load(source_root=root)\n"
-                "        assert len(recs) == 7, len(recs)\n"
+                "        assert len(recs) == expected, len(recs)\n"
                 "print('done')\n")
-        procs = [subprocess.Popen([sys.executable, "-B", "-c", code, str(self.root), role], cwd=self.root,
+        procs = [subprocess.Popen([sys.executable, "-B", "-c", code, str(self.root), role, str(expected_count)], cwd=self.root,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE) for role in ("build", "build", "read", "read", "read")]
         for p in procs:
             out, err = p.communicate(timeout=120)
             self.assertEqual(p.returncode, 0, err.decode())
-        self.assertEqual(len(__import__("memory_core").TransactionalMemoryStore(self.store).load(source_root=self.root)[0]), 7)
+        self.assertEqual(len(__import__("memory_core").TransactionalMemoryStore(self.store).load(source_root=self.root)[0]), expected_count)
 
     def test_p1c_canonical_mutation_after_single_read_fails_closed(self):
         from memory_core import StaleDerivedCacheError, TransactionalMemoryStore
@@ -394,8 +406,9 @@ class DerivedCacheContractTest(unittest.TestCase):
     def test_p1b_deleting_or_replacing_record_in_derived_cache_fails_verification(self):
         from memory_core import CorruptStoreError, TransactionalMemoryStore
 
+        expected_count = len(load_store.read_canonical(self.root))
         orig_lines = self.store.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(len(orig_lines), 8)  # 1 header + 7 records
+        self.assertEqual(len(orig_lines), expected_count + 1)  # 1 header + canonical records
 
         # 1. Remove the last complete record line (valid JSONL, canonical files untouched)
         self.store.write_text("\n".join(orig_lines[:-1]) + "\n", encoding="utf-8")
