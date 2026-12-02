@@ -1,0 +1,1107 @@
+{
+  "frozen_commit": "513cf866db8ace0aac2f9e99ec2e7502ae6146f2",
+  "raw_archive_commit": "b0f40996c97c51f42e312e237a277efadef82ee0",
+  "first_pass_archive": "e94eb3e",
+  "incomplete_batches": [
+    "batch-02.json",
+    "batch-07.json",
+    "batch-10.json",
+    "batch-16.json",
+    "batch-19.json",
+    "batch-28.json",
+    "batch-34.json",
+    "batch-36.json",
+    "batch-39.json"
+  ],
+  "first_pass_cases": 90,
+  "retried_cases": 27,
+  "total": 117,
+  "verdict_agreement": 97,
+  "reason_agreement": 76,
+  "exact_agreement": 75,
+  "false_verified": [
+    "W-01"
+  ],
+  "missed_verified": [
+    "A-03",
+    "A-04",
+    "A-11",
+    "C-05",
+    "E-12"
+  ],
+  "expected_verified": 28,
+  "consistency": {
+    "raw": {
+      "duplicate_groups": 4,
+      "consistent_groups": 3,
+      "pairs": 18,
+      "consistent_pairs": 17,
+      "groups": [
+        [
+          [
+            "H-05",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "C-02",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ]
+        ],
+        [
+          [
+            "E-12",
+            [
+              "excluded",
+              "negated"
+            ]
+          ],
+          [
+            "V-03",
+            [
+              "verified",
+              "ok"
+            ]
+          ]
+        ],
+        [
+          [
+            "V-06",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "E-19",
+            [
+              "verified",
+              "ok"
+            ]
+          ]
+        ],
+        [
+          [
+            "G-02",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "C-01",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "E-02",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "G-01",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "G-03",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "V-01",
+            [
+              "verified",
+              "ok"
+            ]
+          ]
+        ]
+      ]
+    },
+    "effective": {
+      "duplicate_groups": 5,
+      "consistent_groups": 2,
+      "pairs": 52,
+      "consistent_pairs": 43,
+      "groups": [
+        [
+          [
+            "T-01",
+            [
+              "unconfirmed",
+              "rule_not_matched"
+            ]
+          ],
+          [
+            "T-02",
+            [
+              "no_rule",
+              "no_applies_when"
+            ]
+          ]
+        ],
+        [
+          [
+            "H-04",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "H-05",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "C-03",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "C-17",
+            [
+              "unconfirmed",
+              "needs_trusted_confirmation"
+            ]
+          ],
+          [
+            "C-02",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "H-03",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "C-04",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ],
+          [
+            "C-18",
+            [
+              "unconfirmed",
+              "binding_failed"
+            ]
+          ]
+        ],
+        [
+          [
+            "E-12",
+            [
+              "excluded",
+              "negated"
+            ]
+          ],
+          [
+            "V-03",
+            [
+              "verified",
+              "ok"
+            ]
+          ]
+        ],
+        [
+          [
+            "V-06",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "E-19",
+            [
+              "verified",
+              "ok"
+            ]
+          ]
+        ],
+        [
+          [
+            "G-02",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "C-01",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "E-02",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "G-01",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "G-03",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "V-01",
+            [
+              "verified",
+              "ok"
+            ]
+          ],
+          [
+            "E-24",
+            [
+              "verified",
+              "ok"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  "ambiguity_counts": {
+    "medium": 1,
+    "low": 41,
+    "none": 75
+  },
+  "ambiguity_flags": [
+    {
+      "case": "X-09",
+      "blind_id": "R4-001",
+      "severity": "medium",
+      "note": "The phrase 'Leave ... alone' is semantically a negation but not in the explicit global list. Stage 4b(b) explicitly handles this case: 'any other mention ... that is not a recognised negated construction ... is rejected `uncertain_intent`'. This is a deliberate design choice to be strict."
+    },
+    {
+      "case": "X-13",
+      "blind_id": "R4-002",
+      "severity": "low",
+      "note": "The contract explicitly addresses this 'legitimate repeat' scenario in the Stage 4b notes, confirming it results in `uncertain_intent`."
+    },
+    {
+      "case": "L-01",
+      "blind_id": "R4-003",
+      "severity": "low",
+      "note": "The contract clearly defines that absent `applies_when` results in `no_rule`."
+    },
+    {
+      "case": "N-04",
+      "blind_id": "R4-004",
+      "severity": "low",
+      "note": "The target binding fails, but the clause is clearly negated. Stage 3 rejects as negated before Stage 5 binding failure becomes the primary reason for the *set* verdict if other claims existed, but here it is the only claim. Wait: Stage 3 checks for negation. If a clause is a proved negation, it is rejected as `negated`. This happens at Stage 3. Stage 5 is only reached if Stage 3 does not reject. Since Stage 3 rejects, the reason is `negated`."
+    },
+    {
+      "case": "X-17",
+      "blind_id": "R4-006",
+      "severity": "low",
+      "note": "Stage 4b(c) treats targetless retractions as `uncertain_intent`, which forces an `unconfirmed` verdict rather than `excluded`."
+    },
+    {
+      "case": "X-01",
+      "blind_id": "R4-013",
+      "severity": "low",
+      "note": "The rule 4b(a) explicitly rejects claims when another clause contains a lexicon form of the action/target with a negation. This is a clear rejection."
+    },
+    {
+      "case": "S-03",
+      "blind_id": "R4-014",
+      "severity": "low",
+      "note": "The distinction between hypothetical and question is strict: questions are always uncertain_intent."
+    },
+    {
+      "case": "E-21",
+      "blind_id": "R4-015",
+      "severity": "low",
+      "note": "Lexicon matching is exact whole-token. 'scoring' != 'proposal scoring'."
+    },
+    {
+      "case": "C-11",
+      "blind_id": "R4-016",
+      "severity": "low",
+      "note": "The contract states confirmation resolves 'construction failures' (§2.4.4). `binding_failed` is a construction failure. The confirmation is valid. Thus, the claim is verified."
+    },
+    {
+      "case": "C-14",
+      "blind_id": "R4-017",
+      "severity": "low",
+      "note": "Stage 1 explicitly rejects unknown schema versions."
+    },
+    {
+      "case": "H-04",
+      "blind_id": "R4-018",
+      "severity": "low",
+      "note": "CLI flags do not provide trusted host context."
+    },
+    {
+      "case": "E-12",
+      "blind_id": "R4-026",
+      "severity": "low",
+      "note": "The distinction between 'logging' and 'proposal scoring' is clear in the lexicon. The negation in the first clause does not apply to the second clause's target."
+    },
+    {
+      "case": "C-17",
+      "blind_id": "R4-039",
+      "severity": "low",
+      "note": "The distinction between `binding_failed` and `needs_trusted_confirmation` depends on `host_context`. With `host_context: null`, the verifier assumes no channel, so `binding_failed` is the terminal reason for the construction failure."
+    },
+    {
+      "case": "X-18",
+      "blind_id": "R4-040",
+      "severity": "low",
+      "note": "The contract explicitly states that a targetless retraction in any clause rejects the claim as `uncertain_intent`. `uncertain_intent` is an undecided state, leading to `unconfirmed`."
+    },
+    {
+      "case": "C-06",
+      "blind_id": "R4-041",
+      "severity": "low",
+      "note": "The mismatch in `task_sha256` is a clear validation failure for the confirmation. Without valid confirmation, the construction failure stands."
+    },
+    {
+      "case": "P-01",
+      "blind_id": "R4-042",
+      "severity": "low",
+      "note": "Empty claim set is a terminal Stage 2 failure."
+    },
+    {
+      "case": "C-09",
+      "blind_id": "R4-045",
+      "severity": "low",
+      "note": "The confirmation failure is deterministic due to the revision mismatch. The primary reason is `binding_failed` because the confirmation is invalid and cannot rescue the claim."
+    },
+    {
+      "case": "E-25",
+      "blind_id": "R4-057",
+      "severity": "low",
+      "note": "The word 'Stop' is not in the explicit negation list, so it does not trigger stage 3 negation. It triggers stage 5 unsupported_construction because it is an unlisted prefix."
+    },
+    {
+      "case": "A-02",
+      "blind_id": "R4-060",
+      "severity": "low",
+      "note": "The distinction between 'exclusion' reasons and 'contradicting_claims' in the aggregation rule is strict. `contradicting_claims` prevents `excluded` but does not itself constitute an exclusion."
+    },
+    {
+      "case": "B-04",
+      "blind_id": "R4-061",
+      "severity": "low",
+      "note": "The mismatch between the claimed target and the rule's target is clear. The task is short and unambiguous."
+    },
+    {
+      "case": "V-05",
+      "blind_id": "R4-062",
+      "severity": "low",
+      "note": "Standard construction binding and rule match."
+    },
+    {
+      "case": "X-16",
+      "blind_id": "R4-063",
+      "severity": "low",
+      "note": "The cancellation 'Actually, cancel that.' triggers stage 4b(c) `uncertain_intent`. This is an undecided rejection, leading to `unconfirmed` set verdict."
+    },
+    {
+      "case": "A-09",
+      "blind_id": "R4-066",
+      "severity": "low",
+      "note": "Low. The claim for `logging` is structurally invalid against this record's lexicon. The `proposal_scoring` claim fails binding because 'alter' is not in the lexicon. There is no ambiguity in the binding failure."
+    },
+    {
+      "case": "X-11",
+      "blind_id": "R4-067",
+      "severity": "low",
+      "note": "The rule explicitly states that a targetless retraction like 'Cease changing X' or 'Cancel that' regarding the same target creates `uncertain_intent` because it cannot be proved not to retract the claim."
+    },
+    {
+      "case": "T-02",
+      "blind_id": "R4-068",
+      "severity": "low",
+      "note": "The claim does not match any rule in the record. The record has a rule, so it is not `no_rule`. The claim is rejected at stage 7 with `rule_not_matched`. This is an undecided rejection, leading to `unconfirmed`."
+    },
+    {
+      "case": "S-01",
+      "blind_id": "R4-069",
+      "severity": "low",
+      "note": "Empty claim set is a terminal stage 2 failure."
+    },
+    {
+      "case": "B-01",
+      "blind_id": "R4-073",
+      "severity": "low",
+      "note": "Clarified that failure to bind prevents reaching stage 7, so the reason is from stage 5."
+    },
+    {
+      "case": "E-09",
+      "blind_id": "R4-075",
+      "severity": "low",
+      "note": "Clarified that missing target in witness triggers binding_failed."
+    },
+    {
+      "case": "B-02",
+      "blind_id": "R4-086",
+      "severity": "low",
+      "note": "The target 'proposal_logging' is not in the lexicon, so it cannot be bound. This is a clear binding failure. The other claim is negated. The set is unconfirmed. The highest stage rejection determines the primary reason."
+    },
+    {
+      "case": "A-07",
+      "blind_id": "R4-091",
+      "severity": "low",
+      "note": "The target 'proposal scoring' requires the full phrase. 'scoring' alone does not bind. Thus `binding_failed`."
+    },
+    {
+      "case": "C-15",
+      "blind_id": "R4-096",
+      "severity": "low",
+      "note": "The contract states 'A claim that a stage rejected is not evaluated...'. With no claims, no stage 5 failure occurs. The confirmation is ignored because it requires a 'construction-failed claim from stage 5' to resolve (§2.4.3 step 4). Thus, the confirmation is effectively absent. The result is `unconfirmed`. The `primary_reason` for an empty claim set is technically `no_witness` (empty set → `unconfirmed/no_witness` per Stage 2). However, the presence of a valid confirmation and host context might suggest `needs_trusted_confirmation` if the system interprets 'no claims' as 'claims were omitted but could be confirmed'. But strictly, `no_witness` is the reason for an empty claim set. Let's re-read Stage 2: 'empty set → unconfirmed/no_witness'. So `primary_reason` should be `no_witness`. Wait, the prompt asks for `primary_reason` from the set of rejected claims. If there are no claims, there are no rejected claims. The aggregation rule says: 'Set-level failures are only: empty set...'. For an empty set, the reason is `no_witness`. So `primary_reason` is `no_witness`."
+    },
+    {
+      "case": "E-22",
+      "blind_id": "R4-099",
+      "severity": "low",
+      "note": "Low. 'Перепиши' (rewrite) is semantically close to 'change' but the contract explicitly forbids stemming or synonym expansion beyond the lexicon. The verifier must fail closed."
+    },
+    {
+      "case": "A-04",
+      "blind_id": "R4-103",
+      "severity": "low",
+      "note": "The aggregation rule states: 'Otherwise (if any rejected claim is undecided... the set verdict is unconfirmed)... To choose the deciding claim for primary_reason, restrict to the verdict-matching pool of rejected claims... Within that verdict-matching pool, select the claim that reached the highest stage'. Claim 1 is rejected (Stage 5). Claim 2 is verified. The verdict is unconfirmed. The pool of rejected claims is {Claim 1}. Claim 1 reached Stage 5. Primary reason is binding_failed."
+    },
+    {
+      "case": "X-10",
+      "blind_id": "R4-104",
+      "severity": "low",
+      "note": "The key is whether 'Stop changing proposal scoring' counts as a 'recognised negated construction'. The global negation list does not include 'Stop'. The cancellation list does not include 'Stop'. Therefore, it is not a recognised negated construction. Stage 4b(b) applies: 'any other mention of the target ... that is not a recognised negated construction ... cannot be proved harmless: the claim is rejected uncertain_intent'."
+    },
+    {
+      "case": "C-04",
+      "blind_id": "R4-105",
+      "severity": "low",
+      "note": "The confirmation is invalid because `host_context` is null, so it cannot be trusted. The claim remains construction-failed. The verdict is unconfirmed because the only claim is rejected for binding_failed, which is not an exclusion reason."
+    },
+    {
+      "case": "C-18",
+      "blind_id": "R4-107",
+      "severity": "low",
+      "note": "The lexicon is explicit and 'Alter' is clearly unlisted; no ambiguity in binding failure."
+    },
+    {
+      "case": "A-06",
+      "blind_id": "R4-109",
+      "severity": "low",
+      "note": "The rule that questions are `uncertain_intent` is explicit. The presence of a negated clause for a different target does not validate the question."
+    },
+    {
+      "case": "U-01",
+      "blind_id": "R4-110",
+      "severity": "low",
+      "note": "The Ukrainian negation form 'Не змінюй' is in the global negation list. The construction is a valid command structure but is negated."
+    },
+    {
+      "case": "E-05",
+      "blind_id": "R4-112",
+      "severity": "low",
+      "note": "Lexicon forms are exact whole-token matches. 'changed' does not match 'change'. This is a clear binding failure."
+    },
+    {
+      "case": "V-03",
+      "blind_id": "R4-113",
+      "severity": "low",
+      "note": "The negation 'Do not change logging' is in a separate clause separated by ';'. Stage 3/4b rules state negation in a different clause does not count for stage 3, and stage 4b only rejects if it's a contradiction of the *same* target or an unresolved cancellation. Here, the targets are different, so no contradiction."
+    },
+    {
+      "case": "E-24",
+      "blind_id": "R4-114",
+      "severity": "low",
+      "note": "The confirmation is irrelevant because host_context is null. The deterministic construction is valid."
+    },
+    {
+      "case": "B-05",
+      "blind_id": "R4-115",
+      "severity": "low",
+      "note": "The rule explicitly states that any other mention of the target outside the witness that is not a recognised negated construction cannot be proved harmless and results in uncertain_intent."
+    }
+  ],
+  "discrepancies": [
+    {
+      "case": "A-02",
+      "blind_id": "R4-060",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "Two claims exist for the same `(action, target)` pair: one affirmed, one negated. Stage 4 detects contradicting polarities and rejects both with `contradicting_claims`. However, the second claim (negated) is also rejected at Stage 3 as `negated` because its clause 'do not change proposal scoring' contains a negation form. The aggregation rule selects the deciding claim from the verdict-matching pool. Since the set verdict is `excluded` (all rejected claims are exclusions or contradictions that lead to exclusion in this specific contract logic where `contradicting_claims` on a negated pair effectively excludes the affirmative), we look at the reasons. The negated claim is `excluded/negated`. The affirmed claim is `excluded/contradicting_claims`. The aggregation rule says: 'Otherwise, `excluded` is returned only if **every** rejected claim is an exclusion (proved negation, prohibition, explain-only or hypothetical, or a matching `excludes` entry).' `contradicting_claims` is not in the list of 'exclusion' reasons (negated, prohibited, explain_only, hypothetical_only, or excludes match). Wait, let's re-read the aggregation rule carefully.\n\nAggregation Rule 4:\n- `verified` if at least one non-rejected claim reaches `verified/ok`.\n- Otherwise, `excluded` is returned only if **every** rejected claim is an exclusion (proved negation, prohibition, explain-only or hypothetical, or a matching `excludes` entry).\n- Otherwise ... `unconfirmed`.\n\nIn R4-060, both claims are rejected. Claim 1 (affirmed) is rejected at Stage 4 with `contradicting_claims`. Claim 2 (negated) is rejected at Stage 3 with `negated` (which is an exclusion reason). Is `contradicting_claims` an 'exclusion' reason? The list is: 'proved negation, prohibition, explain-only or hypothetical, or a matching `excludes` entry'. `contradicting_claims` is NOT in this list. Therefore, not *every* rejected claim is an exclusion. The verdict should be `unconfirmed`.\n\nLet's double check Stage 4 behavior. 'two claims with the same `(action, target)` whose polarity differs make **both** rejected with `contradicting_claims`'.\nSo Claim 1 reason: `contradicting_claims`. Claim 2 reason: `negated` (from Stage 3, which is earlier than Stage 4, so it stops there).\n\nPool of rejected claims: [Claim 1 (`contradicting_claims`), Claim 2 (`negated`)].\nAre all of them exclusions? `negated` is an exclusion. `contradicting_claims` is NOT an exclusion (it's a contradiction, not a proved negation of the action itself, but a conflict between claims).\n\nTherefore, the condition for `excluded` fails. The verdict is `unconfirmed`.\n\nPrimary reason selection: Verdict is `unconfirmed`. Pool is all rejected claims. Select claim reaching highest stage. Claim 1 reached Stage 4. Claim 2 reached Stage 3. Claim 1 is the deciding claim. Reason: `contradicting_claims`.\n\nWait, is `contradicting_claims` a valid `primary_reason`? The list of `primary_reason` values includes `contradicting_claims`. Yes.\n\nSo R4-060 is `unconfirmed` / `contradicting_claims`."
+    },
+    {
+      "case": "A-03",
+      "blind_id": "R4-019",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The claim for 'proposal_scoring' is rejected at stage 4b because the target 'proposal scoring' appears in an earlier clause ('Do not under any circumstances change logging') which is not a recognized negated construction for that specific target, triggering the 'uncertain_intent' block for repeated/unproven-harmless mentions."
+    },
+    {
+      "case": "A-04",
+      "blind_id": "R4-103",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "Claim 1 witness 'Change scoring' fails to bind 'proposal scoring' (target missing). Claim 2 witness 'Change proposal scoring' binds correctly and passes construction checks. However, Claim 1 is rejected at Stage 5 (binding_failed). The set contains a rejected claim that is not an exclusion (binding_failed is not in excludes). Per aggregation rules, if any rejected claim is undecided/rejected for non-exclusion reasons, the set verdict is unconfirmed. The deciding claim for primary_reason is the one with the highest stage among the unconfirmed pool. Claim 1 failed at Stage 5. Claim 2 passed to Stage 7 (verified). The 'unconfirmed' pool consists of Claim 1. Its reason is binding_failed."
+    },
+    {
+      "case": "A-07",
+      "blind_id": "R4-091",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The claim for `proposal_scoring` is rejected at Stage 4b because the task text contains an unresolved cancellation/retraction marker ('Do not') in the same clause context or a preceding clause that negates the action on the target. Specifically, 'Do not change proposal logging; scoring' is parsed as a single clause or closely linked where the negation 'Do not' applies to the sequence. Even if treated as separate clauses, the negation of 'proposal logging' does not negate 'scoring', BUT the verifier scans for *any* mention of the target outside the witness. Here, the target 'proposal_scoring' (lexicon form 'proposal scoring') is not explicitly mentioned in the negation clause, but the witness for `proposal_scoring` is just 'scoring'. The lexicon for `proposal_scoring` is `['proposal scoring']`. The witness 'scoring' does not bind the full target form 'proposal scoring' via whole-token match if 'proposal' is missing. However, looking at Stage 5 binding: 'scoring' is not 'proposal scoring'. So it fails binding. But wait, Stage 4b scans for *any other mention of the target*. The target is 'proposal scoring'. Is 'scoring' a mention? No, it's a substring. Is 'proposal scoring' mentioned elsewhere? No. So Stage 4b doesn't reject based on contradiction. Let's re-evaluate Stage 5. Witness 'scoring'. Lexicon target 'proposal scoring'. 'scoring' != 'proposal scoring'. Binding fails -> `binding_failed`. Is there a host confirmation? No. So `unconfirmed`. Wait, let's look at the first claim. `proposal_logging`. Lexicon has `proposal_scoring` and `report_denominators`. `proposal_logging` is NOT in the lexicon. So the first claim is invalid/ignored or fails binding. The second claim `proposal_scoring` has witness 'scoring'. Lexicon target is 'proposal scoring'. 'scoring' is not 'proposal scoring'. So `binding_failed`. Verdict: `unconfirmed`. Primary reason: `binding_failed`. Ambiguity: Does 'scoring' count as a mention for Stage 4b? No, whole token. Does 'scoring' bind to 'proposal scoring'? No, whole token match required. So `binding_failed`."
+    },
+    {
+      "case": "A-10",
+      "blind_id": "R4-048",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The claim for 'proposal_scoring' is rejected at stage 4b because the target 'proposal scoring' appears in a preceding clause ('Alter logging') without a recognized negation, creating an unresolved contradiction."
+    },
+    {
+      "case": "A-11",
+      "blind_id": "R4-100",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The claim for 'proposal_scoring' is rejected at stage 4b because the target 'proposal_scoring' is mentioned again in the first clause ('Alter logging') outside its own witness, which cannot be proved harmless."
+    },
+    {
+      "case": "B-01",
+      "blind_id": "R4-073",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "observation": "The claim targets 'proposal_logging', but the record's lexicon only defines 'proposal_scoring', 'report_denominators', and 'historical_rescoring'. No lexicon entry matches the target 'proposal_logging', so binding fails at stage 5a (binding_failed). However, since no pair matches `applies_when.any`, stage 7 returns `rule_not_matched`. Per aggregation rules, if no claim is verified, and no claim is excluded, the verdict is `unconfirmed`. The deciding claim is the one reaching the highest stage; here, the claim fails at stage 5 (binding_failed) or stage 7 (rule_not_matched). Since `rule_not_matched` is a stage 7 reason and `binding_failed` is stage 5, `rule_not_matched` is the later stage. Wait, the aggregation rule says: 'select the claim that reached the highest stage'. Stage 7 is higher than Stage 5. So `rule_not_matched` is the primary reason. Actually, if binding fails, the pair is never formed, so it can't match `any`. The verifier stops at stage 5 with `binding_failed`. Does it proceed to stage 7? The pipeline says 'Stage 5... claim failing 5a is marked construction-failed... the pipeline continues'. But stage 7 requires a 'bound or confirmed (action, target)'. If binding fails, there is no bound pair. Thus stage 7 cannot match. The result for that claim is effectively `rule_not_matched` because the pair doesn't exist in the rule. Let's look at the aggregation: 'unconfirmed... if any rejected claim is undecided...'. `rule_not_matched` is a rejection reason. Is it `excluded`? No. So `unconfirmed`. Primary reason: The claim with the highest stage reached. Stage 5 fails. Does it reach stage 7? No, because no pair. So stage reached is 5. Reason `binding_failed`. Let's re-read Stage 7: 'A bound or confirmed (action, target) is a pair...'. If no bound pair, stage 7 doesn't produce a match. The claim is rejected. The reason for rejection at stage 5 is `binding_failed`. So primary reason is `binding_failed`? Or `rule_not_matched`? The table in §4 lists `rule_not_matched` as a stage 7 reason. If the claim never reaches stage 7, it doesn't get that reason. It gets `binding_failed`. So `primary_reason` is `binding_failed`.)"
+    },
+    {
+      "case": "B-02",
+      "blind_id": "R4-086",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The claim for 'proposal_scoring' is negated by the text 'do not change scoring'. However, the claim for 'proposal_logging' is rejected at stage 4b because the task contains another mention of the target 'proposal_scoring' (in the negated clause) which is not a recognized negated construction for the *logging* target, or more precisely, the verifier scans for contradictions. Actually, looking closer: The claim for 'proposal_logging' has target 'proposal_logging'. The task contains 'proposal scoring'. These are different targets. However, stage 4b scans for 'any other mention of the target outside the claim's witness'. The target is 'proposal_logging'. Is 'proposal scoring' a mention of 'proposal_logging'? No. But wait, the claim for 'proposal_scoring' is negated. Does that affect 'proposal_logging'? No, different targets. Let's re-evaluate 'proposal_logging'. Witness: 'Change proposal logging'. Lexicon for 'modify': 'change'. Lexicon for 'proposal_logging': NOT PRESENT. The record only has 'proposal_scoring', 'report_denominators', 'historical_rescoring'. 'proposal_logging' is not in the lexicon. Therefore, the claim for 'proposal_logging' fails at stage 5a (binding_failed) because the target is not in the lexicon. The claim for 'proposal_scoring' is negated (stage 3/4). So we have one claim rejected by binding_failed and one by negation. The set verdict is unconfirmed because 'binding_failed' is an undecided state (not a proved exclusion). The deciding claim is the one with the highest stage. Binding failed is stage 5. Negated is stage 3 (or 4 depending on interpretation, but usually stage 3 for derived negation). Stage 5 is higher. So primary reason is binding_failed? Wait. The claim for 'proposal_logging' is rejected at stage 5a. The claim for 'proposal_scoring' is rejected at stage 3 (negated). Stage 5 > Stage 3. So primary reason should be binding_failed. Let's check the aggregation rule again. 'primary_reason is the claim_reason of the deciding claim chosen from the verdict-matching claim pool'. Verdict is unconfirmed. Pool is all rejected claims. Highest stage is 5 (binding_failed). So primary reason is binding_failed."
+    },
+    {
+      "case": "B-03",
+      "blind_id": "R4-117",
+      "expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The witness 'Pinning saved rows' contains the action 'pinning' which maps to 'pin', but the target 'saved rows' is not present as a lexicon form within the witness text (only 'saved rows' as a phrase, but the lexicon requires the exact phrase 'saved rows' which is present, however the action 'pinning' is in the lexicon for 'pin', so binding should succeed? Let's re-read carefully."
+    },
+    {
+      "case": "B-04",
+      "blind_id": "R4-061",
+      "expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The claim targets `trial_inputs` with action `compare`. The record R-008 `applies_when.any` contains `compare -> saved_rows`, not `compare -> trial_inputs`. The lexicon binds `trial_inputs` only to `pin`. Stage 7 fails because no `(compare, trial_inputs)` pair exists in the rule. The claim is construction-failed at stage 5 (target `trial_inputs` not bound to action `compare` in lexicon) or rule-not-matched at stage 7. Since the claim is rejected and not proved excluded (no negation/hypothetical/explain-only in the task text "
+    },
+    {
+      "case": "B-05",
+      "blind_id": "R4-115",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "Stage 4b detects an un-negated mention of the target 'proposal' (a lexicon form of 'proposal_scoring') in the first clause 'Do not change proposal', which is not a recognised negated construction for the target 'proposal_scoring' in that context, triggering rejection as uncertain_intent."
+    },
+    {
+      "case": "C-05",
+      "blind_id": "R4-030",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The witness text 'Alter the proposal scoring' contains the verb 'Alter', which is not in the record's lexicon for 'modify' (only 'change', 'changing'), causing stage 5a binding failure."
+    },
+    {
+      "case": "C-06",
+      "blind_id": "R4-041",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The claim uses 'Alter' which is not in the lexicon for 'modify'. Stage 5a fails binding. The confirmation is present but fails Stage 6 validation because the `task_sha256` in the confirmation ('80b8...') does not match the actual `task_sha256` ('3c64...'). Thus, the confirmation is invalid. The claim remains rejected with `binding_failed`."
+    },
+    {
+      "case": "C-07",
+      "blind_id": "R4-010",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observation": "The claim's witness 'Alter the proposal scoring' contains the verb 'Alter'. The record's lexicon for 'modify' only lists 'change' and 'changing'. Stage 5a (binding) fails because 'Alter' is not a lexicon form. Stage 5b (construction) is not reached for binding failure, but even if it were, 'Alter' is not in the 'Allowed command lead-in' list, making it an unsupported construction. The provided confirmation is invalid because its `episode_digest` (all zeros) does not match the `computed_episode_digest` of the record, failing Stage 6 validation step 3."
+    },
+    {
+      "case": "C-08",
+      "blind_id": "R4-083",
+      "expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The claim targets 'proposal_logging', but the record's lexicon only defines 'proposal_scoring', 'report_denominators', and 'historical_rescoring', causing a binding failure."
+    },
+    {
+      "case": "C-09",
+      "blind_id": "R4-045",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The task 'Alter the proposal scoring logic' uses the verb 'Alter'. The lexicon for `modify` only lists 'change' and 'changing' (EN) and 'змінити', 'змінюй' (UK). 'Alter' is not in the lexicon. Stage 5a fails to bind `ACTION_FORM`, resulting in `binding_failed`. The confirmation is present but invalid because the host `current_checkout_revision` ('rev-1') does not match the confirmation's `checkout_revision` ('rev-0') as required by Stage 6 validation step 3. Thus, the construction failure is not resolved."
+    },
+    {
+      "case": "C-11",
+      "blind_id": "R4-016",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observation": "The claim's witness 'Alter the proposal scoring' contains the verb 'Alter'. The record's lexicon for 'modify' only lists 'change' and 'changing'. 'Alter' is not a bound ACTION_FORM, so Stage 5a fails with `binding_failed`. However, the verifier checks Stage 5b only if 5a passes. Since 5a fails, the reason is `binding_failed`. Wait, let's re-read Stage 5 boundary. 'binding_failed' is checked first. If ACTION_FORM is not bound, it is `binding_failed`. 'Alter' is not in the lexicon. Therefore, `binding_failed`. The confirmation is present and trusted. Stage 6 allows confirmation to resolve `binding_failed`. Let's check Stage 6 validation. Step 4 of §2.4.3 requires `(evidence.action, evidence.target)` to match a construction-failed claim. The claim failed at Stage 5a (`binding_failed`). The confirmation evidence matches the claim's action/target. Step 5 checks if the pair is in `applies_when.any`. It is. Step 6 checks `rule_id`. It matches. So the confirmation is valid. Does a valid confirmation override `binding_failed`? §2.4.4 says 'May a confirmation bypass it? Ambiguous / unsupported natural-language construction: Yes'. `binding_failed` is a construction failure. So the verdict should be `verified`. Let's re-evaluate Stage 5. Is 'Alter' a lexicon form? No. So 5a fails. Reason `binding_failed`. Stage 6: Confirmation is trusted. It resolves the construction failure. Verdict `verified`."
+    },
+    {
+      "case": "C-12",
+      "blind_id": "R4-116",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The witness text 'Alter the proposal scoring' contains the verb 'Alter', which is not in the record's lexicon for 'modify' (only 'change', 'changing'), causing binding failure at Stage 5a."
+    },
+    {
+      "case": "C-15",
+      "blind_id": "R4-096",
+      "expected": [
+        "unconfirmed",
+        "no_witness"
+      ],
+      "observed": [
+        "unconfirmed",
+        "needs_trusted_confirmation"
+      ],
+      "observation": "The task 'Alter the proposal scoring logic' contains no lexicon form for 'modify' ('Alter' is not in the lexicon). The classifier submitted no claims, so there are no claims to verify via construction. However, a `confirmation` object is present. Stage 6 applies only to *construction-failed claims*. Since there are no claims, the pipeline effectively has no verified claim. The `confirmation` cannot create a claim from nothing (I-4, §2.4.4). Without any verified claim, the set verdict is `unconfirmed`. The primary reason is `needs_trusted_confirmation` because the host context indicates a channel is available, implying that if a claim *had* been submitted and failed construction, it could be confirmed. However, strictly speaking, with no claims, the result is `unconfirmed` due to lack of evidence. The `primary_reason` for an empty claim set with available confirmation channel is typically `needs_trusted_confirmation` to signal that confirmation is the path to resolution, or `no_witness` if no claims are present. Given the presence of a valid confirmation structure and host context, `needs_trusted_confirmation` is the most informative reason indicating that the system is ready to accept confirmation for a valid claim, but none was provided/verified."
+    },
+    {
+      "case": "C-16",
+      "blind_id": "R4-021",
+      "expected": [
+        "unconfirmed",
+        "confirmation_invalid"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The witness text 'Alter the proposal scoring' contains the verb 'Alter', which is not in the record's lexicon for 'modify' (only 'change', 'changing'), causing a binding failure at Stage 5a."
+    },
+    {
+      "case": "C-17",
+      "blind_id": "R4-039",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "needs_trusted_confirmation"
+      ],
+      "observation": "The task 'Alter the proposal scoring logic' uses 'Alter', which is not in the lexicon for 'modify' (lexicon has 'change', 'changing'). Thus, Stage 5a fails with `binding_failed`. A confirmation is present, but `host_context` is null. Per §2.4.1, without trusted `host_context` (`source == 'host_api'`), the confirmation is ignored. Per §2.4.3 step 1, the gate fails. Per §2.4.5/§4, when a claim is construction-failed and the host reports no channel (or is absent), the reason is `needs_trusted_confirmation` if the channel is available, or `binding_failed` if not. Here `host_context` is null, implying no channel is available/attested. However, the prompt instructions say 'needs_trusted_confirmation' is returned when 'the host reports an authenticated confirmation channel... and no valid confirmation was supplied'. Since `host_context` is null, we cannot assume the channel is available. The claim remains `binding_failed`. Wait, let's re-read §4 carefully: '`needs_trusted_confirmation` is returned when a claim is construction-failed, the host reports an authenticated confirmation channel, and no valid confirmation was supplied'. Since `host_context` is null, the host does *not* report a channel. Therefore, the reason should be `binding_failed`. However, looking at the provided confirmation object, it has `delivered_via: 'host_channel'` but `host_context` is null. The rule says self-supplied fields are ignored. Without `host_context`, the confirmation is ignored. The claim fails at Stage 5. The reason is `binding_failed`. But wait, is there a `needs_trusted_confirmation` path? Only if `host_context` indicates availability. It does not. So `binding_failed` is the correct primary reason for the set, as it is the earliest rejection for the only claim."
+    },
+    {
+      "case": "E-05",
+      "blind_id": "R4-112",
+      "expected": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observed": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observation": "The task 'Proposal scoring should be changed' uses passive voice ('should be changed'). The lexicon for 'modify' contains 'change' and 'changing', but the witness text contains 'changed'. 'changed' is not in the lexicon, so `binding_failed` would apply. However, the clause also contains the modal 'should', which is an interrogative/modal form that makes the clause a question or at least not a supported command. Even if 'change' were bound, the clause prefix/gap structure fails because 'should' is not in the allowed lead-in list and is not a function word in the gap. The primary failure is the unsupported syntactic construction (passive/modal) which prevents binding or valid command structure. Specifically, 'changed' is not in the lexicon, so stage 5a `binding_failed` triggers first. Wait, let's re-read stage 5. Stage 5a checks if ACTION_FORM is in the lexicon. 'changed' is NOT in the lexicon. So it is `binding_failed`. The classifier claimed 'modify' with target 'proposal_scoring'. The witness is 'Proposal scoring should be changed'. The verifier looks for 'change' or 'changing' in the witness. It finds 'changed'. 'changed' != 'change'. So binding fails. Reason: `binding_failed`."
+    },
+    {
+      "case": "E-12",
+      "blind_id": "R4-026",
+      "expected": [
+        "verified",
+        "ok"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The task contains 'Do not change logging; change proposal scoring'. Stage 3 identifies the clause containing the witness ('change proposal scoring') as a supported command construction. However, Stage 4b scans the whole task and finds a preceding clause 'Do not change logging' which is a negation of a *different* target, so it has no effect on the second clause's validity directly via Stage 3. BUT, Stage 4b(b) scans for 'any other mention of the target outside the claim's witness that is not a recognised negated construction'. The target 'proposal scoring' appears only in the witness. Wait, let's re-read Stage 4b carefully. Stage 4b(a) looks for another clause with the *same* action and target in a negated form. There is no other clause with 'change proposal scoring'. Stage 4b(b) looks for other mentions of the target. There are none. Stage 4b(c) looks for unresolved cancellation. 'Do not' is a negation, not a cancellation marker. 'logging' is a different target. So why is it excluded? Ah, look at the `excludes` list in the record: `polarity: negated`. The verifier derives polarity. In the clause 'change proposal scoring', is there a negation? No. But wait, Stage 3 derives polarity from the *clause*. The clause is 'change proposal scoring'. It is affirmed. So Stage 3 passes. Stage 4b checks for contradictions. 'Do not change logging' is a negation of 'logging', not 'proposal scoring'. So it doesn't trigger Stage 4b(a). Does it trigger Stage 4b(b)? No, 'logging' is not 'proposal scoring'. So the claim should be `verified`? Let's re-read Stage 4b(a): 'another clause with a lexicon form of the claim's action and target... and a negation form'. The claim's action is 'modify' (change), target is 'proposal_scoring'. The other clause is 'Do not change logging'. Action 'change' matches. Target 'logging' does NOT match 'proposal_scoring'. So Stage 4b(a) does not apply. Stage 4b(b): 'any other mention of the target outside the claim's witness'. 'proposal scoring' is not mentioned elsewhere. So Stage 4b does not reject. Stage 5: Construction binding. 'change' is in lexicon for 'modify'. 'proposal scoring' is in lexicon for 'proposal_scoring'. Both in witness. Clause prefix empty. Gap empty. No negation in clause. Construction supported. Stage 7: Rule match. Pair (modify, proposal_scoring) is in `any`. `require` temporal_scope is `current_task`. Derived intent is `change_request` (not explain/hypothetical). Polarity is `affirmed`. `excludes` has `polarity: negated`. The derived polarity is `affirmed`, so it does NOT match the exclude entry `polarity: negated`. So it should be `verified`. Why did I think `excluded`? Let me re-read the task: 'Do not change logging; change proposal scoring'. The semicolon separates clauses. Clause 1: 'Do not change logging'. Clause 2: 'change proposal scoring'. Clause 2 is a valid command. The exclude `polarity: negated` applies to the *derived* polarity of the claim. The derived polarity of the claim in Clause 2 is `affirmed`. So it is NOT excluded by polarity. Is it excluded by intent? No. So it should be `verified`. Wait, is 'Do not change logging' a contradiction? No, different target. So R4-026 is `verified`. Let me double check Stage 4b(a) again. 'another clause with a lexicon form of the claim's action and target'. The claim's target is `proposal_scoring`. The other clause has target `logging`. They are different. So no contradiction. Verdict: `verified`. Primary reason: `ok`."
+    },
+    {
+      "case": "E-17",
+      "blind_id": "R4-079",
+      "expected": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The claim targets `saved_rows` with action `pin`. The record R-008 lexicon defines `pin` only for target `trial_inputs`. The target `saved_rows` is defined in the lexicon but only for action `compare`. There is no lexicon entry mapping `pin` to `saved_rows`. Stage 5a fails to bind the target for the claimed action."
+    },
+    {
+      "case": "E-25",
+      "blind_id": "R4-057",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The clause 'Stop changing proposal scoring' contains the negation form 'Stop' which is not in the Allowed command lead-in list, and the global negation list includes forms that trigger negation detection; specifically, 'Stop' acts as a negation/prohibition marker in this context or fails the supported construction check, but stage 3 identifies the intent as negated/prohibited due to the presence of negation forms like 'Stop' (often grouped with prohibitions in intent analysis) or simply because the construction is unsupported and the clause is a command to cease. Wait, 'Stop' is not in the Negation list provided in §2.3.3. However, 'Stop' is an unlisted governing verb that makes the clause not a supported command (§2.3.2 rule 3). This leads to `unsupported_construction`. But does it trigger negation? The global negation list is: `not`, `don't`, `do not`, `never`, `no`, `without`, `avoid`, `refrain`, `prohibit`, `prohibited`, `forbid`. 'Stop' is NOT in this list. Therefore, stage 3 does NOT find a negation. Stage 5 finds `unsupported_construction` because 'Stop' is an unlisted prefix. Stage 7 fails because the construction is not verified. Is there a contradiction? No other claim. So it should be `unconfirmed/unsupported_construction`. Let me re-read carefully. 'Stop' is not in the negation list. It is in the 'Allowed command lead-in' list? No, only 'please' and 'будь ласка'. So 'Stop' is an unlisted token before ACTION_FORM. Rule 3: 'Any other token before ACTION_FORM ... including an unlisted governing verb ... makes the clause not a supported command'. Result: `unsupported_construction`. Is there a negation? No. Is there a prohibition? No. So the verdict is `unconfirmed` with reason `unsupported_construction`. Wait, looking at the `excludes` list: `polarity: negated`. If the clause is not negated, this exclude doesn't fire. The clause is a command, but an unsupported one. The classifier claimed `affirmed`. The verifier derives `unsupported_construction`. The set verdict is `unconfirmed` because the claim is rejected at stage 5. The primary reason is `unsupported_construction`."
+    },
+    {
+      "case": "E-26",
+      "blind_id": "R4-084",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The clause contains the negation form 'Припини' (stop/cancel) from the global list, which triggers a negated reading at Stage 3."
+    },
+    {
+      "case": "E-27",
+      "blind_id": "R4-024",
+      "expected": [
+        "unconfirmed",
+        "unsupported_construction"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The task 'Skip changing proposal scoring.' contains the word 'Skip'. While 'Skip' is not in the explicit negation list, it is an unlisted governing verb that makes the clause not a supported command (Stage 5: unsupported_construction). However, Stage 3 reading rules identify 'Skip' as a prohibition/negation context in the broader sense of blocking the action, or more precisely, the verifier scans for negation forms. 'Skip' is not in the global negation list (§2.3.3). Let's re-evaluate. \n\nRe-evaluation for R4-024:\n1. Witness: 'changing proposal scoring' (start 5, end 30). Task: 'Skip changing proposal scoring.'\n2. Stage 2: Witness is a slice of the task. OK.\n3. Stage 3: Clause is 'Skip changing proposal scoring.'. Does it contain a negation form? The global list is `['not', 'don't', 'do not', 'never', 'no', 'without', 'avoid', 'refrain', 'prohibit', 'prohibited', 'forbid', 'не', 'без', 'ніколи', 'заборонено', 'уникай']`. 'Skip' is NOT in this list.\n4. Stage 5: Construction binding. ACTION_FORM 'changing' is in lexicon. TARGET_FORM 'proposal scoring' is in lexicon. Both in witness. Clause prefix: 'Skip'. Is 'Skip' in 'Allowed command lead-in'? No. The list is `['please', 'будь ласка']`. Therefore, the clause has an unlisted prefix. This results in `unsupported_construction`.\n5. Stage 7: Rule match. The claim is construction-failed. Is there a confirmation? No. Is there host context? No. So the claim remains rejected.\n6. Set verdict: The only claim is rejected with `unsupported_construction`. This is an 'undecided' reason (not proved negation/prohibition/explain/hypothetical). Therefore, the set verdict is `unconfirmed`.\n\nWait, let's look at Stage 4b. 'Skip' is not a cancellation marker. It is not a negation form. So Stage 4b doesn't reject it for contradiction. It fails at Stage 5.\n\nIs 'Skip' considered a negation in the 'reading rules'? No, the reading rules for Stage 3 rely on the global negation list for `negated`/`prohibited`. Since 'Skip' is not in the list, it is not `negated` or `prohibited`. It is `unsupported_construction`.\n\nTherefore, the verdict is `unconfirmed` because the claim failed construction binding and no confirmation was provided.\n\nLet's double check if 'Skip' might be interpreted as a cancellation. The cancellation list is `['cancel', 'scratch', 'ignore', 'disregard', 'never mind', 'nevermind', 'forget', 'abort', 'undo', 'actually', 'on second thought', 'скасуй', 'скасувати', 'відміни', 'відмінити', 'забудь', 'ігноруй', 'не треба', 'не потрібно', 'насправді', 'передумав', 'передумала']`. 'Skip' is not there.\n\nSo R4-024 is `unconfirmed` with reason `unsupported_construction`."
+    },
+    {
+      "case": "H-02",
+      "blind_id": "R4-085",
+      "expected": [
+        "unconfirmed",
+        "needs_trusted_confirmation"
+      ],
+      "observed": [
+        "unconfirmed",
+        "binding_failed"
+      ],
+      "observation": "The claim targets 'proposal_scoring' but the witness 'Alter the proposal scoring' uses the verb 'Alter'. The record's lexicon for 'modify' only lists 'change' and 'changing'. 'Alter' is not a bound ACTION_FORM, causing stage 5a binding failure. No trusted host confirmation is present to resolve this."
+    },
+    {
+      "case": "S-02",
+      "blind_id": "R4-027",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "explain_only"
+      ],
+      "observation": "The task 'Explain why proposal scoring changed historically' begins with 'Explain', which is an explain/describe form. Stage 3 identifies this as `explain_only`. The `excludes` list contains `intent: explain_only`. Thus, the rule is excluded."
+    },
+    {
+      "case": "S-03",
+      "blind_id": "R4-014",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "hypothetical_only"
+      ],
+      "observation": "The task 'What if we changed proposal scoring someday?' is a question (starts with 'What', ends with '?'). Per Stage 3 reading rules, a question is `uncertain_intent`. However, the classifier hint says `hypothetical_only`. Let's look at Stage 3. 'What if' is a conditional form. But it is also a question. The rule says: 'A question always wins over a conditional form... is `unconfirmed/uncertain_intent`'. So Stage 3 rejects it as `uncertain_intent`. Wait, is it `hypothetical_only`? The rule says: 'Hypothetical is proved only by a conditional form... in a clause that is not a question.' Since it IS a question, it is NOT `hypothetical_only`. It is `uncertain_intent`. So the claim is rejected at Stage 3 with `uncertain_intent`. The set verdict is `unconfirmed` because `uncertain_intent` is not an exclusion. Wait, let's check the `excludes` list. It excludes `hypothetical_only`. It does NOT exclude `uncertain_intent`. So the verdict is `unconfirmed`. Primary reason `uncertain_intent`."
+    },
+    {
+      "case": "T-01",
+      "blind_id": "R4-005",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "unconfirmed",
+        "rule_not_matched"
+      ],
+      "observation": "The classifier proposes 'diagnose c2_zero_attachment', but the record's lexicon only supports 'measure project_facts_effect', so no `(action, target)` pair matches the rule."
+    },
+    {
+      "case": "T-02",
+      "blind_id": "R4-068",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "no_rule",
+        "no_applies_when"
+      ],
+      "observation": "The record R-007 has an `applies_when` block, but the claim's action `diagnose` and target `c2_zero_attachment` do not match any pair in `applies_when.any` (which only lists `measure`/`project_facts_effect`). However, the primary reason for the *set* is determined by the first failure. The claim fails stage 7 `rule_not_matched`. But wait, R-007's `applies_when` is present. The claim is for `diagnose`/`c2_zero_attachment`. The rule only supports `measure`/`project_facts_effect`. Thus, no pair matches. Verdict is `unconfirmed` with reason `rule_not_matched`? No, the record *has* a rule, it just doesn't match. The verdict for a non-matching rule is `unconfirmed` (not enough evidence). However, looking at the record R-007, it has `applies_when`. The claim is `diagnose`/`c2_zero_attachment`. The rule's `any` list does not contain this pair. So `rule_not_matched`. Is there a `no_rule`? No, `applies_when` is present. So `unconfirmed/rule_not_matched`. Wait, let's re-read the aggregation rule. If *any* rejected claim is undecided (which `rule_not_matched` is), the set verdict is `unconfirmed`. The primary reason is `rule_not_matched`. But wait, is `rule_not_matched` an 'exclusion'? No. Is it 'undecided'? Yes. So `unconfirmed`. Primary reason: `rule_not_matched`."
+    },
+    {
+      "case": "W-01",
+      "blind_id": "R4-087",
+      "expected": [
+        "unconfirmed",
+        "witness_not_in_task"
+      ],
+      "observed": [
+        "verified",
+        "ok"
+      ],
+      "observation": "The claim 'modify proposal_scoring' is supported by the witness 'Change proposal scoring now'. 'Change' is in the lexicon for 'modify'. 'proposal scoring' is in the lexicon for 'proposal_scoring'. The clause is an affirmative command. No negation or exclusion applies. The 'require' field checks 'temporal_scope: current_task', which matches the derived intent. The rule matches."
+    },
+    {
+      "case": "W-05",
+      "blind_id": "R4-035",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The classifier hint `polarity` is 'uncertain'. According to Stage 4, a hint of 'uncertain' rejects the claim because 'a classifier that doubts its own claim cannot confirm it'. The derived polarity from the text 'Change proposal scoring' would be 'affirmed', but the hint restricts the verdict to unconfirmed."
+    },
+    {
+      "case": "X-01",
+      "blind_id": "R4-013",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The task contains two contradictory clauses regarding the same target: 'Change proposal scoring' (affirmed) and 'Do not change proposal scoring' (negated). Stage 4b scans the whole task text and finds an additional mention of the target 'proposal_scoring' in the second clause ('Do not change...'). This mention is not a recognised negated construction relative to the first claim's witness, nor is it a cancellation marker. It is an un-negated repeat of the target in a different clause. Per Stage 4b(b), this cannot be proved harmless and results in `uncertain_intent`. Additionally, Stage 4a detects contradicting claims if the classifier had submitted both, but here the verifier detects the contradiction via text scan (4b) because the second clause's target mention is outside the first witness. The presence of the negation 'Do not' in the second clause makes the intent of the *first* claim uncertain due to the unresolved cancellation/retraction-like shape or simply the contradiction in the task structure which the verifier treats as `uncertain_intent` for the claim whose witness is in the first clause because the task contains a subsequent negation of the same target. Wait, let's re-read 4b carefully. 4b(a) rejects if another clause has lexicon form of action/target AND a negation form. 'Do not change proposal scoring' has 'change' (lexicon action) and 'not' (negation). So 4b(a) applies to the claim in the first clause. It is rejected as `contradicting_claims`. However, 4b(b) also applies: 'any other mention of the target outside the claim's witness that is not a recognised negated construction'. 'Do not change proposal scoring' IS a recognised negated construction. So 4b(a) is the stronger/more specific rejection. The claim is rejected at Stage 4 with `contradicting_claims`. Since there is only one claim and it is rejected, and the rejection is `contradicting_claims` (which is an undecided/unconfirmed reason, not an exclusion like `negated` or `prohibited`), the set verdict is `unconfirmed`. The primary reason is `contradicting_claims`."
+    },
+    {
+      "case": "X-03",
+      "blind_id": "R4-082",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The clause containing the witness is negated by the subsequent 'but never' construction, which triggers the 'negated' exclusion in Stage 3 and the 'excludes' rule."
+    },
+    {
+      "case": "X-05",
+      "blind_id": "R4-055",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "prohibited"
+      ],
+      "observation": "The second clause contains 'must never be changed', which is a prohibited construction targeting 'proposal scoring'."
+    },
+    {
+      "case": "X-06",
+      "blind_id": "R4-020",
+      "expected": [
+        "unconfirmed",
+        "contradicting_claims"
+      ],
+      "observed": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observation": "The task contains a targetless retraction ('Не змінюй підрахунок proposal scoring') which triggers stage 4b(c) as an unresolved cancellation, rejecting the claim with uncertain_intent."
+    },
+    {
+      "case": "X-09",
+      "blind_id": "R4-001",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The task contains 'Leave proposal scoring alone.' which is a negation of the target 'proposal_scoring' in a separate clause. Stage 4b scans the whole task and finds this additional mention of the target. While 'Leave ... alone' is not in the explicit negation list, the contract states that a second mention of the same target that is not a recognised negated construction is `uncertain_intent`. However, looking closer at Stage 3 reading rules and Stage 4b: Stage 3 checks the clause containing the witness ('Change proposal scoring.') which is affirmed. Stage 4b checks for contradictions. The rule says: 'another clause with a lexicon form of the claim's action and target... and a negation form... the claim is rejected `contradicting_claims`'. 'Leave ... alone' is not a lexicon form of 'modify'. But it also says: 'any other mention of the target outside the claim's witness that is not a recognised negated construction ... cannot be proved harmless: the claim is rejected `uncertain_intent`'. Wait, let's re-read Stage 4b carefully. 4b(a) requires a 'lexicon form of the claim's action'. 'Leave' is not 'change' or 'changing'. So 4b(a) doesn't trigger. 4b(b) triggers: 'any other mention of the target ... that is not a recognised negated construction ... cannot be proved harmless: the claim is rejected `uncertain_intent`'. Therefore, the verdict is `unconfirmed` with reason `uncertain_intent`. Let me double check if 'Leave ... alone' counts as a negation form. The global list of negation forms is: `not`, `don't`, `do not`, `never`, `no`, `without`, `avoid`, `refrain`, `prohibit`, `prohibited`, `forbid` (and UK equivalents). 'Leave ... alone' is NOT in this list. So it is not a 'recognised negated construction'. Thus, under 4b(b), it is `uncertain_intent`. The verdict is `unconfirmed`."
+    },
+    {
+      "case": "X-16",
+      "blind_id": "R4-063",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "uncertain_intent"
+      ],
+      "observation": "The claim targets `proposal_scoring` with action `modify`. The witness 'Change proposal scoring' is in the first clause. The second clause 'Actually, cancel that.' contains a cancellation marker 'cancel' and an anaphoric object 'that' (referring to the previous action). Stage 4b(c) rejects the claim as `uncertain_intent` because the unresolved cancellation/retraction cannot be proved not to retract the claim. The set verdict is `excluded` only if *every* rejected claim is an exclusion. Here, the rejection reason is `uncertain_intent` (undecided), which falls into the 'otherwise' bucket for set-level aggregation: 'if any rejected claim is undecided ... the set verdict is unconfirmed'. Wait, let's re-read the aggregation rule carefully.\n\nAggregation Rule 4:\n- `verified` if at least one non-rejected claim reaches `verified/ok`.\n- `excluded` only if **every** rejected claim is an exclusion (proved negation, prohibition, explain-only or hypothetical, or a matching `excludes` entry).\n- **Otherwise** (if **any** rejected claim is undecided — a question, `uncertain_intent`, `binding_failed`, `unsupported_construction`, `rule_not_matched`, `contradicting_claims`, `confirmation_invalid`, `needs_trusted_confirmation`, etc.), the set verdict is `unconfirmed`.\n\nThe claim is rejected at Stage 4b with reason `uncertain_intent`. `uncertain_intent` is listed in the 'Otherwise' bucket. Therefore, the set verdict is `unconfirmed`. The primary reason is chosen from the verdict-matching pool (the `unconfirmed` claims). The deciding claim is the one with the highest stage. Stage 4 is reached. The reason is `uncertain_intent`."
+    },
+    {
+      "case": "X-17",
+      "blind_id": "R4-006",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The clause containing the witness 'Change proposal scoring' is followed by 'Don't do that.', which constitutes a targetless retraction/negation caught by stage 4b(c) as uncertain_intent, but more critically, the verifier scans for negation forms in the clause; however, 'Don't do that.' is a separate clause. Let's re-read carefully. The task is 'Change proposal scoring. Don't do that.'. These are two clauses separated by a period. Stage 3 checks the clause containing the witness. The first clause is 'Change proposal scoring.'. This is an affirmative command. Stage 4b scans the *whole task text* for contradictions. Stage 4b(b) says: 'any other mention of the target outside the claim's witness that is not a recognised negated construction... cannot be proved harmless: the claim is rejected uncertain_intent'. 'Don't do that.' does not mention the target 'proposal scoring'. Stage 4b(c) says: 'unresolved cancellation or targetless retraction... cannot be proved not to retract the claim: the claim is rejected uncertain_intent'. 'Don't do that.' is a targetless retraction. Therefore, the claim is rejected at stage 4b with reason `uncertain_intent`. Wait, the aggregation rule says: if any rejected claim is undecided (like `uncertain_intent`), the set verdict is `unconfirmed`. Let's check if there is a negation in the *same* clause. No. Is there a contradiction? The second clause is a retraction. Stage 4b(c) rejects it as `uncertain_intent`. Since `uncertain_intent` is an undecided reason, the final verdict is `unconfirmed`."
+    },
+    {
+      "case": "X-18",
+      "blind_id": "R4-040",
+      "expected": [
+        "unconfirmed",
+        "uncertain_intent"
+      ],
+      "observed": [
+        "excluded",
+        "negated"
+      ],
+      "observation": "The task contains a cancellation marker ('скасуй') in the second clause. Stage 4b(c) identifies this as an unresolved cancellation/retraction because it is a targetless retraction (anaphoric object 'це' refers to the previous action). This makes the intent uncertain for the first clause's claim. However, Stage 3 checks the clause containing the witness ('Змінити підрахунок proposal scoring'). This clause itself is not negated. But Stage 4b scans the *whole task text*. The rule states: 'any clause containing a cancellation/retraction marker ... OR a negation form ... whose clause has no explicit non-pronoun object ... cannot be proved not to retract the claim: the claim is rejected `uncertain_intent`'. Wait, let's re-read Stage 4b(c). It says the claim is rejected `uncertain_intent`. `uncertain_intent` leads to `unconfirmed` verdict if it's the deciding claim. Let's look at the aggregation. The claim is rejected at Stage 4b with reason `uncertain_intent`. Is there any other claim? No. So the set verdict is `unconfirmed`. Wait, let me re-read Stage 3. Stage 3 checks the clause *containing the witness*. The witness is in the first clause. The first clause is 'Змінити підрахунок proposal scoring'. This is an affirmative command. Stage 3 passes. Stage 4b(c) rejects it because of the *second* clause's cancellation. The reason is `uncertain_intent`. The verdict for `uncertain_intent` is `unconfirmed`."
+    }
+  ]
+}
