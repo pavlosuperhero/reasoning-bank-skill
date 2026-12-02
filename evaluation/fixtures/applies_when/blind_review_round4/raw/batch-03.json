@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-dyrpmthk6mu9dzd90xzub",
+  "object": "chat.completion",
+  "created": 1796198590,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-007\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"contradicting_claims\",\n      \"observation\": \"Two claims for the same (action, target) pair have opposite polarities (affirmed vs negated). Stage 4 rejects both with contradicting_claims. No claim reaches verification.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The rule is deterministic: opposite polarity on the same pair rejects both. The set contains only rejected claims, none of which are exclusions (negated is an exclusion reason, but the claim itself is rejected for contradiction, not derived negation from text). The aggregation rule selects the deciding claim from the 'unconfirmed' pool (since the verdict is unconfirmed). Both claims are at Stage 4. Tie-break by index. Primary reason is the claim's reason: contradicting_claims.\"\n    },\n    {\n      \"blind_id\": \"R4-008\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"unknown_schema_version\",\n      \"observation\": \"Record schema_version is 99, which is unknown. Stage 1 rejects the record with unknown_schema_version.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"Stage 1 is terminal. Unknown version leads to unconfirmed/unknown_schema_version.\"\n    },\n    {\n      \"blind_id\": \"R4-009\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"Single claim for (modify, proposal_scoring). Witness is valid. Clause 'change proposal scoring' is a supported command. No negation. Matches rule. Require temporal_scope=current_task is met by derived intent. No excludes hit.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The first part 'Change logging;' is a separate clause. The claim's witness is in the second clause. Stage 4b scans for contradictions. The target 'proposal_scoring' appears only in the second clause (inside the witness). The first clause has 'logging', a different target. No contradiction. The claim is verified.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12509,
+    "completion_tokens": 503,
+    "total_tokens": 13012,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

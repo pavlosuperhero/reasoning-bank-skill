@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-w44yzmsf8egmsf1e6ng4v",
+  "object": "chat.completion",
+  "created": 1796199009,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-088\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"unsupported_construction\",\n      \"observation\": \"The witness 'Change the way we handle proposal scoring' contains the clause prefix 'the way we handle' which is not in the Allowed command lead-in list. The gap between 'Change' and 'proposal scoring' exceeds two tokens ('the way we handle' is 5 tokens). This results in an unsupported construction.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The rule is deterministic: unlisted prefixes and excessive gaps cause `unsupported_construction`.\"\n    },\n    {\n      \"blind_id\": \"R4-089\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"The witness 'Change proposal scoring' matches the supported command construction: empty prefix, 'Change' (lexicon action), zero-gap, 'proposal scoring' (lexicon target). No negation or exclusion applies. The `require` field `temporal_scope: current_task` is satisfied by the derived intent.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"Standard affirmative command.\"\n    },\n    {\n      \"blind_id\": \"R4-090\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"confirmation_invalid\",\n      \"observation\": \"The claim fails construction binding (`binding_failed`) because 'Alter' is not in the lexicon for 'modify'. Stage 6 attempts host confirmation. Step 3 of confirmation validation requires `session_id` in the confirmation to equal `current_session_id` in `host_context`. The confirmation has `session_id: 'S-0'` but `host_context` has `current_session_id: 'S-1'`. They do not match, so the confirmation is invalid.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"Strict equality check on session IDs fails.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12949,
+    "completion_tokens": 462,
+    "total_tokens": 13411,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}

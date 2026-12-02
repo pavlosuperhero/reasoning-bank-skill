@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-hpusmvkywgqfs8du5rrqx5",
+  "object": "chat.completion",
+  "created": 1796198882,
+  "model": "qwen/qwen3.6-35b-a3b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"results\": [\n    {\n      \"blind_id\": \"R4-076\",\n      \"verdict\": \"unconfirmed\",\n      \"primary_reason\": \"contradicting_claims\",\n      \"observation\": \"Two claims for the same (action, target) pair have opposite derived polarities (affirmed vs negated). Stage 4 rejects both with contradicting_claims. No claim reaches verification.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The rule for contradicting claims is deterministic: opposite polarity on the same pair rejects both. The set verdict is unconfirmed because the rejection is not an exclusion (like negated/prohibited) but a failure to establish intent.\"\n    },\n    {\n      \"blind_id\": \"R4-077\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"Single claim for (modify, proposal_scoring). Witness is valid. Clause 'Change proposal scoring' is a supported command (affirmed). No negation or exclusion applies. Rule match succeeds.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The host_context is present but not required for a verified construction. The claim passes all stages.\"\n    },\n    {\n      \"blind_id\": \"R4-078\",\n      \"verdict\": \"verified\",\n      \"primary_reason\": \"ok\",\n      \"observation\": \"Single claim for (modify, proposal_scoring). Witness 'Change proposal scoring' is valid. The clause contains the action and target. The trailing 'and update the docs' is outside the witness and does not affect the construction binding or negation check for the target 'proposal_scoring'. No negation in the clause. Rule match succeeds.\",\n      \"ambiguity\": \"none\",\n      \"ambiguity_note\": \"The trailing text does not introduce a negation or contradiction for the target 'proposal_scoring'. The construction is supported.\"\n    }\n  ]\n}",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12743,
+    "completion_tokens": 444,
+    "total_tokens": 13187,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen/qwen3.6-35b-a3b"
+}
