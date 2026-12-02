@@ -10,11 +10,11 @@
 
 ### 1.1 Frozen Implementation Candidate
 - **Branch:** `feature/deterministic-v2-verifier`
-- **Pinned Implementation Commit SHA:** `6bdcdfe3980e4c2adbada3912f5f679be2da2a3d`
+- **Pinned Implementation Commit SHA:** `a0f7baaa38c6fa119d3b6b84fc9521a79597cff5` *(supersedes `6bdcdfe3980e4c2adbada3912f5f679be2da2a3d` after Stage 5b quoted-text fix `GATE2-DEFECT-01`)*
 - **Base `origin/main` SHA:** `bc993ed332843be12977bbb32c7a352634aa9c7f`
-- **Verifier Module (`memory_core/applies_when.py`) SHA-256:** `67996b1e7138701ebd58c41bd269342928d4251e3b21ea63551a9bba9d95a909`
+- **Verifier Module (`memory_core/applies_when.py`) SHA-256:** `222264f350dc02fb1e2fd00645fabafafab43f8db21bde7347e66986759ad8df`
 - **Acceptance Suite (`memory_core/test_applies_when.py`) SHA-256:** `d09cbfb58c66feee1597fb93b3d68ff7008cc4f64908a6745fc3484e0bc7d5ae`
-- **Property Suite (`memory_core/test_applies_when_properties.py`) SHA-256:** `1b19107a5c55504716485bdc9aba1b954544b3636d7761276189756182e25e75`
+- **Property Suite (`memory_core/test_applies_when_properties.py`) SHA-256:** `23ce27e950448efe3c7c3cd7c68f290a1a56dc1639e9b55f25277896494949b3`
 
 ### 1.2 Pinned Contract, Plan & Development Corpus Hashes
 - `memory_core/CONTRACT_v2_applies_when.md`: `f7a7be1d3024748ff8ec0c7e9382dabaa04e901c1ae8a8904130d8de11a9695a`
@@ -42,7 +42,7 @@
 ## 2. Evaluation Harness & Scoring Policy
 
 1. **Pre-run integrity verification (fail-closed):**
-   - Verify `sha256(memory_core/applies_when.py) == 67996b1e7138701ebd58c41bd269342928d4251e3b21ea63551a9bba9d95a909`.
+   - Verify `sha256(memory_core/applies_when.py) == 222264f350dc02fb1e2fd00645fabafafab43f8db21bde7347e66986759ad8df`.
    - Verify `sha256` of every file listed in `HOLDOUT_SHA256.json` matches the pinned pre-opening fingerprint.
    - Abort immediately if any digest mismatches.
 2. **Invocation contract:**

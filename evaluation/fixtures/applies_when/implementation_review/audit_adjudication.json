@@ -9,8 +9,11 @@
     "evaluation/fixtures/applies_when/implementation_review/qwen_audit_attempt4_raw.json"
   ],
   "final_structured_audit_completed_cleanly": false,
-  "overall_adjudication": "GO_WITH_SUPPLEMENTARY_REVIEW_TRUNCATION_DISCLOSED",
-  "confirmed_defects": 0,
+  "independent_audit_status": "INCOMPLETE",
+  "overall_adjudication": "INCOMPLETE",
+  "completion_caveat": "All 4 Qwen3.6-35B-A3B attempts terminated with finish_reason='length'. Mechanically refuting the 7 findings extracted from incomplete Attempts 3 and 4 does NOT establish that the overall independent audit completed. Additionally, a real Stage 5b quoted-text defect (GATE2-DEFECT-01, counterexample_quoted_text.json) was subsequently found outside the Qwen audit, confirming the audit was not exhaustive. Raw responses from Attempts 1 and 2 were overwritten before attempt-ledger creation (preservation failure explicitly documented; missing raw responses are not fabricated).",
+  "confirmed_defects_from_qwen_audit": 0,
+  "confirmed_defects_from_post_audit_review": 1,
   "unresolved_normative_contradictions": 0,
   "findings": [
     {
