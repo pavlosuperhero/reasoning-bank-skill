@@ -247,6 +247,120 @@ class HoldoutHarnessSyntheticTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 harness.run_holdout_evaluation(hdir, odir)
 
+    def test_deferred_object_expectation_format_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = pathlib.Path(tmp)
+            hdir = tmp_p / "holdout"
+            odir = tmp_p / "out"
+            hdir.mkdir()
+
+            t2 = "Rewrite cache policy"
+            cases = [
+                {
+                    "id": "S-OBJ",
+                    "record_id": "SYN-1",
+                    "task": t2,
+                    "task_sha256": aw.compute_task_sha256(t2),
+                    "claims": [
+                        {
+                            "action": "modify",
+                            "target": "cache_policy",
+                            "polarity": "affirmed",
+                            "intent": "change_request",
+                            "temporal_scope": "current_task",
+                            "witness": {"text": t2, "start": 0, "end": len(t2)},
+                        }
+                    ],
+                    "expected_verdict": "verified",
+                    "expected_reason": "ok",
+                }
+            ]
+            partition = {
+                "partitions": {
+                    "deterministic_v2": [],
+                    "deferred_host_confirmation": ["S-OBJ"],
+                },
+                "deferred_case_profiles": {
+                    "S-OBJ": {
+                        "full_protocol_expected": {"verdict": "verified", "reason": "ok"},
+                        "deterministic_v2_fail_closed_expected": {
+                            "verdict": "unconfirmed",
+                            "reason": "binding_failed",
+                        },
+                    }
+                },
+            }
+            _write_synthetic_holdout(hdir, [self._sample_record()], cases, partition)
+            summary = harness.run_holdout_evaluation(hdir, odir)
+            self.assertEqual(summary["gate_verdict"], "PASS")
+            self.assertEqual(summary["metrics"]["deferred_exact_matches"], "1/1")
+
+    def test_malformed_expectations_and_partitions_rejected_before_execution(self) -> None:
+        # Unit-level tests on parse_expected_pair
+        self.assertEqual(
+            harness.parse_expected_pair(["unconfirmed", "binding_failed"], context="t"),
+            ("unconfirmed", "binding_failed"),
+        )
+        self.assertEqual(
+            harness.parse_expected_pair(
+                {"verdict": "verified", "reason": "ok"}, context="t"
+            ),
+            ("verified", "ok"),
+        )
+        bad_pairs = [
+            ["unconfirmed"],
+            ["unconfirmed", "binding_failed", "extra"],
+            {"verdict": "unconfirmed"},
+            {"verdict": "unconfirmed", "reason": "binding_failed", "extra": 1},
+            {"verdict": "bogus_verdict", "reason": "ok"},
+            {"verdict": "unconfirmed", "reason": "bogus_reason"},
+            "unconfirmed/binding_failed",
+            123,
+            {"verdict": 1, "reason": "ok"},
+        ]
+        for bad in bad_pairs:
+            with self.subTest(bad_pair=bad):
+                with self.assertRaises(ValueError):
+                    harness.parse_expected_pair(bad, context="test")
+
+        # Integration-level pre-execution rejection on malformed partitions/profiles
+        t1 = "Update cache policy"
+        base_case = {
+            "id": "S-1",
+            "record_id": "SYN-1",
+            "task": t1,
+            "task_sha256": aw.compute_task_sha256(t1),
+            "claims": [],
+            "expected_verdict": "unconfirmed",
+            "expected_reason": "no_witness",
+        }
+        bad_partitions = [
+            # Overlapping partitions
+            {"partitions": {"deterministic_v2": ["S-1"], "deferred_host_confirmation": ["S-1"]}},
+            # Missing case from partition
+            {"partitions": {"deterministic_v2": [], "deferred_host_confirmation": []}},
+            # Missing deferred_case_profiles entry
+            {"partitions": {"deterministic_v2": [], "deferred_host_confirmation": ["S-1"]}, "deferred_case_profiles": {}},
+            # Missing deterministic_v2_fail_closed_expected field
+            {"partitions": {"deterministic_v2": [], "deferred_host_confirmation": ["S-1"]}, "deferred_case_profiles": {"S-1": {}}},
+            # Invalid expectation value inside deferred profile
+            {"partitions": {"deterministic_v2": [], "deferred_host_confirmation": ["S-1"]}, "deferred_case_profiles": {"S-1": {"deterministic_v2_fail_closed_expected": {"verdict": "bad", "reason": "ok"}}}},
+            # Non-list partition value
+            {"partitions": {"deterministic_v2": "S-1", "deferred_host_confirmation": []}},
+        ]
+        for idx, part in enumerate(bad_partitions):
+            with self.subTest(bad_partition_idx=idx):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_p = pathlib.Path(tmp)
+                    hdir = tmp_p / "holdout"
+                    odir = tmp_p / "out"
+                    hdir.mkdir()
+                    _write_synthetic_holdout(hdir, [self._sample_record()], [base_case], part)
+                    with self.assertRaises(ValueError):
+                        harness.run_holdout_evaluation(hdir, odir)
+                    # Confirm no raw results were written before schema validation failed.
+                    self.assertFalse((odir / "holdout_run_raw.jsonl").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

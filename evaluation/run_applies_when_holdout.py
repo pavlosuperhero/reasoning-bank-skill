@@ -28,6 +28,156 @@ if str(REPO_ROOT) not in sys.path:
 
 from memory_core import applies_when as aw
 
+_VALID_VERDICTS: frozenset[str] = frozenset(
+    {"verified", "excluded", "unconfirmed", "no_rule"}
+)
+_VALID_REASONS: frozenset[str] = frozenset(
+    {
+        "ok",
+        "no_witness",
+        "witness_not_in_task",
+        "binding_failed",
+        "unsupported_construction",
+        "negated",
+        "prohibited",
+        "explain_only",
+        "hypothetical_only",
+        "uncertain_intent",
+        "scope_mismatch",
+        "rule_not_matched",
+        "contradicting_claims",
+        "unknown_schema_version",
+        "invalid_schema",
+        "invalid_lexicon",
+        "confirmation_invalid",
+        "needs_trusted_confirmation",
+        "no_applies_when",
+    }
+)
+
+
+def parse_expected_pair(raw: Any, *, context: str) -> tuple[str, str]:
+    """Validate and parse an expected (verdict, reason) pair.
+
+    Explicitly supports either a 2-element list/tuple ``[verdict, reason]`` or
+    a mapping with exact keys ``{"verdict", "reason"}``. Rejects all other
+    shapes, missing/extra keys, non-string entries, or values outside the
+    closed contract vocabulary.
+    """
+    if isinstance(raw, (list, tuple)):
+        if len(raw) != 2:
+            raise ValueError(
+                f"Malformed expectation list for {context}: expected 2 elements, got {len(raw)}"
+            )
+        verdict, reason = raw[0], raw[1]
+    elif isinstance(raw, dict):
+        if set(raw.keys()) != {"verdict", "reason"}:
+            raise ValueError(
+                f"Malformed expectation object for {context}: expected keys "
+                f"{{'verdict', 'reason'}}, got {sorted(raw.keys())}"
+            )
+        verdict, reason = raw["verdict"], raw["reason"]
+    else:
+        raise ValueError(
+            f"Unsupported expectation type for {context}: {type(raw).__name__}"
+        )
+
+    if not isinstance(verdict, str) or verdict not in _VALID_VERDICTS:
+        raise ValueError(f"Invalid expected verdict for {context}: {verdict!r}")
+    if not isinstance(reason, str) or reason not in _VALID_REASONS:
+        raise ValueError(f"Invalid expected reason for {context}: {reason!r}")
+    return verdict, reason
+
+
+def validate_evaluation_inputs(
+    records: dict[str, dict[str, Any]],
+    cases: list[dict[str, Any]],
+    partition: Any,
+) -> tuple[set[str], set[str], dict[str, tuple[str, str]]]:
+    """Validate partition and all case expectations fail-closed before execution."""
+    if not isinstance(partition, dict) or not isinstance(
+        partition.get("partitions"), dict
+    ):
+        raise ValueError("acceptance_partition.json must contain a 'partitions' mapping")
+
+    parts = partition["partitions"]
+    raw_direct = parts.get("deterministic_v2")
+    raw_deferred = parts.get("deferred_host_confirmation")
+    if not isinstance(raw_direct, list) or not isinstance(raw_deferred, list):
+        raise ValueError(
+            "acceptance_partition.json partitions must be lists for "
+            "'deterministic_v2' and 'deferred_host_confirmation'"
+        )
+    if any(not isinstance(cid, str) for cid in raw_direct + raw_deferred):
+        raise ValueError("All partition case IDs must be strings")
+    if len(set(raw_direct)) != len(raw_direct) or len(set(raw_deferred)) != len(
+        raw_deferred
+    ):
+        raise ValueError("Duplicate case IDs found inside acceptance_partition.json")
+
+    direct_ids = set(raw_direct)
+    deferred_ids = set(raw_deferred)
+    if direct_ids & deferred_ids:
+        raise ValueError("acceptance_partition.json partitions are not disjoint")
+
+    case_ids_list: list[str] = []
+    for idx, c in enumerate(cases):
+        if not isinstance(c, dict) or not isinstance(c.get("id"), str):
+            raise ValueError(f"Malformed case entry at index {idx}: missing string 'id'")
+        if not isinstance(c.get("record_id"), str) or c["record_id"] not in records:
+            raise ValueError(
+                f"Case {c['id']} references unknown record_id {c.get('record_id')!r}"
+            )
+        if not isinstance(c.get("task"), str):
+            raise ValueError(f"Case {c['id']} missing string 'task'")
+        case_ids_list.append(c["id"])
+
+    if len(set(case_ids_list)) != len(case_ids_list):
+        raise ValueError("Duplicate case IDs found in cases.jsonl")
+    case_ids = set(case_ids_list)
+    if (direct_ids | deferred_ids) != case_ids:
+        raise ValueError(
+            "acceptance_partition.json does not cover cases.jsonl exhaustively"
+        )
+
+    deferred_profiles = partition.get("deferred_case_profiles")
+    if deferred_ids:
+        if not isinstance(deferred_profiles, dict):
+            raise ValueError(
+                "acceptance_partition.json missing 'deferred_case_profiles' mapping"
+            )
+    else:
+        deferred_profiles = deferred_profiles if isinstance(deferred_profiles, dict) else {}
+
+    expected_by_id: dict[str, tuple[str, str]] = {}
+    for c in cases:
+        cid = c["id"]
+        if cid in deferred_ids:
+            profile = deferred_profiles.get(cid)
+            if not isinstance(profile, dict):
+                raise ValueError(
+                    f"Missing deferred_case_profiles entry for deferred case {cid}"
+                )
+            if "deterministic_v2_fail_closed_expected" not in profile:
+                raise ValueError(
+                    f"Missing 'deterministic_v2_fail_closed_expected' for deferred case {cid}"
+                )
+            expected_by_id[cid] = parse_expected_pair(
+                profile["deterministic_v2_fail_closed_expected"],
+                context=f"deferred:{cid}",
+            )
+        else:
+            if "expected_verdict" not in c or "expected_reason" not in c:
+                raise ValueError(
+                    f"Direct case {cid} missing 'expected_verdict' or 'expected_reason'"
+                )
+            expected_by_id[cid] = parse_expected_pair(
+                [c["expected_verdict"], c["expected_reason"]],
+                context=f"direct:{cid}",
+            )
+
+    return direct_ids, deferred_ids, expected_by_id
+
 
 def _sha256_file(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -127,35 +277,17 @@ def run_holdout_evaluation(
         (holdout_dir / "acceptance_partition.json").read_text(encoding="utf-8")
     )
 
-    direct_ids = set(partition["partitions"]["deterministic_v2"])
-    deferred_ids = set(partition["partitions"]["deferred_host_confirmation"])
-    deferred_profiles = partition.get("deferred_case_profiles", {})
-    case_ids = {c["id"] for c in cases}
-
-    if direct_ids & deferred_ids:
-        raise ValueError("acceptance_partition.json partitions are not disjoint")
-    if (direct_ids | deferred_ids) != case_ids:
-        raise ValueError("acceptance_partition.json does not cover cases.jsonl exhaustively")
+    direct_ids, deferred_ids, expected_by_id = validate_evaluation_inputs(
+        records, cases, partition
+    )
 
     n_total = len(cases)
     n_direct = len(direct_ids)
     n_deferred = len(deferred_ids)
 
     # Precompute full preregistered expected denominators (never shrunk on early stop).
-    expected_by_id: dict[str, tuple[str, str]] = {}
-    n_expected_verified = 0
-    n_expected_non_verified = 0
-    for c in cases:
-        cid = c["id"]
-        if cid in deferred_ids:
-            exp = tuple(deferred_profiles[cid]["deterministic_v2_fail_closed_expected"])
-        else:
-            exp = (c["expected_verdict"], c["expected_reason"])
-        expected_by_id[cid] = (exp[0], exp[1])
-        if exp[0] == "verified":
-            n_expected_verified += 1
-        else:
-            n_expected_non_verified += 1
+    n_expected_verified = sum(1 for v, _ in expected_by_id.values() if v == "verified")
+    n_expected_non_verified = n_total - n_expected_verified
 
     raw_rows: list[dict[str, Any]] = []
     latencies_us: list[float] = []
