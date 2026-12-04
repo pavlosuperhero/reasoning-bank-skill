@@ -21,6 +21,7 @@ MEMORY_CORE_RUNTIME_FILES: tuple[str, ...] = (
     "writer.py",
     "store.py",
     "cli.py",
+    "candidate_previews.py",
 )
 CLI_LAUNCHER_CONTENT = (
     "#!/usr/bin/env python3\n"
