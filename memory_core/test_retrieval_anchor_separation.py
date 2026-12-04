@@ -106,13 +106,13 @@ class RetrievalAnchorFixtures(_Base):
         self.assertIn("R-034", wh)
 
     def test_retrieval_paths_do_not_enter_source_freshness(self):
-        a = self.build("a")
-        b = self.build("b", retrieval_paths=[PATH])
-        pick = lambda r: [(w["record_id"], w["reason"], w["verification_status"])
-                          for w in r["withheld"] if w["record_id"] == "R-034"]
-        ra = self.query(a, "--changed", PATH, "--confirm-trigger", "R-034")
-        rb = self.query(b, "--changed", PATH, "--confirm-trigger", "R-034")
-        self.assertEqual(pick(ra), pick(rb))
+        for name, anchors in (("legacy", None), ("anchored", [PATH])):
+            with self.subTest(name=name):
+                repo = self.build(name, retrieval_paths=anchors)
+                result = self.query(repo, "--changed", PATH, "--confirm-trigger", "R-034")
+                admitted, withheld, _ = self.ids(result)
+                self.assertIn("R-034", admitted)
+                self.assertNotIn("R-034", withheld)
 
     def test_invalid_retrieval_paths_are_ignored_not_trusted(self):
         bad = self.build(retrieval_paths=["/etc/passwd", "../x.py", "", 7])
