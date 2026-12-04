@@ -68,6 +68,22 @@ def record_source_paths(rec: dict) -> list[str]:
     ]
 
 
+def _valid_retrieval_path(path: object) -> bool:
+    if not isinstance(path, str) or not path or "\0" in path:
+        return False
+    if "\\" in path or re.match(r"^[A-Za-z]:", path):
+        return False
+    return all(seg not in ("", ".", "..") for seg in path.split("/"))
+
+
+def record_retrieval_paths(rec: dict) -> list[str]:
+    """Optional exact repo-relative retrieval anchors, distinct from `sources` provenance."""
+    raw = rec.get("retrieval_paths")
+    if not isinstance(raw, list):
+        return []
+    return list(dict.fromkeys(p for p in raw if _valid_retrieval_path(p)))
+
+
 @dataclass(frozen=True)
 class RenameEvent:
     old_path: str
@@ -227,9 +243,12 @@ class MemoryIndex:
         self.by_id[rid] = rec
 
         paths = frozenset(record_source_paths(rec))
-        self.paths_by_id[rid] = paths
-        for p in paths:
+        # Retrieval anchors are a declared scope, not evidence: they feed candidate
+        # generation and anchor hits only, never source freshness (by_source_path).
+        self.paths_by_id[rid] = paths.union(record_retrieval_paths(rec)) if "retrieval_paths" in rec else paths
+        for p in self.paths_by_id[rid]:
             self.by_path[p].add(rid)
+        for p in paths:
             self.by_source_path[p].add(rid)
 
         # Also track provenance artifact paths for source-change lookups

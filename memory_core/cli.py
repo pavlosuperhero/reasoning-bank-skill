@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import sys
 
+from memory_core.candidate_previews import render_candidate_previews
 from memory_core.engine import (
     EligibilityVerdict,
     MemoryIndex,
@@ -43,14 +44,15 @@ def _verdict_to_dict(v: EligibilityVerdict) -> dict:
 
 def _cmd_query(args: argparse.Namespace) -> int:
     response_schema = args.response_schema
-    if response_schema == 2 and args.allow_unconfirmed_triggers:
+    engine_schema = 2 if response_schema == 3 else response_schema
+    if engine_schema == 2 and args.allow_unconfirmed_triggers:
         print(
             json.dumps(
                 {
                     "status": "invalid_arguments",
-                    "response_schema_version": 2,
+                    "response_schema_version": response_schema,
                     "error": (
-                        "--allow-unconfirmed-triggers is not permitted with --response-schema 2; "
+                        f"--allow-unconfirmed-triggers is not permitted with --response-schema {response_schema}; "
                         "schema v2 requires explicit trigger confirmation for applicable_advice."
                     ),
                 },
@@ -61,7 +63,7 @@ def _cmd_query(args: argparse.Namespace) -> int:
     claims = None
     if args.claims_json is not None:
         try:
-            if response_schema != 2:
+            if engine_schema != 2:
                 raise ValueError("--claims-json requires --response-schema 2")
             raw = args.claims_json
             if raw.startswith("@"):
@@ -71,8 +73,8 @@ def _cmd_query(args: argparse.Namespace) -> int:
                 raise ValueError("expected a JSON object mapping episode IDs to claim arrays")
         except (ValueError, OSError, RecursionError) as exc:
             error = {"status": "invalid_arguments", "error": str(exc)}
-            if response_schema == 2:
-                error["response_schema_version"] = 2
+            if engine_schema == 2:
+                error["response_schema_version"] = response_schema
             print(json.dumps(error, indent=2))
             return 2
     storage_mode = args.storage_mode
@@ -85,14 +87,14 @@ def _cmd_query(args: argparse.Namespace) -> int:
         idx = MemoryIndex(records)
     except StaleDerivedCacheError as exc:
         err_payload: dict = {"status": "stale_derived_cache", "error": str(exc)}
-        if response_schema == 2:
-            err_payload = {"status": "stale_derived_cache", "response_schema_version": 2, "error": str(exc)}
+        if engine_schema == 2:
+            err_payload = {"status": "stale_derived_cache", "response_schema_version": response_schema, "error": str(exc)}
         print(json.dumps(err_payload, indent=2))
         return 2
     except CorruptStoreError as exc:
         err_payload = {"status": "corrupt_store", "error": str(exc)}
-        if response_schema == 2:
-            err_payload = {"status": "corrupt_store", "response_schema_version": 2, "error": str(exc)}
+        if engine_schema == 2:
+            err_payload = {"status": "corrupt_store", "response_schema_version": response_schema, "error": str(exc)}
         print(json.dumps(err_payload, indent=2))
         return 4
 
@@ -130,14 +132,14 @@ def _cmd_query(args: argparse.Namespace) -> int:
         anchor_dominance=not args.no_anchor_dominance,
         relative_cutoff=args.relative_cutoff,
         require_trigger_confirmation=require_confirmation,
-        response_schema=response_schema,
+        response_schema=engine_schema,
         applicability_claims=claims,
     )
 
-    if response_schema == 2:
+    if engine_schema == 2:
         payload = {
             "status": "ok",
-            "response_schema_version": 2,
+            "response_schema_version": response_schema,
             "mode": res.mode,
             "budget": {
                 "max_records": args.max_records,
@@ -176,7 +178,17 @@ def _cmd_query(args: argparse.Namespace) -> int:
             "withheld": [_verdict_to_dict(v) for v in res.withheld],
             "provenance_updates": res.provenance_updates,
         }
-    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    output = json.dumps(payload, indent=2, ensure_ascii=False)
+    if response_schema == 3:
+        # Keep the array byte-for-byte identical to the compact budgeted form.
+        previews, preview_budget = render_candidate_previews(res)
+        output = (
+            output.removesuffix("\n}") + ',\n  "candidate_previews": ' + previews
+            + ',\n  "preview_budget": ' + json.dumps(preview_budget) + "\n}"
+        )
+        sys.stdout.buffer.write((output + "\n").encode("utf-8"))
+    else:
+        print(output)
     return 0
 
 
@@ -306,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--version", action="append", help="Verified runtime/tool version as tool=ver (repeatable)")
     q.add_argument("--changed", action="append", help="Known modified/dirty repo-relative path (repeatable)")
     q.add_argument("--trigger-absent", action="append", help="Episode ID whose trigger is absent (repeatable)")
-    q.add_argument("--claims-json", help="Schema 2 Step A claims by episode ID, as JSON or @path")
+    q.add_argument("--claims-json", help="Schema 2/3 Step A claims by episode ID, as JSON or @path")
     q.add_argument("--confirm-trigger", action="append", help="Episode ID whose trigger is confirmed (repeatable)")
     q.add_argument(
         "--allow-unconfirmed-triggers",
@@ -317,9 +329,9 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument(
         "--response-schema",
         type=int,
-        choices=VALID_RESPONSE_SCHEMAS,
+        choices=(*VALID_RESPONSE_SCHEMAS, 3),
         default=1,
-        help="Response JSON schema version (1=frozen v1 default; 2=Fact-only selected + applicable_advice)",
+        help="Response JSON schema (1=frozen default; 2=structured evidence; 3=2 with candidate previews)",
     )
     q.add_argument("--max-records", type=int, default=3)
     q.add_argument("--max-chars", type=int, default=1800)

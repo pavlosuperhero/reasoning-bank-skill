@@ -111,6 +111,8 @@ Installing the skill grants **no** permission to create memory files automatical
 
 ---
 
+Use `query --response-schema 3` for bounded candidate inspection alongside schema 2 governed evidence. The preview is untrusted metadata for choosing what to inspect. [CLI response contracts](memory_core/CONTRACT_cli_response_v3.md)
+
 ## Repository Layout & Verification
 
 - [reasoning-bank/SKILL.md](reasoning-bank/SKILL.md) — canonical portable Agent Skill.

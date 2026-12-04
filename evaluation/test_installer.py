@@ -55,6 +55,12 @@ class InstallerTest(unittest.TestCase):
                 check=True,
             )
             self.assertIn('"status": "ok"', proc.stdout)
+            preview = subprocess.check_output([
+                "python3", "-I", "-B", str(cli_launcher), "query",
+                "--store", str(repo / "mem.json"), "--task", "empty",
+                "--response-schema", "3",
+            ])
+            self.assertIn(b'"candidate_previews": []', preview)
 
             # Extended popular CLIs in user scope
             ext = install_skill("user", ["gemini", "cursor", "opencode", "windsurf", "cline"], home_dir=fake_home)

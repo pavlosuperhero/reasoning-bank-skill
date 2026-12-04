@@ -1,0 +1,107 @@
+{
+  "None/withheld": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [],\n  \"historical\": [],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-1\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "None/confirmed": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"R-1\",\n      \"type\": \"episode\",\n      \"status\": \"historical_observation\",\n      \"scope\": \"Parser cache key\",\n      \"text\": \"The original key used the path. Exercise a cache miss. Check current cache behavior.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "None/history": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"historical_research\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [],\n  \"historical\": [\n    {\n      \"record\": {\n        \"id\": \"R-1\",\n        \"type\": \"episode\",\n        \"status\": \"historical_observation\",\n        \"scope\": \"Parser cache key\",\n        \"text\": \"The original key used the path. Exercise a cache miss. Check current cache behavior.\"\n      },\n      \"verdict\": {\n        \"record_id\": \"R-1\",\n        \"lifecycle_status\": \"historical_observation\",\n        \"eligibility_result\": \"historical_only\",\n        \"applicability_result\": \"hypothesis_only\",\n        \"reason\": \"trigger_not_confirmed\",\n        \"updated_paths\": {},\n        \"verification_status\": \"not_checked\"\n      }\n    }\n  ],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-1\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "None/claims_error": {
+    "stdout": "{\n  \"status\": \"invalid_arguments\",\n  \"error\": \"--claims-json requires --response-schema 2\"\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  },
+  "None/confirmation_flag": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"R-1\",\n      \"type\": \"episode\",\n      \"status\": \"historical_observation\",\n      \"scope\": \"Parser cache key\",\n      \"text\": \"The original key used the path. Exercise a cache miss. Check current cache behavior.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "None/corrupt": {
+    "stdout": "{\n  \"status\": \"corrupt_store\",\n  \"error\": \"Existing store is not valid JSON: broken.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"\n}\n",
+    "stderr": "",
+    "exit_code": 4
+  },
+  "None/stale": {
+    "stdout": "{\n  \"status\": \"stale_derived_cache\",\n  \"error\": \"Derived cache stale for bank.jsonl: expected bc8d3d725942942d6f3601d7d28b3ab5ae61be6b77baeb5170bd50c7c254feb8, got d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed. Rebuild derived cache from canonical sources.\"\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  },
+  "1/withheld": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [],\n  \"historical\": [],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-1\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "1/confirmed": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"R-1\",\n      \"type\": \"episode\",\n      \"status\": \"historical_observation\",\n      \"scope\": \"Parser cache key\",\n      \"text\": \"The original key used the path. Exercise a cache miss. Check current cache behavior.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "1/history": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"historical_research\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [],\n  \"historical\": [\n    {\n      \"record\": {\n        \"id\": \"R-1\",\n        \"type\": \"episode\",\n        \"status\": \"historical_observation\",\n        \"scope\": \"Parser cache key\",\n        \"text\": \"The original key used the path. Exercise a cache miss. Check current cache behavior.\"\n      },\n      \"verdict\": {\n        \"record_id\": \"R-1\",\n        \"lifecycle_status\": \"historical_observation\",\n        \"eligibility_result\": \"historical_only\",\n        \"applicability_result\": \"hypothesis_only\",\n        \"reason\": \"trigger_not_confirmed\",\n        \"updated_paths\": {},\n        \"verification_status\": \"not_checked\"\n      }\n    }\n  ],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-1\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "1/claims_error": {
+    "stdout": "{\n  \"status\": \"invalid_arguments\",\n  \"error\": \"--claims-json requires --response-schema 2\"\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  },
+  "1/confirmation_flag": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800\n  },\n  \"selected\": [\n    {\n      \"id\": \"R-1\",\n      \"type\": \"episode\",\n      \"status\": \"historical_observation\",\n      \"scope\": \"Parser cache key\",\n      \"text\": \"The original key used the path. Exercise a cache miss. Check current cache behavior.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "1/corrupt": {
+    "stdout": "{\n  \"status\": \"corrupt_store\",\n  \"error\": \"Existing store is not valid JSON: broken.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"\n}\n",
+    "stderr": "",
+    "exit_code": 4
+  },
+  "1/stale": {
+    "stdout": "{\n  \"status\": \"stale_derived_cache\",\n  \"error\": \"Derived cache stale for bank.jsonl: expected bc8d3d725942942d6f3601d7d28b3ab5ae61be6b77baeb5170bd50c7c254feb8, got d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed. Rebuild derived cache from canonical sources.\"\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  },
+  "2/withheld": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"response_schema_version\": 2,\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800,\n    \"used_records\": 0,\n    \"used_chars\": 0\n  },\n  \"selected\": [],\n  \"applicable_advice\": [],\n  \"historical\": [],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-1\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "2/confirmed": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"response_schema_version\": 2,\n  \"mode\": \"current_evidence\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800,\n    \"used_records\": 1,\n    \"used_chars\": 420\n  },\n  \"selected\": [],\n  \"applicable_advice\": [\n    {\n      \"id\": \"R-1\",\n      \"type\": \"episode\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"applicable_advice\",\n      \"confirmation_basis\": \"caller_asserted\",\n      \"epistemic_role\": \"observation_advice\",\n      \"scope\": \"Parser cache key\",\n      \"observation\": \"The original key used the path.\",\n      \"action\": \"Exercise a cache miss.\",\n      \"verification_and_limits\": \"Check current cache behavior.\"\n    }\n  ],\n  \"historical\": [],\n  \"withheld\": [],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "2/history": {
+    "stdout": "{\n  \"status\": \"ok\",\n  \"response_schema_version\": 2,\n  \"mode\": \"historical_research\",\n  \"budget\": {\n    \"max_records\": 3,\n    \"max_chars\": 1800,\n    \"used_records\": 1,\n    \"used_chars\": 606\n  },\n  \"selected\": [],\n  \"applicable_advice\": [],\n  \"historical\": [\n    {\n      \"record\": {\n        \"id\": \"R-1\",\n        \"type\": \"episode\",\n        \"lifecycle_status\": \"historical_observation\",\n        \"eligibility_result\": \"historical_only\",\n        \"applicability_result\": \"hypothesis_only\",\n        \"scope\": \"Parser cache key\",\n        \"observation\": \"The original key used the path.\",\n        \"action\": \"Exercise a cache miss.\",\n        \"verification_and_limits\": \"Check current cache behavior.\"\n      },\n      \"verdict\": {\n        \"record_id\": \"R-1\",\n        \"lifecycle_status\": \"historical_observation\",\n        \"eligibility_result\": \"historical_only\",\n        \"applicability_result\": \"hypothesis_only\",\n        \"reason\": \"trigger_not_confirmed\",\n        \"updated_paths\": {},\n        \"verification_status\": \"not_checked\"\n      }\n    }\n  ],\n  \"withheld\": [\n    {\n      \"record_id\": \"R-1\",\n      \"lifecycle_status\": \"historical_observation\",\n      \"eligibility_result\": \"historical_only\",\n      \"applicability_result\": \"hypothesis_only\",\n      \"reason\": \"trigger_not_confirmed\",\n      \"updated_paths\": {},\n      \"verification_status\": \"not_checked\"\n    }\n  ],\n  \"provenance_updates\": {}\n}\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "2/claims_error": {
+    "stdout": "{\n  \"status\": \"invalid_arguments\",\n  \"error\": \"Expecting value: line 1 column 2 (char 1)\",\n  \"response_schema_version\": 2\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  },
+  "2/confirmation_flag": {
+    "stdout": "{\n  \"status\": \"invalid_arguments\",\n  \"response_schema_version\": 2,\n  \"error\": \"--allow-unconfirmed-triggers is not permitted with --response-schema 2; schema v2 requires explicit trigger confirmation for applicable_advice.\"\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  },
+  "2/corrupt": {
+    "stdout": "{\n  \"status\": \"corrupt_store\",\n  \"response_schema_version\": 2,\n  \"error\": \"Existing store is not valid JSON: broken.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"\n}\n",
+    "stderr": "",
+    "exit_code": 4
+  },
+  "2/stale": {
+    "stdout": "{\n  \"status\": \"stale_derived_cache\",\n  \"response_schema_version\": 2,\n  \"error\": \"Derived cache stale for bank.jsonl: expected bc8d3d725942942d6f3601d7d28b3ab5ae61be6b77baeb5170bd50c7c254feb8, got d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed. Rebuild derived cache from canonical sources.\"\n}\n",
+    "stderr": "",
+    "exit_code": 2
+  }
+}
