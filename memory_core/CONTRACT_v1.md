@@ -38,6 +38,16 @@ A repository **must never maintain two editable sources of truth**. Exactly one 
 2. **Mode 2 — JSON-Canonical (standalone zero-dependency `memory_core` runtime)**:
    - One canonical JSON store file managed exclusively by `TransactionalMemoryStore`, committing `records` and `applied_proposal_ids` together in a single atomic transaction with zero third-party dependencies.
 
+### Optional record field: `retrieval_paths`
+
+A Fact or Episode may carry `retrieval_paths`: a list of exact repository-relative POSIX paths that declare the scope the record applies to when that scope is not (or not only) cited evidence. Example: `"retrieval_paths": ["aider/coders/editblock_coder.py"]`.
+
+- Structural retrieval (`paths_by_id`, `by_path`, path-anchor hits and anchor dominance) uses the deduplicated union of `sources[].path` and valid `retrieval_paths`.
+- It is a retrieval anchor only, never evidence. Retrieval-only paths never enter `by_source_path`, source hashing, freshness, dependency invalidation or provenance checks. Cite evidence in `sources`.
+- Matching is exact. No prefix, directory or glob expansion.
+- Ignored silently: a non-list container, non-string or empty entries, absolute paths, `..`/`.`/empty segments, NUL characters, backslashes and Windows-drive paths.
+- The field is reviewed authoring input. It is never extracted automatically from natural-language scope. Records without it behave exactly as before.
+
 ### Platform Scope (POSIX)
 `TransactionalMemoryStore` targets **POSIX filesystems (macOS / Linux)**: cross-process serialization relies on `fcntl.flock` and crash durability relies on `os.fsync` of both the temp file and parent directory after `os.replace`. Windows or network filesystems without POSIX `flock`/`fsync` semantics require a dedicated storage adapter.
 
