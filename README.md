@@ -17,20 +17,24 @@ No team should have to repeatedly rediscover knowledge it has already earned.
 
 Provide an open, accessible practice for accumulating, verifying, maintaining, and reusing experience, independent of any particular AI model, vendor, or tool.
 
+## Current release status
+
+**Release 1 stabilization — integration prototype, not production-proven.** See [release status and roadmap](docs/RELEASE_STATUS.md) and [completion gate #20](https://github.com/pavlosuperhero/reasoning-bank-skill/issues/20). Historical fixture and benchmark results do not establish general coding effectiveness. DAEDAL integration and new coding-agent trials are separate from the current stabilization work.
+
 ## How It Works
 
 ```mermaid
 flowchart LR
-    T["Coding Task and Worktree<br>paths, symbols, versions"] --> S1["Step 1: Structural Retrieval<br>Exact Path, Symbol, Lexical<br>Anchor Dominance, max 3"]
+    T["Coding Task and Worktree<br>paths, symbols, versions"] --> S1["Step 1: Structural Retrieval<br>Exact Path, Symbol, Lexical<br>Anchor Dominance, bounded shortlist"]
     S1 --> S2["Step 2: Freshness and Eligibility<br>Live bytes and SHA-256<br>3-tier rename policy<br>History vs current"]
     S2 --> S3["Step 3: Store-Wide Governance<br>Hard depends_on cascade<br>Full-store conflict_key,<br>cannot_link, must_link"]
     S3 --> S4{"Step 4: Dual Read Modes"}
-    S4 -->|current_evidence| OUT1["Compact Verified Context<br>max 3 records, ~1,800 chars<br>Escalate to code/tests before edits"]
+    S4 -->|current_evidence| OUT1["Governed Context<br>max 3 records, 1,800 chars<br>Escalate to code/tests before edits"]
     S4 -->|historical_research| OUT2["Historical Postmortems and<br>Hypotheses with Explicit Verdicts"]
     OUT1 --> H["Step 5: Handoff Reconciliation<br>No silent overwrites, Atomic POSIX commit"]
 ```
 
-- **Why this matters empirically** ([full graphs & trial history](docs/TRIALS_HISTORY.md)): on Aider's 54-query corpus (benchmark pinned to `da3f067`, fail-closed `unconfirmed_triggers`), anchor dominance at the **shipped runtime default `relative_cutoff=0.60`** raised `Precision@3` from `39.0% → 62.7%` (`75.0%` macro) and cut wasted context from `61.5% → 37.2%`; the **experimental `0.75` cutoff** reached `84.2%` (`92.5%` macro) and `14.7%` wasted context (`93.9%` retrieval recall, `85.7%` `selected ∪ historical`, `65.3%` fail-closed `current_evidence`). At `100,000` aged-bank records (`da3f067`), warm lookup stays at `0.010 ms` median (`1.16 ms` p95) with `0` unsafe leaks; the pure stdlib `deterministic_v2` `applies_when` verifier (`memory_core/applies_when.py`) scored `120/120` on the adjudicated sealed holdout (`0/93` false confirmations, `146.6 µs` p50), and the complete Gate 3 regression matrix passes `217` tests (`216` passed, `1` skipped: deferred `CV2-21`) on merged `b5e7cf0`.
+- **Historical benchmark results (not current release acceptance)** ([full graphs & trial history](docs/TRIALS_HISTORY.md)): on Aider's 54-query corpus (benchmark pinned to `da3f067`, fail-closed `unconfirmed_triggers`), anchor dominance at the **shipped runtime default `relative_cutoff=0.60`** raised `Precision@3` from `39.0% → 62.7%` (`75.0%` macro) and cut wasted context from `61.5% → 37.2%`; the **experimental `0.75` cutoff** reached `84.2%` (`92.5%` macro) and `14.7%` wasted context (`93.9%` retrieval recall, `85.7%` `selected ∪ historical`, `65.3%` fail-closed `current_evidence`). At `100,000` aged-bank records (`da3f067`), warm lookup stays at `0.010 ms` median (`1.16 ms` p95) with `0` unsafe leaks; the pure stdlib `deterministic_v2` `applies_when` verifier (`memory_core/applies_when.py`) scored `120/120` on the adjudicated sealed holdout (`0/93` false confirmations, `146.6 µs` p50), and the complete Gate 3 regression matrix passes `217` tests (`216` passed, `1` skipped: deferred `CV2-21`) on merged `b5e7cf0`.
 
 ---
 

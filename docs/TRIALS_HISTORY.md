@@ -1,6 +1,6 @@
 # History of Trials & Empirical Evidence
 
-This document records the complete chronological evolution of `reasoning-bank` — from two competing research proposals through synthetic trials, real-repository audits, local LLM ablations, fail-closed trigger confirmation (Amendment A1), `100k`-record scale & POSIX durability tests, and the `deterministic_v2` `applies_when` verifier + sealed holdout evaluation.
+This document records the chronological research evolution of `reasoning-bank` — from two competing research proposals through synthetic trials, real-repository audits, local LLM ablations, fail-closed trigger confirmation (Amendment A1), `100k`-record scale & POSIX durability tests, and the `deterministic_v2` `applies_when` verifier + sealed holdout evaluation.
 
 Every metric below is pinned to its exact denominator, read mode, and commit/protocol provenance (see [`trials/PREREGISTRATION.md`](../trials/PREREGISTRATION.md), [`DECISION.md`](../DECISION.md), and [`evaluation/fixtures/applies_when/holdout_run_v1/`](../evaluation/fixtures/applies_when/holdout_run_v1/)). Historical Aider corpus and scale benchmarks remain pinned to `da3f067`; the complete Gate 3 regression matrix is verified on merged `main` (`b5e7cf0`).
 
@@ -155,7 +155,7 @@ To replace brittle lexical trigger heuristics without introducing runtime LLMs, 
 
 ---
 
-## Current Readiness Status (`b5e7cf0` merged; benchmarks pinned to `da3f067`)
+## Historical Gate 3 Readiness (`b5e7cf0` merged; benchmarks pinned to `da3f067`)
 
 - **Memory Core (`memory_core/`, v1 + JSONL canonical store + CLI schema v2 + `deterministic_v2` `memory_core/applies_when.py`)**: complete Gate 3 regression matrix **`217` tests (`216` passed, `1` skipped: `test_cv2_21`)** verified on merged `b5e7cf0`; fail-closed governance, `100k` scale (`da3f067`), POSIX crash safety, and `120/120` adjudicated `deterministic_v2` sealed holdout (`0/93` false confirmations) verified.
 - **Portable `reasoning-bank` Skill (`reasoning-bank/SKILL.md` + `install.py`)**: **`GO — integration prototype`** (`F-012`, not publicly released) — Agent Skills spec valid, `claude plugin validate` passed, `16/16` Track 1 + `8/8` lifecycle pass on `agy 1.5.21`, bundled stdlib CLI launcher tested.
@@ -163,3 +163,38 @@ To replace brittle lexical trigger heuristics without introducing runtime LLMs, 
   1. Multi-round (`≥ 3` seeds) paired `Accepted@1` & cost sweep on **20–30 unseen real-repo tasks** against a **clean pinned Aider commit** (`trials/PREREGISTRATION.md` §2.2–§2.3).
   2. Live authenticated multi-client runtime verification beyond `agy 1.5.21` (Claude Code after `/login`, Codex, Copilot CLI / VS Code, Gemini CLI, Cursor, OpenCode, Windsurf, Cline).
   3. Stage 6 host-authenticated confirmation adapter (`CV2-21` / `host_attested`, explicitly deferred beyond `deterministic_v2`, `F-013`).
+
+---
+
+## Phase 8 — Workflow friction and candidate delivery (December 2026)
+
+- [Trial 01 (#12)](https://github.com/pavlosuperhero/reasoning-bank-skill/issues/12): both arms passed 23/23 blind functional checks; memory incurred 25 CLI calls, 45 vs 22 turns, +70.5% reported total tokens and +44.4% elapsed time. The qualitative rubric difference was confounded by a host permission timeout. Actual billed cost was unavailable. These are owner-reported results, not independently reproduced from the original raw artifacts.
+- [PR #18](https://github.com/pavlosuperhero/reasoning-bank-skill/pull/18) and [PR #19](https://github.com/pavlosuperhero/reasoning-bank-skill/pull/19) merged by [c7140a2](https://github.com/pavlosuperhero/reasoning-bank-skill/commit/c7140a2580c5c3422b73681f4479e76ef583ac4d): schema 3 candidate previews and reviewed retrieval paths separate candidate navigation from evidence authority. Existing schema and governance boundaries remain in force.
+
+### DAEDAL diagnostics — December 8
+
+External evidence, kept in the downstream repository rather than copied here:
+
+- [Applicability diagnostic, immutable artifacts](https://github.com/pavlosuperhero/aider/tree/215f18b74d3ce8de34141d1a7cfc488a1edd12c1/trial-results/gemini-experience-applicability-diagnostic): six Hydrogen decision-only sessions passed the frozen scope oracle. All three arms passed both scenarios. The task specification overlapped with the applicability lesson, limiting sensitivity. No coding outcome was measured. Offline retrieval replay used a different memory snapshot and schema-2 installed runtime; R-022 exclusion, path-anchor effects and budget competition were observed, but exact cutoff versus cap attribution requires pinned engine reproduction. R-015's compact record omitted reported negative same-name precision/wrong-target findings. The Haiku GOLD tool-call difference was attributed to batching and a no-op edit, not verified avoided rediscovery.
+- [Offline audit v2](https://github.com/pavlosuperhero/aider/commit/fc86c1677f2ccea3e9d4ea524ce0f86b758cb826): owner-executed 8/8 regression tests, 32/32 manifest entries verified, 6/6 structural rescores pass. Structural evaluation does not certify semantic evidence; historical isolation was not enforced and rediscovery was not measured.
+
+### DAEDAL real engineering trial V3 — December 8
+
+[Commit-pinned report](https://github.com/pavlosuperhero/aider/blob/57f324f8527f8a36dd2fbefbfac62301a0947dfc/trial-results/gold-real-engineering-v3/run-2026-12-08-v3-01/REPORT.md) · [separate post-hoc rescore](https://github.com/pavlosuperhero/aider/blob/57f324f8527f8a36dd2fbefbfac62301a0947dfc/trial-results/gold-real-engineering-v3/run-2026-12-08-v3-01/POSTHOC_RESCORE.json)
+
+Ten Hydrogen Medium coding sessions on pinned DAEDAL base `880ccc8f`; GRACE runtime disabled in all arms. Four OFF calibration sessions and six Stage B implementation sessions. Reported Seatbelt isolation preflight: 13/13. T1 (EditScopeResolver slice) qualified after one of two OFF runs repeated the R-019 zero-excerpt INCOMPLETE/NO_EVIDENCE failure. T2 (session working memory) passed 2/2 OFF and was not selected.
+
+| Stage B metric (2 runs per arm) | OFF | Compact Episodes | Episodes + evidence |
+|---|---:|---:|---:|
+| Frozen acceptance | 2/2 | 2/2 | 1/2 |
+| Separate post-hoc acceptance | 2/2 | 2/2 | 2/2 |
+| R-019 recurrence | 0/2 | 0/2 | 0/2 |
+| Reported input + output tokens (sum) | 366,678 | 287,601 | 337,312 |
+| Tool calls (sum) | 69 | 68 | 71 |
+| Worker wall seconds (sum) | 392.70 | 410.82 | 414.20 |
+
+The expanded-evidence frozen failure involved an evaluator fake implementing `discover_callers` rather than the specified `CallerFinder.find_callers` interface. The separate dual-interface rescore is not a replacement for frozen verdicts. The OFF calibration recurrence establishes a concrete failure opportunity, not a demonstrated memory rescue. No statistically defensible coding-correctness lift or net cost saving follows. Rediscovery and complete orchestrator usage were unavailable. All figures are from the published research artifacts; this documentation change does not rerun their evaluators.
+
+## Current release direction
+
+See [Release Status & Roadmap](RELEASE_STATUS.md) and [completion gate #20](https://github.com/pavlosuperhero/reasoning-bank-skill/issues/20). Preserve the historical integration-prototype verdict; focus on reproducible reliability fixes, safe delivery, low overhead and #14 bootstrap. Further DAEDAL coding trials and Release 2/3 expansion are deferred from this release.

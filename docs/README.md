@@ -6,10 +6,12 @@ Welcome to the documentation for **Repository Facts and Reasoning Bank (`reasoni
 
 | Document | What you will find |
 |---|---|
+| [Release Status & Roadmap](RELEASE_STATUS.md) | Current Release 1 stabilization gate, known limitations, deferred milestones, and branch maintenance |
 | [Why This Skill Exists & Architecture](WHY_THIS_SKILL_EXISTS.md) | The problems with naive agent memory, why zero-service deterministic governance works without LLMs/embeddings/vector DBs, separated status taxonomy, dual read modes, and Mermaid architecture diagrams |
 | [History of Trials & Empirical Graphs](TRIALS_HISTORY.md) | Full chronological log from Research Reports A & B through Track 1 (`agy 1.5.21`), real Aider P1/P2 audits, local `Qwen 3.6 35B` P3/P4 causal ablations, Amendment A1 fail-closed trigger arms, `1k/10k/100k` scale stress (`da3f067`), and the `deterministic_v2` `applies_when` verifier + sealed holdout v1 + complete Gate 3 matrix (`b5e7cf0`) |
 | [Memory Core v1 Contract](../memory_core/CONTRACT_v1.md) | Frozen v1 guarantee boundary, canonical single-source-of-truth storage rules, POSIX durability scope, and verification commands |
 | [CLI Response Schema v2 Contract](../memory_core/CONTRACT_cli_response_v2.md) | Structured `--response-schema 2` JSON contract, `confirmation_basis`, and v1 backward-compatibility guarantees |
+| [CLI Response Schema v3 Contract](../memory_core/CONTRACT_cli_response_v3.md) | Bounded candidate previews for selective inspection; previews have no evidence or confirmation authority |
 | [Applies-When v2 Contract](../memory_core/CONTRACT_v2_applies_when.md) | Structured deterministic episode applicability specification (`deterministic_v2`) and trust boundaries |
 | [Deterministic v2 Implementation Plan](research/applies-when-verifier-implementation-plan.md) | Pure-function architecture, module boundaries, and out-of-scope gates for `deterministic_v2` |
 | [Decision & Verification Record](../DECISION.md) | Detailed audit comparing Report A, Report B, and Aider's baseline, Oracle literature citations, and exact raw tables |
