@@ -195,7 +195,7 @@ def _cmd_query(args: argparse.Namespace) -> int:
 
 
 def _cmd_get(args: argparse.Namespace) -> int:
-    """Escalation path: return the full canonical record that `query` only projected."""
+    """Escalation path: return full canonical record(s) that `query` only projected."""
     storage_mode = args.storage_mode
     if storage_mode == "auto" and args.source_root:
         storage_mode = "derived"
@@ -209,12 +209,22 @@ def _cmd_get(args: argparse.Namespace) -> int:
     except CorruptStoreError as exc:
         print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
         return 4
-    for rec in records:
-        if rec.get("id") == args.id:
-            print(json.dumps({"status": "ok", "record": rec}, indent=2, ensure_ascii=False))
+    requested_ids = list(dict.fromkeys(args.id))
+    by_id = {rec.get("id"): rec for rec in records if rec.get("id")}
+    if len(requested_ids) == 1:
+        rid = requested_ids[0]
+        if rid in by_id:
+            print(json.dumps({"status": "ok", "record": by_id[rid]}, indent=2, ensure_ascii=False))
             return 0
-    print(json.dumps({"status": "not_found", "id": args.id}, indent=2))
-    return 5
+        print(json.dumps({"status": "not_found", "id": rid}, indent=2))
+        return 5
+    found = [by_id[rid] for rid in requested_ids if rid in by_id]
+    missing = [rid for rid in requested_ids if rid not in by_id]
+    if not found:
+        print(json.dumps({"status": "not_found", "ids": requested_ids}, indent=2))
+        return 5
+    print(json.dumps({"status": "ok", "records": found, "not_found": missing}, indent=2, ensure_ascii=False))
+    return 0
 
 
 def _load_proposals_arg(raw: str) -> list[Proposal]:
@@ -346,12 +356,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     q.set_defaults(func=_cmd_query)
 
-    g = sub.add_parser("get", help="Return the full record for an ID returned by query")
+    g = sub.add_parser("get", help="Return full record(s) for ID(s) returned by query")
     g.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
     g.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
                    help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
     g.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
-    g.add_argument("--id", required=True, help="Record ID")
+    g.add_argument("--id", action="append", required=True, help="Record ID (repeatable for batch inspection)")
     g.set_defaults(func=_cmd_get)
 
     p = sub.add_parser("propose", help="Apply proposals through TransactionalMemoryStore with role boundary")
