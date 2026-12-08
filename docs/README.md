@@ -6,7 +6,10 @@ Welcome to the documentation for **Repository Facts and Reasoning Bank (`reasoni
 
 | Document | What you will find |
 |---|---|
-| [Release Status & Roadmap](RELEASE_STATUS.md) | Current Release 1 stabilization gate, known limitations, deferred milestones, and branch maintenance |
+| [Release Status & Roadmap](RELEASE_STATUS.md) | Merged Release 1 stabilization, known limitations, and next milestones |
+| [v0.2.0 release notes](../CHANGELOG.md) | Changes, verification, and known limitations |
+| [Release 1 Stabilization Report](release_1/RELEASE_1_STABILIZATION_REPORT.md) | Implementation and calibration evidence |
+| [Compatibility & Experimental Bootstrap](release_1/COMPATIBILITY_AND_BOOTSTRAP.md) | Installed workflow and migration notes; see release notes for outstanding limitations |
 | [Why This Skill Exists & Architecture](WHY_THIS_SKILL_EXISTS.md) | The problems with naive agent memory, why zero-service deterministic governance works without LLMs/embeddings/vector DBs, separated status taxonomy, dual read modes, and Mermaid architecture diagrams |
 | [History of Trials & Empirical Graphs](TRIALS_HISTORY.md) | Full chronological log from Research Reports A & B through Track 1 (`agy 1.5.21`), real Aider P1/P2 audits, local `Qwen 3.6 35B` P3/P4 causal ablations, Amendment A1 fail-closed trigger arms, `1k/10k/100k` scale stress (`da3f067`), and the `deterministic_v2` `applies_when` verifier + sealed holdout v1 + complete Gate 3 matrix (`b5e7cf0`) |
 | [Memory Core v1 Contract](../memory_core/CONTRACT_v1.md) | Frozen v1 guarantee boundary, canonical single-source-of-truth storage rules, POSIX durability scope, and verification commands |

@@ -198,3 +198,8 @@ The expanded-evidence frozen failure involved an evaluator fake implementing `di
 ## Current release direction
 
 See [Release Status & Roadmap](RELEASE_STATUS.md) and [completion gate #20](https://github.com/pavlosuperhero/reasoning-bank-skill/issues/20). Preserve the historical integration-prototype verdict; focus on reproducible reliability fixes, safe delivery, low overhead and #14 bootstrap. Further DAEDAL coding trials and Release 2/3 expansion are deferred from this release.
+
+
+## Phase 9 — Release 1 stabilization (December 8, 2026)
+
+[PR #21](https://github.com/pavlosuperhero/reasoning-bank-skill/pull/21) merged at [bdb70ae](https://github.com/pavlosuperhero/reasoning-bank-skill/commit/bdb70ae655dde5d7d5ee43d561685d6ecbf0a0f3). See the [stabilization report](release_1/RELEASE_1_STABILIZATION_REPORT.md), [frozen calibration](../evaluation/release_1_calibration/manifest.json) and [v0.2.0 release notes](../CHANGELOG.md). Candidate recall 21/21 and admission precision/recall 9/9 were reported on the small oracle-supplied controlled partition before final bootstrap fixes; this is not downstream coding lift. Final PR regression component counts sum to 280 passing checks including the seven blind-packet checks, with one intentional skip. No new independent holdout or inference was run. Bootstrap remains experimental. Release 2 research #22 examines decision-time activation independently of this release.

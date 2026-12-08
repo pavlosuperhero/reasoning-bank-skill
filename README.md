@@ -19,7 +19,7 @@ Provide an open, accessible practice for accumulating, verifying, maintaining, a
 
 ## Current release status
 
-**Release 1 stabilization — integration prototype, not production-proven.** See [release status and roadmap](docs/RELEASE_STATUS.md) and [completion gate #20](https://github.com/pavlosuperhero/reasoning-bank-skill/issues/20). Historical fixture and benchmark results do not establish general coding effectiveness. DAEDAL integration and new coding-agent trials are separate from the current stabilization work.
+**Release 1 stabilization merged — integration prototype, not production-proven.** [v0.2.0 release notes](CHANGELOG.md) · [release status and roadmap](docs/RELEASE_STATUS.md) · [implementation PR #21](https://github.com/pavlosuperhero/reasoning-bank-skill/pull/21). Bootstrap is experimental; DAEDAL integration remains a separate decision.
 
 ## How It Works
 
@@ -116,6 +116,11 @@ Installing the skill grants **no** permission to create memory files automatical
 ---
 
 Use `query --response-schema 3` for bounded candidate inspection alongside schema 2 governed evidence. The preview is untrusted metadata for choosing what to inspect. [CLI response contracts](memory_core/CONTRACT_cli_response_v3.md)
+
+
+### Stabilization additions
+
+The CLI supports repeatable `get --id` for batch inspection, `query --include-retrieval-diagnostics` for opt-in exclusion reasons, and `audit` for evidence-preservation findings. Experimental resumable `bootstrap` is optional; read the [compatibility and bootstrap guide](docs/release_1/COMPATIBILITY_AND_BOOTSTRAP.md) and [known limitations](CHANGELOG.md) before use. Candidate shortlist capacity is up to six per record kind; the shared admission ceiling remains three records and 1,800 characters.
 
 ## Repository Layout & Verification
 
