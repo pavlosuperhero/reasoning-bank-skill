@@ -12,6 +12,15 @@ import os
 from pathlib import Path
 import sys
 
+from memory_core.bootstrap import (
+    BootstrapJournalError,
+    DEFAULT_JOURNAL_REL,
+    bootstrap_init,
+    bootstrap_plan,
+    bootstrap_reconcile,
+    bootstrap_record_slice,
+    bootstrap_status,
+)
 from memory_core.candidate_previews import render_candidate_previews
 from memory_core.engine import (
     EligibilityVerdict,
@@ -345,6 +354,62 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_bootstrap(args: argparse.Namespace) -> int:
+    """Resumable Release 1 repository memory bootstrap (Issue #14)."""
+    action = args.bootstrap_action
+    try:
+        if action == "init":
+            jpath = Path(args.journal) if args.journal else None
+            out = bootstrap_init(
+                Path(args.repo),
+                storage=args.storage,
+                tracking=args.tracking,
+                journal_path=jpath,
+            )
+        elif action == "plan":
+            jpath = Path(args.journal) if args.journal else None
+            out = bootstrap_plan(
+                Path(args.repo),
+                journal_path=jpath,
+                slice_size=args.slice_size,
+                max_slices=args.max_slices,
+            )
+        elif action == "record-slice":
+            raw = args.findings_json
+            text = Path(raw[1:]).read_text(encoding="utf-8") if raw.startswith("@") else raw
+            findings = json.loads(text)
+            out = bootstrap_record_slice(
+                journal_path=Path(args.journal),
+                slice_id=args.slice_id,
+                findings=findings,
+                worker_id=args.worker_id,
+            )
+        elif action == "reconcile":
+            jpath = Path(args.journal) if args.journal else None
+            trusted_role = _resolve_trusted_role()
+            out = bootstrap_reconcile(
+                Path(args.repo),
+                journal_path=jpath,
+                trusted_role=trusted_role,
+            )
+        elif action == "status":
+            out = bootstrap_status(journal_path=Path(args.journal))
+        else:
+            print(json.dumps({"status": "invalid_arguments", "error": f"Unknown bootstrap action: {action}"}))
+            return 2
+    except BootstrapJournalError as exc:
+        print(json.dumps({"status": "corrupt_journal", "error": str(exc)}, indent=2))
+        return 4
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(json.dumps({"status": "invalid_arguments", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_recover(args: argparse.Namespace) -> int:
     store = TransactionalMemoryStore(Path(args.store))
     removed = store.recover_orphan_temps()
@@ -420,6 +485,39 @@ def main(argv: list[str] | None = None) -> int:
                     help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
     au.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
     au.set_defaults(func=_cmd_audit)
+
+    bs = sub.add_parser("bootstrap", help="Resumable Release 1 repository memory bootstrap (#14)")
+    bs_sub = bs.add_subparsers(dest="bootstrap_action", required=True)
+
+    bs_init = bs_sub.add_parser("init", help="Initialize opt-in storage and pinned repo identity")
+    bs_init.add_argument("--repo", required=True, help="Target Git repository root")
+    bs_init.add_argument("--storage", choices=("jsonl", "yaml"), required=True)
+    bs_init.add_argument("--tracking", choices=("tracked", "local"), required=True)
+    bs_init.add_argument("--journal", help=f"Journal path (default: <repo>/{DEFAULT_JOURNAL_REL})")
+    bs_init.set_defaults(func=_cmd_bootstrap)
+
+    bs_plan = bs_sub.add_parser("plan", help="Create deterministic bounded discovery slices")
+    bs_plan.add_argument("--repo", required=True, help="Target Git repository root")
+    bs_plan.add_argument("--journal", help=f"Journal path (default: <repo>/{DEFAULT_JOURNAL_REL})")
+    bs_plan.add_argument("--slice-size", type=int, default=20)
+    bs_plan.add_argument("--max-slices", type=int, default=50)
+    bs_plan.set_defaults(func=_cmd_bootstrap)
+
+    bs_rec = bs_sub.add_parser("record-slice", help="Record structured findings for one discovery slice")
+    bs_rec.add_argument("--journal", required=True, help="Journal path")
+    bs_rec.add_argument("--slice-id", required=True, help="Slice ID from plan")
+    bs_rec.add_argument("--findings-json", required=True, help="Findings JSON string or @path")
+    bs_rec.add_argument("--worker-id", default="single-agent")
+    bs_rec.set_defaults(func=_cmd_bootstrap)
+
+    bs_recon = bs_sub.add_parser("reconcile", help="Verify live evidence and reconcile journal proposals")
+    bs_recon.add_argument("--repo", required=True, help="Target Git repository root")
+    bs_recon.add_argument("--journal", help=f"Journal path (default: <repo>/{DEFAULT_JOURNAL_REL})")
+    bs_recon.set_defaults(func=_cmd_bootstrap)
+
+    bs_stat = bs_sub.add_parser("status", help="Report slice coverage, pending slices, and unresolved evidence")
+    bs_stat.add_argument("--journal", required=True, help="Journal path")
+    bs_stat.set_defaults(func=_cmd_bootstrap)
 
     rec = sub.add_parser("recover", help="Safely remove orphan .tmp files under exclusive POSIX lock")
     rec.add_argument("--store", required=True, help="Path to JSON store")
