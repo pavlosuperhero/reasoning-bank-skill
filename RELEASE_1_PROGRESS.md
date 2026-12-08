@@ -1,31 +1,31 @@
 # Release 1 Stabilization Progress Tracker
 
-**Next concrete action:** Fix WP1 retrieval reliability defects in `memory_core/engine.py` and `memory_core/cli.py` (per-kind relative cutoff / exact-anchor preservation, per-kind candidate shortlist ceiling with superseded-chain deduplication, and opt-in `retrieval_exclusions` diagnostics), then verify `memory_core/test_retrieval_reliability.py` turns GREEN with zero regressions across all existing suites.
+**Next concrete action:** Author and freeze the WP7 fresh independent calibration partition (`evaluation/release_1_calibration/`), run independent pre-evaluation review of ground truth, metric definitions, and release gates via read-only reviewer subagent, then execute frozen WP8 acceptance once on the pinned candidate revision.
 
 ## Run Metadata
 
 - **Repository:** `/Users/Pavlo_Fabuliak/Documents/Personal/reasoning-bank-skill`
 - **Resolved `main` / Implementation base:** `c7140a2580c5c3422b73681f4479e76ef583ac4d`
-- **Branch:** `release/1-stabilization` (created from `c7140a2580c5c3422b73681f4479e76ef583ac4d`)
+- **Branch:** `release/1-stabilization`
 - **Python runtime:** `Python 3.14.5` (stdlib-only)
 - **Orchestrator:** Gemini 4 Neon (Medium)
-- **Subagent model note:** `invoke_subagent` exposes `inherit` / `flash_lite` / `flash` / `pro` (not explicit Hydrogen/Carbon identifiers); independent review will use read-only `research` subagent with model transparency recorded.
+- **Subagent model note:** `invoke_subagent` exposes `inherit` / `flash_lite` / `flash` / `pro` (not explicit Hydrogen/Carbon identifiers); independent review uses read-only `research` subagent with model transparency recorded.
 - **Unrelated local worktree state preserved untouched:** `M .gitignore` (unstaged), `?? trials/ein_grace_01/` (untracked).
 
 ## Active Workers / Evaluations
 
-None currently running.
+None currently running (about to author WP7 partition and dispatch independent pre-eval review).
 
 ## WP0–WP8 Deliverable Status
 
 | WP | Deliverable | Status | Owner | Commit / Worktree & Files | Evidence / Still Needs Checking |
 |---|---|---|---|---|---|
-| WP0 | Baseline & regression inventory | DONE | Neon | Base `c7140a25` (`release/1-stabilization`) | Verified: `evaluation/validate_skill.py` PASS (`body_lines=47`); `memory_core` 130 tests OK (1 skipped: CV2-21); `evaluation` 88 tests OK; `trials` 18 tests OK; `examples/capture` 2 tests OK; `memory/load_store.py`, `verify-cache`, `make_evidence.py --check` OK; `compare_workflows` baseline recorded (schema 2: 11 calls / 9,032 B; schema 3: 8 calls / 9,884 B). |
-| WP1 | Retrieval reliability | ACTIVE | Neon | Worktree: `memory_core/test_retrieval_reliability.py` (RED tests authored) | Red-green reproduction tests written for WP1-A (relative cutoff), WP1-B (candidate cap + superseded-chain starvation), WP1-C (actionable exclusion reasons), and homonym/unrelated controls. Needs engine/CLI fix and full regression check. |
-| WP2 | Applicability & harm prevention | TODO | Neon | — | Needs edge-case audit of `memory_core/applies_when.py` + `engine.py` integration tests (negation, quotes, historical vs current, homonyms, ambiguous target, missing evidence, changed API versions, stale bindings, conflicts, unsupported constructions). |
-| WP3 | Low-overhead operational workflow | TODO | Neon | — | Needs baseline vs candidate CLI call/byte measurement, minimal workflow refinement (e.g., batch `get` / snapshot reuse / concise `SKILL.md` + `adoption/AGENTS.md`), and isolated installed-bundle verification. |
-| WP4 | Experience quality & evidence preservation | TODO | Neon | — | Needs minimal backward-compatible Episode negative-experience fields (`failed_alternatives`, `counterexamples`, `tradeoffs` or compatible structure) + evidence-preservation audit in capture/reconciliation + unknown-field preservation tests. |
-| WP5 | Complete Release 1 Bootstrap (#14) | TODO | Neon | — | Needs stdlib resumable bootstrap module (`memory_core/bootstrap.py` + CLI/installer wiring) covering opt-in, storage selection, pinned repo/worktree identity, deterministic inventory, bounded slices, append-only journal, idempotent proposals, reconciliation, resume after interruption, and coverage/unresolved reporting. |
-| WP6 | Compatibility, portability & release boundaries | TODO | Neon | — | Needs full compatibility matrix check across YAML/JSONL, CLI schemas 1/2/3, golden parity, fail-closed checks, and Release 1 vs Release 2 boundary documentation. |
-| WP7 | Independent calibration | TODO | Neon + Independent Reviewer | — | Needs fresh blinded acceptance partition (separate from spent holdouts), frozen manifest + SHA-256 digests + metric definitions + independent review before WP8 execution. Keep fresh case inputs/labels private from implementation work. |
-| WP8 | Release engineering & PR | TODO | Neon + Independent Reviewer | — | Needs full regression suite, frozen WP7 execution (once on pinned revision), clean install/upgrade verification, YAML & JSONL workflow checks, canonical memory reconciliation, final independent review, deliverables report, and PR creation (no auto-merge). |
+| WP0 | Baseline & regression inventory | DONE | Neon | `c7140a25` | `validate_skill.py` PASS; `memory_core` 130 OK (1 skip); `evaluation` 88 OK; `trials` 18 OK; `examples/capture` 2 OK; `compare_workflows` baseline recorded. |
+| WP1 | Retrieval reliability | DONE | Neon | `a0ab2f5` (`engine.py`, `cli.py`, `test_retrieval_reliability.py`) | Red-green reproduced and fixed WP1-A (relative cutoff), WP1-B (per-kind candidate cap + superseded-chain dedup), WP1-C (`retrieval_exclusions` + `--include-retrieval-diagnostics`). 55/55 core + 88/88 evaluation tests PASS. |
+| WP2 | Applicability & harm prevention | DONE | Neon | `116bcd3` (`test_wp2_applicability_harm_prevention.py`) | 12/12 end-to-end harm-prevention tests covering all 11 WP2 categories PASS; frozen `applies_when.py` and 142 dev fixtures + Stage 6 deferral untouched. |
+| WP3 | Low-overhead operational workflow | DONE | Neon | `a127ff9` (`cli.py`, `SKILL.md`, `test_wp3_workflow_overhead.py`) | Added backward-compatible batch `get --id ...` (cuts multi-candidate inspection from 2 CLI calls/store reads to 1), updated `SKILL.md` (`validate_skill.py` PASS), verified isolated clean install (`python3 -I -B`). |
+| WP4 | Experience quality & evidence preservation | DONE | Neon | `da448d5` (`writer.py`, `engine.py`, `cli.py`, `test_wp4_evidence_preservation.py`) | Added compact `counterexamples` / `failed_alternatives` schema-2/3 projection (opt-in by record presence), `audit_episode_evidence_preservation()`, reconciliation audit warnings, and CLI `audit` subcommand. 24/24 tests PASS. |
+| WP5 | Complete Release 1 Bootstrap (#14) | DONE | Neon | `5dc9e26` (`bootstrap.py`, `cli.py`, `install.py`, `test_wp5_bootstrap.py`) | Implemented stdlib resumable `bootstrap` (`init`, `plan`, `record-slice`, `reconcile`, `status`) with pinned Git identity, bounded slices, append-only journal, live SHA-256 verification, idempotent reconciliation, and clean-install bundling. 10/10 tests PASS. |
+| WP6 | Compatibility, portability & release boundaries | DONE | Neon | Committed (`docs/release_1/COMPATIBILITY_AND_BOOTSTRAP.md`) | Verified 10/10 runtime modules stdlib-only (`STDLIB_ONLY_OK`); 108/108 persistence, JSONL store, v1 golden parity, applies_when fixture, and invariant tests PASS. Release 1 vs Release 2 boundaries documented. |
+| WP7 | Independent calibration | ACTIVE | Neon + Independent Reviewer | `evaluation/release_1_calibration/` (authoring) | Needs fresh blinded acceptance cases, frozen manifest + SHA-256 digests, and independent pre-evaluation review before WP8 execution. |
+| WP8 | Release engineering & PR | TODO | Neon + Independent Reviewer | — | Needs full regression suite, one-shot frozen WP7 run on pinned SHA, canonical memory reconciliation, final independent review, deliverables report, and PR creation. |
