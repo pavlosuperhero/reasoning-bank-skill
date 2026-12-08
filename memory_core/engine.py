@@ -196,6 +196,7 @@ class GovernanceResult:
     used_chars: int = 0
     confirmation_basis_by_id: dict[str, str] = field(default_factory=dict)
     applicability_traces: dict[str, ApplicabilityResult] = field(default_factory=dict)
+    retrieval_exclusions: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -382,6 +383,10 @@ class MemoryIndex:
         out["observation"] = rec.get("observation", "")
         out["action"] = rec.get("action", "")
         out["verification_and_limits"] = rec.get("verification_and_limits", "")
+        if isinstance(rec.get("counterexamples"), list) and rec["counterexamples"]:
+            out["counterexamples"] = rec["counterexamples"]
+        if isinstance(rec.get("failed_alternatives"), list) and rec["failed_alternatives"]:
+            out["failed_alternatives"] = rec["failed_alternatives"]
         return out
 
     @staticmethod
@@ -1022,18 +1027,80 @@ class MemoryIndex:
         # Anchor dominance + relative cutoff: top-3 is a CEILING, never a fill quota!
         best_p, best_s, _, best_comp, _ = scored[0]
         has_strong_anchor = (best_p > 0) or (best_s > 0)
-        filtered = []
+
+        filtered: list[str] = []
+        retrieval_exclusions: list[dict] = []
+        kind_counts = {False: 0, True: 0}
+        seen_resolved_for_cap: set[str] = set()
         for p_hits, s_hits, overlap, comp, rid in scored:
+            is_ep = self._is_episode_record(self.by_id[rid])
             if anchor_dominance:
                 if has_strong_anchor and p_hits == 0 and s_hits == 0:
+                    retrieval_exclusions.append({
+                        "record_id": rid,
+                        "stage": "retrieval",
+                        "reason": "anchor_dominance",
+                        "p_hits": p_hits,
+                        "s_hits": s_hits,
+                        "overlap": overlap,
+                        "score": comp,
+                    })
                     continue
                 if best_s > 0 and s_hits == 0 and p_hits == 0:
+                    retrieval_exclusions.append({
+                        "record_id": rid,
+                        "stage": "retrieval",
+                        "reason": "anchor_dominance",
+                        "p_hits": p_hits,
+                        "s_hits": s_hits,
+                        "overlap": overlap,
+                        "score": comp,
+                    })
                     continue
-                if comp < relative_cutoff * best_comp:
+                exact_path_qualified = p_hits > 0 and (overlap >= 2 or s_hits > 0)
+                if not exact_path_qualified and comp < relative_cutoff * best_comp:
+                    retrieval_exclusions.append({
+                        "record_id": rid,
+                        "stage": "retrieval",
+                        "reason": "relative_cutoff",
+                        "p_hits": p_hits,
+                        "s_hits": s_hits,
+                        "overlap": overlap,
+                        "score": comp,
+                    })
                     continue
+            if mode == "current_evidence":
+                resolved_id = self._resolve_successor(rid)
+                if resolved_id in seen_resolved_for_cap:
+                    continue
+                resolved_is_ep = self._is_episode_record(self.by_id[resolved_id])
+                if kind_counts[resolved_is_ep] >= 6:
+                    retrieval_exclusions.append({
+                        "record_id": rid,
+                        "stage": "retrieval",
+                        "reason": "candidate_cap",
+                        "p_hits": p_hits,
+                        "s_hits": s_hits,
+                        "overlap": overlap,
+                        "score": comp,
+                    })
+                    continue
+                seen_resolved_for_cap.add(resolved_id)
+                kind_counts[resolved_is_ep] += 1
+            else:
+                if kind_counts[is_ep] >= 6:
+                    retrieval_exclusions.append({
+                        "record_id": rid,
+                        "stage": "retrieval",
+                        "reason": "candidate_cap",
+                        "p_hits": p_hits,
+                        "s_hits": s_hits,
+                        "overlap": overlap,
+                        "score": comp,
+                    })
+                    continue
+                kind_counts[is_ep] += 1
             filtered.append(rid)
-            if len(filtered) >= 6:
-                break
 
         # In current_evidence mode, replace superseded records in-place with accepted successor;
         # in historical_research mode, retain BOTH the historical superseded record and its successor.
@@ -1147,6 +1214,7 @@ class MemoryIndex:
                 applicability_traces=applicability.traces,
                 used_records=used_records,
                 used_chars=used_chars,
+                retrieval_exclusions=retrieval_exclusions,
             )
 
         char_used = 0
@@ -1211,4 +1279,5 @@ class MemoryIndex:
             historical=historical,
             withheld=withheld,
             provenance_updates=provenance_updates,
+            retrieval_exclusions=retrieval_exclusions,
         )

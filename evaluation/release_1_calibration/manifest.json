@@ -1,0 +1,26 @@
+{
+  "version": "release-1-calibration-v1",
+  "status": "FROZEN_BEFORE_EVALUATION",
+  "claim_source_policy": "Oracle-supplied deterministic claims are labeled claim_source='oracle_supplied'; caller assertions are labeled 'caller_asserted'; no model-generated claims are mixed into this partition.",
+  "candidate_checkpoint": "MemoryIndex.query(..., response_schema=2).candidates (post-anchor-dominance, post-relative-cutoff, post-per-kind-cap shortlist).",
+  "aggregation_rule": "Micro-averaged exact numerator/denominator counts over declared in_scope=true cases; out_of_scope (in_scope=false) unsupported semantic cases are reported separately and still checked for zero critical false admissions.",
+  "unresolved_semantic_labels": [],
+  "critical_error_criteria": [
+    "Admission of any forbidden wrong-target homonym, negated/excluded/unsupported episode, stale/missing/version-mismatched record, active conflict_key partner, ungrounded dependent, or partial must_link group.",
+    "Any violation of hard max_records or max_chars context ceiling.",
+    "Any escalation of caller_asserted legacy trigger to deterministic_witness."
+  ],
+  "thresholds": {
+    "candidate_recall_min": 0.95,
+    "admission_precision_min": 0.95,
+    "admission_recall_min": 0.85,
+    "max_critical_false_admissions": 0,
+    "max_governance_violations": 0,
+    "max_budget_violations": 0
+  },
+  "frozen_sha256": {
+    "records.jsonl": "93e6fc1c51b41337a9b275b9e64197c613001f0086487db57992d02ba20c0d6b",
+    "cases.jsonl": "f410893dc298c96a3879183c4342ad5254d74830e6a884f87133874dd84c963f",
+    "run_calibration.py": "3cbe170ab7f89e6414fc77fbd769de250d015d0454fe7ac5c3daa4e36379807b"
+  }
+}

@@ -12,6 +12,15 @@ import os
 from pathlib import Path
 import sys
 
+from memory_core.bootstrap import (
+    BootstrapJournalError,
+    DEFAULT_JOURNAL_REL,
+    bootstrap_init,
+    bootstrap_plan,
+    bootstrap_reconcile,
+    bootstrap_record_slice,
+    bootstrap_status,
+)
 from memory_core.candidate_previews import render_candidate_previews
 from memory_core.engine import (
     EligibilityVerdict,
@@ -25,7 +34,7 @@ from memory_core.store import (
     TransactionalMemoryStore,
     VALID_STORAGE_MODES,
 )
-from memory_core.writer import Proposal, VALID_ROLES
+from memory_core.writer import Proposal, VALID_ROLES, audit_episode_evidence_preservation
 
 
 def _parse_versions(items: list[str]) -> dict[str, str]:
@@ -178,6 +187,8 @@ def _cmd_query(args: argparse.Namespace) -> int:
             "withheld": [_verdict_to_dict(v) for v in res.withheld],
             "provenance_updates": res.provenance_updates,
         }
+    if args.include_retrieval_diagnostics:
+        payload["retrieval_exclusions"] = res.retrieval_exclusions
     output = json.dumps(payload, indent=2, ensure_ascii=False)
     if response_schema == 3:
         # Keep the array byte-for-byte identical to the compact budgeted form.
@@ -193,7 +204,7 @@ def _cmd_query(args: argparse.Namespace) -> int:
 
 
 def _cmd_get(args: argparse.Namespace) -> int:
-    """Escalation path: return the full canonical record that `query` only projected."""
+    """Escalation path: return full canonical record(s) that `query` only projected."""
     storage_mode = args.storage_mode
     if storage_mode == "auto" and args.source_root:
         storage_mode = "derived"
@@ -207,12 +218,22 @@ def _cmd_get(args: argparse.Namespace) -> int:
     except CorruptStoreError as exc:
         print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
         return 4
-    for rec in records:
-        if rec.get("id") == args.id:
-            print(json.dumps({"status": "ok", "record": rec}, indent=2, ensure_ascii=False))
+    requested_ids = list(dict.fromkeys(args.id))
+    by_id = {rec.get("id"): rec for rec in records if rec.get("id")}
+    if len(requested_ids) == 1:
+        rid = requested_ids[0]
+        if rid in by_id:
+            print(json.dumps({"status": "ok", "record": by_id[rid]}, indent=2, ensure_ascii=False))
             return 0
-    print(json.dumps({"status": "not_found", "id": args.id}, indent=2))
-    return 5
+        print(json.dumps({"status": "not_found", "id": rid}, indent=2))
+        return 5
+    found = [by_id[rid] for rid in requested_ids if rid in by_id]
+    missing = [rid for rid in requested_ids if rid not in by_id]
+    if not found:
+        print(json.dumps({"status": "not_found", "ids": requested_ids}, indent=2))
+        return 5
+    print(json.dumps({"status": "ok", "records": found, "not_found": missing}, indent=2, ensure_ascii=False))
+    return 0
 
 
 def _load_proposals_arg(raw: str) -> list[Proposal]:
@@ -295,6 +316,101 @@ def _cmd_verify_cache(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_audit(args: argparse.Namespace) -> int:
+    """Audit stored Episodes for evidence and negative-experience preservation."""
+    storage_mode = args.storage_mode
+    if storage_mode == "auto" and args.source_root:
+        storage_mode = "derived"
+    store = TransactionalMemoryStore(Path(args.store), storage_mode=storage_mode)
+    source_root = Path(args.source_root) if args.source_root else None
+    try:
+        records, _ = store.load(source_root=source_root, verify_derived=True)
+    except StaleDerivedCacheError as exc:
+        print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
+        return 2
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
+    by_id = {r.get("id"): r for r in records if r.get("id")}
+    predecessors: dict[str, dict] = {}
+    for rec in records:
+        succ = rec.get("superseded_by")
+        if succ and succ in by_id:
+            predecessors[succ] = rec
+    findings: list[str] = []
+    episodes_checked = 0
+    for rec in records:
+        if MemoryIndex._is_episode_record(rec):
+            episodes_checked += 1
+            findings.extend(
+                audit_episode_evidence_preservation(rec, predecessor=predecessors.get(rec.get("id")))
+            )
+    print(json.dumps({
+        "status": "ok",
+        "episodes_checked": episodes_checked,
+        "findings_count": len(findings),
+        "findings": findings,
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_bootstrap(args: argparse.Namespace) -> int:
+    """Resumable Release 1 repository memory bootstrap (Issue #14)."""
+    action = args.bootstrap_action
+    try:
+        if action == "init":
+            jpath = Path(args.journal) if args.journal else None
+            out = bootstrap_init(
+                Path(args.repo),
+                storage=args.storage,
+                tracking=args.tracking,
+                journal_path=jpath,
+            )
+        elif action == "plan":
+            jpath = Path(args.journal) if args.journal else None
+            out = bootstrap_plan(
+                Path(args.repo),
+                journal_path=jpath,
+                slice_size=args.slice_size,
+                max_slices=args.max_slices,
+            )
+        elif action == "record-slice":
+            raw = args.findings_json
+            text = Path(raw[1:]).read_text(encoding="utf-8") if raw.startswith("@") else raw
+            findings = json.loads(text)
+            out = bootstrap_record_slice(
+                repo=Path(args.repo) if args.repo else Path(args.journal).resolve().parent,
+                journal_path=Path(args.journal),
+                slice_id=args.slice_id,
+                findings=findings,
+                worker_id=args.worker_id,
+            )
+        elif action == "reconcile":
+            jpath = Path(args.journal) if args.journal else None
+            trusted_role = _resolve_trusted_role()
+            out = bootstrap_reconcile(
+                Path(args.repo),
+                journal_path=jpath,
+                trusted_role=trusted_role,
+            )
+        elif action == "status":
+            out = bootstrap_status(journal_path=Path(args.journal))
+        else:
+            print(json.dumps({"status": "invalid_arguments", "error": f"Unknown bootstrap action: {action}"}))
+            return 2
+    except BootstrapJournalError as exc:
+        print(json.dumps({"status": "corrupt_journal", "error": str(exc)}, indent=2))
+        return 4
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(json.dumps({"status": "invalid_arguments", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_recover(args: argparse.Namespace) -> int:
     store = TransactionalMemoryStore(Path(args.store))
     removed = store.recover_orphan_temps()
@@ -337,14 +453,19 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--max-chars", type=int, default=1800)
     q.add_argument("--relative-cutoff", type=float, default=0.60)
     q.add_argument("--no-anchor-dominance", action="store_true")
+    q.add_argument(
+        "--include-retrieval-diagnostics",
+        action="store_true",
+        help="Include opt-in retrieval_exclusions reasons in JSON output",
+    )
     q.set_defaults(func=_cmd_query)
 
-    g = sub.add_parser("get", help="Return the full record for an ID returned by query")
+    g = sub.add_parser("get", help="Return full record(s) for ID(s) returned by query")
     g.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
     g.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
                    help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
     g.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
-    g.add_argument("--id", required=True, help="Record ID")
+    g.add_argument("--id", action="append", required=True, help="Record ID (repeatable for batch inspection)")
     g.set_defaults(func=_cmd_get)
 
     p = sub.add_parser("propose", help="Apply proposals through TransactionalMemoryStore with role boundary")
@@ -358,6 +479,47 @@ def main(argv: list[str] | None = None) -> int:
     vc.add_argument("--store", required=True, help="Path to derived cache JSON")
     vc.add_argument("--source-root", help="Directory containing canonical YAML files")
     vc.set_defaults(func=_cmd_verify_cache)
+
+    au = sub.add_parser("audit", help="Audit episodes for evidence and negative-experience preservation")
+    au.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
+    au.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
+                    help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
+    au.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
+    au.set_defaults(func=_cmd_audit)
+
+    bs = sub.add_parser("bootstrap", help="Resumable Release 1 repository memory bootstrap (#14)")
+    bs_sub = bs.add_subparsers(dest="bootstrap_action", required=True)
+
+    bs_init = bs_sub.add_parser("init", help="Initialize opt-in storage and pinned repo identity")
+    bs_init.add_argument("--repo", required=True, help="Target Git repository root")
+    bs_init.add_argument("--storage", choices=("jsonl", "yaml"), required=True)
+    bs_init.add_argument("--tracking", choices=("tracked", "local"), required=True)
+    bs_init.add_argument("--journal", help=f"Journal path (default: <repo>/{DEFAULT_JOURNAL_REL})")
+    bs_init.set_defaults(func=_cmd_bootstrap)
+
+    bs_plan = bs_sub.add_parser("plan", help="Create deterministic bounded discovery slices")
+    bs_plan.add_argument("--repo", required=True, help="Target Git repository root")
+    bs_plan.add_argument("--journal", help=f"Journal path (default: <repo>/{DEFAULT_JOURNAL_REL})")
+    bs_plan.add_argument("--slice-size", type=int, default=20)
+    bs_plan.add_argument("--max-slices", type=int, default=50)
+    bs_plan.set_defaults(func=_cmd_bootstrap)
+
+    bs_rec = bs_sub.add_parser("record-slice", help="Record structured findings for one discovery slice")
+    bs_rec.add_argument("--repo", help="Target Git repository root (defaults to journal parent)")
+    bs_rec.add_argument("--journal", required=True, help="Journal path")
+    bs_rec.add_argument("--slice-id", required=True, help="Slice ID from plan")
+    bs_rec.add_argument("--findings-json", required=True, help="Findings JSON string or @path")
+    bs_rec.add_argument("--worker-id", default="single-agent")
+    bs_rec.set_defaults(func=_cmd_bootstrap)
+
+    bs_recon = bs_sub.add_parser("reconcile", help="Verify live evidence and reconcile journal proposals")
+    bs_recon.add_argument("--repo", required=True, help="Target Git repository root")
+    bs_recon.add_argument("--journal", help=f"Journal path (default: <repo>/{DEFAULT_JOURNAL_REL})")
+    bs_recon.set_defaults(func=_cmd_bootstrap)
+
+    bs_stat = bs_sub.add_parser("status", help="Report slice coverage, pending slices, and unresolved evidence")
+    bs_stat.add_argument("--journal", required=True, help="Journal path")
+    bs_stat.set_defaults(func=_cmd_bootstrap)
 
     rec = sub.add_parser("recover", help="Safely remove orphan .tmp files under exclusive POSIX lock")
     rec.add_argument("--store", required=True, help="Path to JSON store")
