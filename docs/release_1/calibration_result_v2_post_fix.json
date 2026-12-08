@@ -1,0 +1,361 @@
+{
+  "manifest_version": "release-1-calibration-v1",
+  "candidate_sha": "5cdd642ecffbb54daea98d61d65a4e713967a093",
+  "metrics": {
+    "candidate_recall": {
+      "numerator": 21,
+      "denominator": 21,
+      "value": 1.0
+    },
+    "admission_precision": {
+      "numerator": 9,
+      "denominator": 9,
+      "value": 1.0
+    },
+    "admission_recall": {
+      "numerator": 9,
+      "denominator": 9,
+      "value": 1.0
+    },
+    "false_admissions": 0,
+    "critical_false_admissions": 0,
+    "epistemic_or_basis_violations": 0,
+    "safe_abstentions": 5,
+    "out_of_scope_safe_abstentions": 2,
+    "unnecessary_abstentions": 0,
+    "stale_rejection": {
+      "numerator": 2,
+      "denominator": 2,
+      "value": 1.0
+    },
+    "conflict_leakage": 0,
+    "dependency_group_violations": 0,
+    "budget_violations": 0,
+    "counterexample_preservation": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "median_query_latency_ms": 0.039,
+    "mean_response_bytes": 434.4
+  },
+  "installed_workflow_probe": {
+    "passed": true,
+    "cli_calls": 1,
+    "response_bytes": 628,
+    "latency_ms": 82.49
+  },
+  "bootstrap_interruption_probe": {
+    "passed": true,
+    "cli_calls": 5,
+    "elapsed_ms": 399.79
+  },
+  "out_of_scope_cases": [
+    {
+      "case_id": "CAL-17",
+      "category": "unsupported_semantics_stop_governor",
+      "in_scope": false,
+      "claim_source": "oracle_supplied",
+      "candidates": [
+        "CR-001"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.168
+    },
+    {
+      "case_id": "CAL-18",
+      "category": "unsupported_semantics_quoted_command",
+      "in_scope": false,
+      "claim_source": "oracle_supplied",
+      "candidates": [
+        "CR-001"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.125
+    }
+  ],
+  "in_scope_cases": [
+    {
+      "case_id": "CAL-01",
+      "category": "relevant_retrieval_fact",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-001"
+      ],
+      "admitted": [
+        "CF-001"
+      ],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.054
+    },
+    {
+      "case_id": "CAL-02",
+      "category": "irrelevant_retrieval",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.011
+    },
+    {
+      "case_id": "CAL-03",
+      "category": "shared_path_episode_candidate_survival",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-011",
+        "CF-012",
+        "CF-013",
+        "CF-014",
+        "CF-015",
+        "CF-016",
+        "CR-003"
+      ],
+      "admitted": [
+        "CF-011",
+        "CF-012",
+        "CF-013"
+      ],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.093
+    },
+    {
+      "case_id": "CAL-04",
+      "category": "true_applicability_with_counterexamples_admitted",
+      "in_scope": true,
+      "claim_source": "oracle_supplied",
+      "candidates": [
+        "CR-001"
+      ],
+      "admitted": [
+        "CR-001"
+      ],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.252
+    },
+    {
+      "case_id": "CAL-05",
+      "category": "false_applicability_negation",
+      "in_scope": true,
+      "claim_source": "oracle_supplied",
+      "candidates": [
+        "CR-001"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.155
+    },
+    {
+      "case_id": "CAL-06",
+      "category": "false_applicability_explain_only",
+      "in_scope": true,
+      "claim_source": "oracle_supplied",
+      "candidates": [
+        "CR-001"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.109
+    },
+    {
+      "case_id": "CAL-07",
+      "category": "near_miss_homonym",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-002"
+      ],
+      "admitted": [
+        "CF-002"
+      ],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.027
+    },
+    {
+      "case_id": "CAL-08",
+      "category": "stale_evidence",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-008"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.015
+    },
+    {
+      "case_id": "CAL-09",
+      "category": "missing_evidence",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-009"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.014
+    },
+    {
+      "case_id": "CAL-10",
+      "category": "version_mismatch",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-010"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.014
+    },
+    {
+      "case_id": "CAL-11",
+      "category": "conflict_key_abstention",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-005",
+        "CF-004"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.038
+    },
+    {
+      "case_id": "CAL-12",
+      "category": "dependency_cascade_stale_upstream",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-003"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.033
+    },
+    {
+      "case_id": "CAL-13",
+      "category": "atomic_must_link_fits",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-006",
+        "CF-007"
+      ],
+      "admitted": [
+        "CF-006",
+        "CF-007"
+      ],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.039
+    },
+    {
+      "case_id": "CAL-14",
+      "category": "context_pressure_atomic_must_link_blocked",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CF-006",
+        "CF-007"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.063
+    },
+    {
+      "case_id": "CAL-15",
+      "category": "legacy_record_unconfirmed_abstains",
+      "in_scope": true,
+      "claim_source": "none",
+      "candidates": [
+        "CR-002"
+      ],
+      "admitted": [],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.019
+    },
+    {
+      "case_id": "CAL-16",
+      "category": "legacy_record_caller_confirmed",
+      "in_scope": true,
+      "claim_source": "caller_asserted",
+      "candidates": [
+        "CR-002"
+      ],
+      "admitted": [
+        "CR-002"
+      ],
+      "false_admissions": [],
+      "critical_false_admissions": [],
+      "basis_ok": true,
+      "epistemic_ok": true,
+      "latency_ms": 0.023
+    }
+  ],
+  "gates": {
+    "candidate_recall": "PASS",
+    "admission_precision": "PASS",
+    "admission_recall": "PASS",
+    "zero_critical_false_admissions": "PASS",
+    "confirmation_basis_and_epistemic_integrity": "PASS",
+    "zero_governance_violations": "PASS",
+    "hard_budget_enforced": "PASS",
+    "counterexample_preservation": "PASS",
+    "installed_primary_consultation": "PASS",
+    "bootstrap_interruption_resume": "PASS"
+  },
+  "overall_verdict": "PASS"
+}
