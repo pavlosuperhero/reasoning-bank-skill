@@ -383,6 +383,10 @@ class MemoryIndex:
         out["observation"] = rec.get("observation", "")
         out["action"] = rec.get("action", "")
         out["verification_and_limits"] = rec.get("verification_and_limits", "")
+        if isinstance(rec.get("counterexamples"), list) and rec["counterexamples"]:
+            out["counterexamples"] = rec["counterexamples"]
+        if isinstance(rec.get("failed_alternatives"), list) and rec["failed_alternatives"]:
+            out["failed_alternatives"] = rec["failed_alternatives"]
         return out
 
     @staticmethod

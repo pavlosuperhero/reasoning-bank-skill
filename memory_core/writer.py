@@ -10,6 +10,51 @@ UNPRIVILEGED_EPISODE_STATUSES = frozenset(
 )
 
 
+NEGATIVE_EXPERIENCE_FIELDS: tuple[str, ...] = (
+    "failed_alternatives",
+    "counterexamples",
+    "tradeoffs",
+    "applicability_boundaries",
+)
+
+
+def audit_episode_evidence_preservation(
+    record: dict,
+    *,
+    predecessor: dict | None = None,
+) -> list[str]:
+    """Audit an Episode record for evidence and negative-experience preservation.
+
+    Returns deterministic finding strings (empty list means no issues detected).
+    Never mutates inputs and preserves all unknown fields.
+    """
+    is_episode = record.get("type") == "episode" or "trigger" in record
+    if not is_episode:
+        return []
+    rid = record.get("id", "<unknown>")
+    findings: list[str] = []
+    for req in ("trigger", "scope", "observation", "action", "verification_and_limits"):
+        val = record.get(req)
+        if not isinstance(val, str) or not val.strip():
+            findings.append(f"{rid}: missing_or_empty:{req}")
+    sources = record.get("sources")
+    if not isinstance(sources, list) or not sources:
+        findings.append(f"{rid}: missing_sources")
+    for field_name in NEGATIVE_EXPERIENCE_FIELDS:
+        if field_name in record:
+            val = record[field_name]
+            if not isinstance(val, list) or not val:
+                findings.append(f"{rid}: empty_or_malformed:{field_name}")
+    if predecessor is not None:
+        pred_id = predecessor.get("id", "<predecessor>")
+        for field_name in NEGATIVE_EXPERIENCE_FIELDS:
+            if predecessor.get(field_name) and not record.get(field_name):
+                findings.append(
+                    f"{rid}: dropped_negative_experience_from_{pred_id}:{field_name}"
+                )
+    return findings
+
+
 @dataclass(frozen=True)
 class Proposal:
     writer_id: str
@@ -109,8 +154,12 @@ def reconcile_proposals(
                 audit_log.append(f"REJECTED supersede by {prop.writer_id}: duplicate id {new_id}")
                 continue
             # Preserve unknown fields & original claim on predecessor!
+            for finding in audit_episode_evidence_preservation(new_rec, predecessor=store[tid]):
+                audit_log.append(f"AUDIT_WARNING: {finding}")
             store[tid]["status"] = "superseded"
             store[tid]["superseded_by"] = new_id
+            for finding in audit_episode_evidence_preservation(new_rec):
+                audit_log.append(f"AUDIT_WARNING: {finding}")
             store[new_id] = new_rec
             order.append(new_id)
             if prop.proposal_id:
@@ -146,6 +195,8 @@ def reconcile_proposals(
                         audit_log.append(
                             f"DOWNGRADED worker episode {new_id} ({orig!r} -> 'unresolved') pending owner/coordinator verification"
                         )
+            for finding in audit_episode_evidence_preservation(new_rec):
+                audit_log.append(f"AUDIT_WARNING: {finding}")
             store[new_id] = new_rec
             order.append(new_id)
             if prop.proposal_id:

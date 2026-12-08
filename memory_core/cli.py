@@ -25,7 +25,7 @@ from memory_core.store import (
     TransactionalMemoryStore,
     VALID_STORAGE_MODES,
 )
-from memory_core.writer import Proposal, VALID_ROLES
+from memory_core.writer import Proposal, VALID_ROLES, audit_episode_evidence_preservation
 
 
 def _parse_versions(items: list[str]) -> dict[str, str]:
@@ -307,6 +307,44 @@ def _cmd_verify_cache(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_audit(args: argparse.Namespace) -> int:
+    """Audit stored Episodes for evidence and negative-experience preservation."""
+    storage_mode = args.storage_mode
+    if storage_mode == "auto" and args.source_root:
+        storage_mode = "derived"
+    store = TransactionalMemoryStore(Path(args.store), storage_mode=storage_mode)
+    source_root = Path(args.source_root) if args.source_root else None
+    try:
+        records, _ = store.load(source_root=source_root, verify_derived=True)
+    except StaleDerivedCacheError as exc:
+        print(json.dumps({"status": "stale_derived_cache", "error": str(exc)}, indent=2))
+        return 2
+    except CorruptStoreError as exc:
+        print(json.dumps({"status": "corrupt_store", "error": str(exc)}, indent=2))
+        return 4
+    by_id = {r.get("id"): r for r in records if r.get("id")}
+    predecessors: dict[str, dict] = {}
+    for rec in records:
+        succ = rec.get("superseded_by")
+        if succ and succ in by_id:
+            predecessors[succ] = rec
+    findings: list[str] = []
+    episodes_checked = 0
+    for rec in records:
+        if MemoryIndex._is_episode_record(rec):
+            episodes_checked += 1
+            findings.extend(
+                audit_episode_evidence_preservation(rec, predecessor=predecessors.get(rec.get("id")))
+            )
+    print(json.dumps({
+        "status": "ok",
+        "episodes_checked": episodes_checked,
+        "findings_count": len(findings),
+        "findings": findings,
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_recover(args: argparse.Namespace) -> int:
     store = TransactionalMemoryStore(Path(args.store))
     removed = store.recover_orphan_temps()
@@ -375,6 +413,13 @@ def main(argv: list[str] | None = None) -> int:
     vc.add_argument("--store", required=True, help="Path to derived cache JSON")
     vc.add_argument("--source-root", help="Directory containing canonical YAML files")
     vc.set_defaults(func=_cmd_verify_cache)
+
+    au = sub.add_parser("audit", help="Audit episodes for evidence and negative-experience preservation")
+    au.add_argument("--store", required=True, help="Path to canonical JSON store or derived cache")
+    au.add_argument("--storage-mode", choices=VALID_STORAGE_MODES, default="auto",
+                    help="Explicit storage mode (default: auto; derived enforced beside canonical JSONL files)")
+    au.add_argument("--source-root", help="Canonical YAML/JSONL root for derived cache freshness check")
+    au.set_defaults(func=_cmd_audit)
 
     rec = sub.add_parser("recover", help="Safely remove orphan .tmp files under exclusive POSIX lock")
     rec.add_argument("--store", required=True, help="Path to JSON store")
