@@ -1027,11 +1027,6 @@ class MemoryIndex:
         # Anchor dominance + relative cutoff: top-3 is a CEILING, never a fill quota!
         best_p, best_s, _, best_comp, _ = scored[0]
         has_strong_anchor = (best_p > 0) or (best_s > 0)
-        best_comp_by_kind: dict[bool, float] = {}
-        for _, _, _, comp, rid in scored:
-            is_ep = self._is_episode_record(self.by_id[rid])
-            if is_ep not in best_comp_by_kind or comp > best_comp_by_kind[is_ep]:
-                best_comp_by_kind[is_ep] = comp
 
         filtered: list[str] = []
         retrieval_exclusions: list[dict] = []
@@ -1062,9 +1057,8 @@ class MemoryIndex:
                         "score": comp,
                     })
                     continue
-                kind_best = best_comp_by_kind.get(is_ep, best_comp)
                 exact_path_qualified = p_hits > 0 and (overlap >= 2 or s_hits > 0)
-                if not exact_path_qualified and comp < relative_cutoff * kind_best:
+                if not exact_path_qualified and comp < relative_cutoff * best_comp:
                     retrieval_exclusions.append({
                         "record_id": rid,
                         "stage": "retrieval",
