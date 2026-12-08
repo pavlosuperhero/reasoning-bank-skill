@@ -297,12 +297,20 @@ class WP5BootstrapTest(unittest.TestCase):
             journal = repo / ".grace_bootstrap_journal.jsonl"
             self._cli("bootstrap", "init", "--repo", str(repo), "--storage", "jsonl", "--tracking", "tracked")
             self._cli("bootstrap", "plan", "--repo", str(repo), "--slice-size", "1")
-            self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", '{"proposals":[]}')
+            sha = hashlib.sha256((repo / "src/alpha.py").read_bytes()).hexdigest()
+            old_finding = {"proposals": [{"proposal_id": "old-plan", "role": "coordinator", "action": "add", "record": {
+                "id": "F-OLD-PLAN", "type": "fact", "status": "active", "scope": "alpha", "claim": "stale",
+                "sources": [{"path": "src/alpha.py", "sha256": sha}],
+            }}]}
+            self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", json.dumps(old_finding))
             (repo / "src/alpha.py").write_text("ALPHA = 2\n", encoding="utf-8")
             replanned = json.loads(self._cli("bootstrap", "plan", "--repo", str(repo), "--slice-size", "1").stdout)
             status = json.loads(self._cli("bootstrap", "status", "--journal", str(journal)).stdout)
             self.assertNotIn("S-001", replanned["slices"][0]["slice_id"] if replanned["slices"][0]["slice_id"] != "S-001" else "")
             self.assertEqual(status["completed_slices"], [])
+            reconcile = bootstrap_module.bootstrap_reconcile(repo, trusted_role="coordinator")
+            self.assertNotIn("S-001", (repo / "memory/facts.jsonl").read_text(encoding="utf-8"))
+            self.assertTrue(any(item.get("reason") == "stale_plan_findings" for item in reconcile["unresolved_evidence"]))
             second_record = self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", '{"proposals":[]}')
             self.assertEqual(second_record.returncode, 4)
 

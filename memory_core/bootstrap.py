@@ -460,6 +460,8 @@ def bootstrap_reconcile(
     jpath = journal_path or (root / DEFAULT_JOURNAL_REL)
     events, init_event = _validated_journal_events(jpath, root, required=True)
     storage = init_event.get("storage")
+    plans = [event for event in events if event.get("event") == "plan"]
+    active_plan_id = plans[-1].get("plan_id") if plans else None
     applied_ids: set[str] = set()
     raw_proposals: list[dict[str, Any]] = []
     unresolved_evidence: list[dict[str, Any]] = []
@@ -471,6 +473,12 @@ def bootstrap_reconcile(
         elif etype == "reconcile":
             applied_ids.update(ev.get("applied_proposal_ids", ()))
         elif etype == "slice_findings":
+            if ev.get("plan_id") != active_plan_id:
+                unresolved_evidence.append({
+                    "slice_id": ev.get("slice_id"),
+                    "reason": "stale_plan_findings",
+                })
+                continue
             for u in ev.get("unresolved_evidence", ()):
                 unresolved_evidence.append({"slice_id": ev.get("slice_id"), "detail": u})
             for p in ev.get("proposals", ()):
