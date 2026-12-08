@@ -178,6 +178,8 @@ def _cmd_query(args: argparse.Namespace) -> int:
             "withheld": [_verdict_to_dict(v) for v in res.withheld],
             "provenance_updates": res.provenance_updates,
         }
+    if args.include_retrieval_diagnostics:
+        payload["retrieval_exclusions"] = res.retrieval_exclusions
     output = json.dumps(payload, indent=2, ensure_ascii=False)
     if response_schema == 3:
         # Keep the array byte-for-byte identical to the compact budgeted form.
@@ -337,6 +339,11 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--max-chars", type=int, default=1800)
     q.add_argument("--relative-cutoff", type=float, default=0.60)
     q.add_argument("--no-anchor-dominance", action="store_true")
+    q.add_argument(
+        "--include-retrieval-diagnostics",
+        action="store_true",
+        help="Include opt-in retrieval_exclusions reasons in JSON output",
+    )
     q.set_defaults(func=_cmd_query)
 
     g = sub.add_parser("get", help="Return the full record for an ID returned by query")
