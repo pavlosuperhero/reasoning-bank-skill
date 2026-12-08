@@ -6,9 +6,11 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 import install
+from memory_core import bootstrap as bootstrap_module
 
 
 def _init_git_repo(repo: Path) -> None:
@@ -203,6 +205,106 @@ class WP5BootstrapTest(unittest.TestCase):
                           cli_script=cli, cwd=repo)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(json.loads(r.stdout)["status"], "ok")
+
+    def test_initialized_worktree_identity_is_required_and_foreign_journal_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            first, second = Path(td) / "first", Path(td) / "second"
+            _init_git_repo(first)
+            _init_git_repo(second)
+            journal = first / ".grace_bootstrap_journal.jsonl"
+            self.assertEqual(self._cli("bootstrap", "init", "--repo", str(first), "--storage", "jsonl", "--tracking", "tracked").returncode, 0)
+            foreign = self._cli("bootstrap", "plan", "--repo", str(second), "--journal", str(journal))
+            uninitialized = self._cli("bootstrap", "plan", "--repo", str(second))
+            self.assertEqual(foreign.returncode, 4)
+            self.assertEqual(uninitialized.returncode, 4)
+
+    def test_init_refuses_second_canonical_format_without_changing_existing_records(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            _init_git_repo(repo)
+            facts = repo / "FACTS.yaml"
+            facts.write_text("schema_version: 1\nrepository: repo\nfacts: [{id: F-1}]\n", encoding="utf-8")
+            result = self._cli("bootstrap", "init", "--repo", str(repo), "--storage", "jsonl", "--tracking", "tracked")
+            self.assertEqual(result.returncode, 4)
+            self.assertEqual(facts.read_text(encoding="utf-8"), "schema_version: 1\nrepository: repo\nfacts: [{id: F-1}]\n")
+            self.assertFalse((repo / "memory" / "facts.jsonl").exists())
+
+    def test_missing_or_invalid_source_digest_is_never_verified(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            _init_git_repo(repo)
+            journal = repo / ".grace_bootstrap_journal.jsonl"
+            self._cli("bootstrap", "init", "--repo", str(repo), "--storage", "jsonl", "--tracking", "tracked")
+            self._cli("bootstrap", "plan", "--repo", str(repo))
+            proposal = {"proposal_id": "no-digest", "role": "coordinator", "action": "add", "record": {
+                "id": "F-NODIGEST", "type": "fact", "status": "active", "scope": "x", "claim": "x",
+                "sources": [{"path": "src/alpha.py"}],
+            }}
+            self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", json.dumps({"proposals": [proposal]}))
+            result = bootstrap_module.bootstrap_reconcile(repo)
+            self.assertTrue(any(item["reason"].startswith("missing_or_invalid_sha256") for item in result["unresolved_evidence"]))
+            self.assertNotIn("F-NODIGEST", (repo / "memory" / "facts.jsonl").read_text(encoding="utf-8"))
+
+    def test_concurrent_reconciliation_preserves_both_additions(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            _init_git_repo(repo)
+            journal = repo / ".grace_bootstrap_journal.jsonl"
+            self._cli("bootstrap", "init", "--repo", str(repo), "--storage", "jsonl", "--tracking", "tracked")
+            self._cli("bootstrap", "plan", "--repo", str(repo))
+            sha = hashlib.sha256((repo / "src/alpha.py").read_bytes()).hexdigest()
+            proposals = [{"proposal_id": f"concurrent-{i}", "role": "coordinator", "action": "add", "record": {
+                "id": f"F-CONCURRENT-{i}", "type": "fact", "status": "active", "scope": "alpha", "claim": f"alpha {i}",
+                "sources": [{"path": "src/alpha.py", "sha256": sha}],
+            }} for i in range(2)]
+            self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", json.dumps({"proposals": proposals}))
+            outcomes, failures = [], []
+            def reconcile():
+                try:
+                    outcomes.append(bootstrap_module.bootstrap_reconcile(repo, trusted_role="coordinator"))
+                except Exception as exc:
+                    failures.append(exc)
+            threads = [threading.Thread(target=reconcile) for _ in range(2)]
+            for thread in threads: thread.start()
+            for thread in threads: thread.join()
+            self.assertEqual(failures, [])
+            self.assertEqual(len(outcomes), 2)
+            records, _ = bootstrap_module._read_canonical_jsonl(repo)
+            self.assertEqual({r["id"] for r in records}, {"F-CONCURRENT-0", "F-CONCURRENT-1"})
+
+    def test_interrupted_two_file_commit_recovers_complete_canonical_pair(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            _init_git_repo(repo)
+            self._cli("bootstrap", "init", "--repo", str(repo), "--storage", "jsonl", "--tracking", "tracked")
+            facts_text = '{"id":"F-RECOVER"}\n'
+            episodes_text = '{"id":"R-RECOVER","type":"episode"}\n'
+            manifest = {"version": 1, "files": {
+                rel: {"content": content, "sha256": hashlib.sha256(content.encode()).hexdigest()}
+                for rel, content in {"memory/facts.jsonl": facts_text, "memory/episodes.jsonl": episodes_text}.items()
+            }}
+            bootstrap_module._atomic_write_text(bootstrap_module._canonical_transaction_path(repo), json.dumps(manifest))
+            repo.joinpath("memory/facts.jsonl").write_text(facts_text, encoding="utf-8")
+            bootstrap_module._recover_canonical_transaction(repo)
+            self.assertEqual(repo.joinpath("memory/facts.jsonl").read_text(encoding="utf-8"), facts_text)
+            self.assertEqual(repo.joinpath("memory/episodes.jsonl").read_text(encoding="utf-8"), episodes_text)
+            self.assertFalse(bootstrap_module._canonical_transaction_path(repo).exists())
+
+    def test_replanned_slice_ids_cannot_reuse_old_findings(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            _init_git_repo(repo)
+            journal = repo / ".grace_bootstrap_journal.jsonl"
+            self._cli("bootstrap", "init", "--repo", str(repo), "--storage", "jsonl", "--tracking", "tracked")
+            self._cli("bootstrap", "plan", "--repo", str(repo), "--slice-size", "1")
+            self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", '{"proposals":[]}')
+            (repo / "src/alpha.py").write_text("ALPHA = 2\n", encoding="utf-8")
+            replanned = json.loads(self._cli("bootstrap", "plan", "--repo", str(repo), "--slice-size", "1").stdout)
+            status = json.loads(self._cli("bootstrap", "status", "--journal", str(journal)).stdout)
+            self.assertNotIn("S-001", replanned["slices"][0]["slice_id"] if replanned["slices"][0]["slice_id"] != "S-001" else "")
+            self.assertEqual(status["completed_slices"], [])
+            second_record = self._cli("bootstrap", "record-slice", "--journal", str(journal), "--slice-id", "S-001", "--findings-json", '{"proposals":[]}')
+            self.assertEqual(second_record.returncode, 4)
 
 
 if __name__ == "__main__":

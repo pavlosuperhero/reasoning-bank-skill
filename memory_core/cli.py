@@ -379,6 +379,7 @@ def _cmd_bootstrap(args: argparse.Namespace) -> int:
             text = Path(raw[1:]).read_text(encoding="utf-8") if raw.startswith("@") else raw
             findings = json.loads(text)
             out = bootstrap_record_slice(
+                repo=Path(args.repo) if args.repo else Path(args.journal).resolve().parent,
                 journal_path=Path(args.journal),
                 slice_id=args.slice_id,
                 findings=findings,
@@ -504,6 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     bs_plan.set_defaults(func=_cmd_bootstrap)
 
     bs_rec = bs_sub.add_parser("record-slice", help="Record structured findings for one discovery slice")
+    bs_rec.add_argument("--repo", help="Target Git repository root (defaults to journal parent)")
     bs_rec.add_argument("--journal", required=True, help="Journal path")
     bs_rec.add_argument("--slice-id", required=True, help="Slice ID from plan")
     bs_rec.add_argument("--findings-json", required=True, help="Findings JSON string or @path")

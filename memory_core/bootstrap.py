@@ -18,9 +18,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from typing import Any
+
+import fcntl
 
 from memory_core.engine import MemoryIndex
 from memory_core.store import (
@@ -33,6 +36,8 @@ from memory_core.writer import Proposal, reconcile_proposals
 DEFAULT_JOURNAL_REL = ".grace_bootstrap_journal.jsonl"
 IGNORED_DIRS = frozenset({".git", "__pycache__", ".venv", "venv", "node_modules", ".mypy_cache", ".pytest_cache"})
 CANONICAL_JSONL = ("memory/facts.jsonl", "memory/episodes.jsonl")
+CANONICAL_YAML = ("FACTS.yaml", "REASONING_BANK.yaml")
+TRANSACTION_MANIFEST = ".grace_canonical_transaction.json"
 
 
 class BootstrapJournalError(RuntimeError):
@@ -90,6 +95,69 @@ def _append_journal_event(journal_path: Path, event: dict[str, Any]) -> None:
         fh.write(line)
         fh.flush()
         os.fsync(fh.fileno())
+
+
+def _validated_journal_events(journal_path: Path, root: Path, *, required: bool) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Require an initialized journal pinned to this exact repository/worktree."""
+    if not journal_path.is_file():
+        if required:
+            raise BootstrapJournalError(f"Bootstrap journal is not initialized: {journal_path}")
+        return [], {}
+    events = read_journal(journal_path)
+    init_events = [event for event in events if event.get("event") == "init"]
+    if not init_events:
+        raise BootstrapJournalError(f"Bootstrap journal has no initialization event: {journal_path}")
+    identity = init_events[-1].get("identity")
+    if not isinstance(identity, dict):
+        raise BootstrapJournalError(f"Bootstrap journal has no repository identity: {journal_path}")
+    current = inspect_git_identity(root)
+    pinned_root = identity.get("repo_root")
+    pinned_toplevel = identity.get("git_toplevel")
+    if pinned_root != str(root) or pinned_toplevel != current.get("git_toplevel") or not current.get("git_toplevel"):
+        raise BootstrapJournalError("Bootstrap journal belongs to a different or uninitialized repository/worktree")
+    if identity.get("head_commit") != current.get("head_commit"):
+        raise BootstrapJournalError("Bootstrap journal repository HEAD changed; reinitialize before continuing")
+    return events, init_events[-1]
+
+
+def _canonical_transaction_path(root: Path) -> Path:
+    return root / "memory" / TRANSACTION_MANIFEST
+
+
+def _recover_canonical_transaction(root: Path) -> None:
+    """Roll forward an interrupted two-file canonical JSONL update."""
+    manifest_path = _canonical_transaction_path(root)
+    if not manifest_path.exists():
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entries = manifest["files"]
+        if not isinstance(entries, dict) or set(entries) != set(CANONICAL_JSONL):
+            raise ValueError("invalid file set")
+        for rel, entry in entries.items():
+            data = entry["content"].encode("utf-8")
+            if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+                raise ValueError(f"invalid digest for {rel}")
+        for rel, entry in entries.items():
+            _atomic_write_text(root / rel, entry["content"])
+        manifest_path.unlink()
+        fd = os.open(str(manifest_path.parent), os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except Exception as exc:
+        raise CorruptStoreError(f"Cannot recover interrupted canonical reconciliation: {exc}") from exc
+
+
+def _write_canonical_transaction(root: Path, facts_text: str, episodes_text: str) -> None:
+    files = {"memory/facts.jsonl": facts_text, "memory/episodes.jsonl": episodes_text}
+    manifest = {"version": 1, "files": {
+        rel: {"content": content, "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest()}
+        for rel, content in files.items()
+    }}
+    _atomic_write_text(_canonical_transaction_path(root), json.dumps(manifest, ensure_ascii=False, sort_keys=True) + "\n")
+    _recover_canonical_transaction(root)
 
 
 def read_journal(journal_path: Path) -> list[dict[str, Any]]:
@@ -156,7 +224,16 @@ def bootstrap_init(
 
     root = repo.resolve()
     jpath = journal_path or (root / DEFAULT_JOURNAL_REL)
+    events, _ = _validated_journal_events(jpath, root, required=False)
+    if events:
+        raise BootstrapJournalError(f"Bootstrap is already initialized: {jpath}")
+    if storage == "jsonl" and any((root / rel).exists() for rel in CANONICAL_YAML):
+        raise BootstrapJournalError("YAML canonical memory already exists; refusing to create a second storage format")
+    if storage == "yaml" and any((root / rel).exists() for rel in CANONICAL_JSONL):
+        raise BootstrapJournalError("JSONL canonical memory already exists; refusing to create a second storage format")
     identity = inspect_git_identity(root)
+    if not identity.get("git_toplevel") or not identity.get("head_commit"):
+        raise BootstrapJournalError("Bootstrap init requires an initialized Git repository with a commit")
     created: list[str] = []
     preserved: list[str] = []
     warnings: list[str] = []
@@ -234,21 +311,33 @@ def bootstrap_plan(
         raise ValueError("slice_size and max_slices must be positive integers")
     root = repo.resolve()
     jpath = journal_path or (root / DEFAULT_JOURNAL_REL)
+    _validated_journal_events(jpath, root, required=True)
     files = inventory_repository_files(root)
     slices: list[dict[str, Any]] = []
+    previous_plans = [event for event in _validated_journal_events(jpath, root, required=True)[0] if event.get("event") == "plan"]
+    previous_signatures = {
+        item.get("slice_id"): hashlib.sha256(json.dumps(item.get("files", item.get("paths", [])), sort_keys=True).encode("utf-8")).hexdigest()
+        for plan_event in previous_plans for item in plan_event.get("slices", ())
+    }
     for idx in range(0, len(files), slice_size):
         if len(slices) >= max_slices:
             break
         chunk = files[idx:idx + slice_size]
+        base_id = f"S-{len(slices) + 1:03d}"
+        signature = hashlib.sha256(json.dumps(chunk, sort_keys=True).encode("utf-8")).hexdigest()
+        slice_id = base_id if previous_signatures.get(base_id) in {None, signature} else f"{base_id}-R{len(previous_plans) + 1}"
         slices.append({
-            "slice_id": f"S-{len(slices) + 1:03d}",
+            "slice_id": slice_id,
             "paths": [f["path"] for f in chunk],
+            "files": chunk,
             "file_count": len(chunk),
             "total_bytes": sum(f["size_bytes"] for f in chunk),
         })
     truncated_files = max(0, len(files) - sum(s["file_count"] for s in slices))
     event = {
         "event": "plan",
+        "plan_id": hashlib.sha256(json.dumps({"files": files, "slice_size": slice_size, "max_slices": max_slices}, sort_keys=True).encode("utf-8")).hexdigest(),
+        "slice_size": slice_size,
         "total_files": len(files),
         "slice_size": slice_size,
         "max_slices": max_slices,
@@ -261,12 +350,33 @@ def bootstrap_plan(
 
 def bootstrap_record_slice(
     *,
+    repo: Path,
     journal_path: Path,
     slice_id: str,
     findings: dict[str, Any],
     worker_id: str = "single-agent",
 ) -> dict[str, Any]:
     """Append structured worker findings for one discovery slice to the journal."""
+    root = repo.resolve()
+    events, _ = _validated_journal_events(journal_path, root, required=True)
+    plans = [event for event in events if event.get("event") == "plan"]
+    if not plans:
+        raise BootstrapJournalError("Cannot record slice before planning")
+    current_plan = plans[-1]
+    plan_id = current_plan.get("plan_id")
+    completed = {
+        event.get("slice_id") for event in events
+        if event.get("event") == "slice_findings" and event.get("plan_id") == plan_id
+    }
+    current_slices = {item.get("slice_id"): item for item in current_plan.get("slices", ())}
+    current_ids = set(current_slices)
+    if slice_id not in current_ids:
+        raise BootstrapJournalError(f"Slice {slice_id!r} is not part of the current plan")
+    if slice_id in completed:
+        raise BootstrapJournalError(f"Slice {slice_id!r} is already complete")
+    all_findings = [event for event in events if event.get("event") == "slice_findings" and event.get("slice_id") == slice_id]
+    if any(event.get("plan_id") != plan_id for event in all_findings):
+        raise BootstrapJournalError(f"Slice {slice_id!r} was completed under an older plan")
     proposals = findings.get("proposals", [])
     unresolved = findings.get("unresolved_evidence", [])
     if not isinstance(proposals, list) or not isinstance(unresolved, list):
@@ -274,6 +384,7 @@ def bootstrap_record_slice(
     event = {
         "event": "slice_findings",
         "slice_id": slice_id,
+        "plan_id": plan_id,
         "worker_id": worker_id,
         "proposals": proposals,
         "unresolved_evidence": unresolved,
@@ -320,8 +431,11 @@ def _verify_proposal_evidence(repo: Path, prop_dict: dict[str, Any]) -> str | No
         if not isinstance(src, dict):
             return "malformed_source"
         rel = src.get("path")
-        if not rel:
-            continue
+        if not isinstance(rel, str) or not rel or Path(rel).is_absolute() or ".." in Path(rel).parts:
+            return "invalid_source_path"
+        expected_sha = src.get("sha256")
+        if not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha):
+            return f"missing_or_invalid_sha256:{rel}"
         target = root_resolved / rel
         try:
             target.resolve().relative_to(root_resolved)
@@ -329,11 +443,9 @@ def _verify_proposal_evidence(repo: Path, prop_dict: dict[str, Any]) -> str | No
             return f"source_escapes_repo:{rel}"
         if not target.is_file():
             return f"evidence_missing:{rel}"
-        expected_sha = src.get("sha256")
-        if expected_sha:
-            actual_sha = compute_file_sha256(target)
-            if actual_sha != expected_sha:
-                return f"evidence_changed:{rel}"
+        actual_sha = compute_file_sha256(target)
+        if actual_sha != expected_sha.lower():
+            return f"evidence_changed:{rel}"
     return None
 
 
@@ -346,8 +458,8 @@ def bootstrap_reconcile(
     """Verify live evidence and reconcile journal proposals into canonical JSONL memory."""
     root = repo.resolve()
     jpath = journal_path or (root / DEFAULT_JOURNAL_REL)
-    events = read_journal(jpath)
-    storage = "jsonl"
+    events, init_event = _validated_journal_events(jpath, root, required=True)
+    storage = init_event.get("storage")
     applied_ids: set[str] = set()
     raw_proposals: list[dict[str, Any]] = []
     unresolved_evidence: list[dict[str, Any]] = []
@@ -398,29 +510,36 @@ def bootstrap_reconcile(
             "note": "YAML canonical reconciliation requires manual/agent YAML edit; proposals verified only.",
         }
 
-    base_records, _ = _read_canonical_jsonl(root)
-    before_applied = set(applied_ids)
-    merged, audit_log = reconcile_proposals(
-        base_records,
-        verified_proposals,
-        applied_proposal_ids=applied_ids,
-        trusted_role=trusted_role,
+    store = TransactionalMemoryStore(
+        root / "memory" / "store.jsonl", storage_mode="derived", expected_sources=CANONICAL_JSONL
     )
-    newly_applied = sorted(applied_ids - before_applied)
+    store.lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with store.lock_path.open("a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            _recover_canonical_transaction(root)
+            base_records, _ = _read_canonical_jsonl(root)
+            current_applied = set(applied_ids)
+            before_applied = set(current_applied)
+            merged, audit_log = reconcile_proposals(
+                base_records,
+                verified_proposals,
+                applied_proposal_ids=current_applied,
+                trusted_role=trusted_role,
+            )
+            newly_applied = sorted(current_applied - before_applied)
 
-    if merged != base_records:
-        facts = [r for r in merged if not MemoryIndex._is_episode_record(r)]
-        episodes = [r for r in merged if MemoryIndex._is_episode_record(r)]
-        facts_text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in facts)
-        episodes_text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in episodes)
-        _atomic_write_text(root / "memory" / "facts.jsonl", facts_text)
-        _atomic_write_text(root / "memory" / "episodes.jsonl", episodes_text)
-        fresh_records, fresh_digests = _read_canonical_jsonl(root)
-        TransactionalMemoryStore(
-            root / "memory" / "store.jsonl",
-            storage_mode="derived",
-            expected_sources=CANONICAL_JSONL,
-        ).write_derived_cache(fresh_records, fresh_digests, source_root=None)
+            if merged != base_records:
+                facts = [r for r in merged if not MemoryIndex._is_episode_record(r)]
+                episodes = [r for r in merged if MemoryIndex._is_episode_record(r)]
+                facts_text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in facts)
+                episodes_text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in episodes)
+                _write_canonical_transaction(root, facts_text, episodes_text)
+                fresh_records, fresh_digests = _read_canonical_jsonl(root)
+                # Existing store lock is held; write cache through its established atomic writer.
+                store._write_atomic_unlocked(fresh_records, set(), derived_from=fresh_digests)
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
     reconcile_event = {
         "event": "reconcile",
@@ -444,11 +563,14 @@ def bootstrap_reconcile(
 
 def bootstrap_status(*, journal_path: Path) -> dict[str, Any]:
     """Report resumable progress, slice coverage, and unresolved evidence from the journal."""
+    if not journal_path.is_file():
+        raise BootstrapJournalError(f"Bootstrap journal is not initialized: {journal_path}")
     events = read_journal(journal_path)
     identity: dict[str, Any] | None = None
     storage: str | None = None
     tracking: str | None = None
     planned_slices: list[str] = []
+    plan_fingerprints: dict[str, str] = {}
     completed_slices: list[str] = []
     applied_proposal_ids: set[str] = set()
     unresolved_count = 0
@@ -462,17 +584,32 @@ def bootstrap_status(*, journal_path: Path) -> dict[str, Any]:
             storage = ev.get("storage")
             tracking = ev.get("tracking")
         elif etype == "plan":
+            active_plan_id = ev.get("plan_id")
             planned_slices = [s["slice_id"] for s in ev.get("slices", ())]
+            plan_fingerprints = {
+                s["slice_id"]: hashlib.sha256(json.dumps(s.get("files", s.get("paths", [])), sort_keys=True).encode("utf-8")).hexdigest()
+                for s in ev.get("slices", ())
+            }
             total_files = ev.get("total_files", 0)
             truncated_files = ev.get("truncated_files", 0)
         elif etype == "slice_findings":
             sid = ev.get("slice_id")
-            if sid and sid not in completed_slices:
+            if sid and ev.get("plan_id") == locals().get("active_plan_id") and sid not in completed_slices:
                 completed_slices.append(sid)
             unresolved_count += len(ev.get("unresolved_evidence", ()))
         elif etype == "reconcile":
             applied_proposal_ids.update(ev.get("applied_proposal_ids", ()))
             unresolved_count = ev.get("unresolved_count", unresolved_count)
+
+    if identity is None:
+        raise BootstrapJournalError(f"Bootstrap journal has no initialization event: {journal_path}")
+    if planned_slices:
+        completed_slices = [sid for sid in completed_slices if sid in set(planned_slices)]
+        latest_plan_id = [event for event in events if event.get("event") == "plan"][-1].get("plan_id")
+        completed_slices = [
+            sid for sid in completed_slices
+            if any(e.get("event") == "slice_findings" and e.get("slice_id") == sid and e.get("plan_id") == latest_plan_id for e in events)
+        ]
 
     completed_set = set(completed_slices)
     pending_slices = [sid for sid in planned_slices if sid not in completed_set]

@@ -25,6 +25,7 @@
 | `DEF-3` | WP3 | Multi-candidate inspection overhead (`cli.py`, `SKILL.md`) | `evaluation/test_wp3_workflow_overhead.py` | Inspecting 2 rule-bearing candidates required 2 `get` CLI calls and 2 full store/digest verifications | Repeatable `get --id ID1 --id ID2` inspects multiple candidates in 1 verified store load (2 → 1 CLI calls); single `--id` output 100% unchanged; verified isolated (`python3 -I -B`) | FIXED |
 | `DEF-4` | WP4 | Negative-experience preservation & audit (`writer.py`, `engine.py`, `cli.py`) | `memory_core/test_wp4_evidence_preservation.py` | Compact schema-2/3 projection omitted `counterexamples`/`failed_alternatives`; no preservation audit on supersession | Optional `counterexamples`/`failed_alternatives` projected only when present; `evidence_refs` stay behind `get`; `audit_episode_evidence_preservation()` + CLI `audit` flag missing/dropped negative findings | FIXED |
 | `DEF-5` | WP5 | Release 1 resumable bootstrap (#14) (`bootstrap.py`, `cli.py`, `install.py`) | `memory_core/test_wp5_bootstrap.py` | Missing capability (no stdlib resumable bootstrap workflow) | Implemented `bootstrap {init,plan,record-slice,reconcile,status}` with pinned Git identity, bounded slices, append-only journal, live SHA-256 verification, idempotent reconciliation, and clean-install bundling | IMPLEMENTED |
+| `DEF-6` | PR #21 final merge blockers | Bootstrap identity, storage-format, evidence, transactional reconciliation and slice lifecycle (`bootstrap.py`, `cli.py`) | `memory_core/test_wp5_bootstrap.py` | Foreign/uninitialized journals were trusted; init could create a second format; source citations could omit digests; two canonical files were replaced independently; replanned slices could reuse completed IDs | Validate pinned Git identity before operations; preserve and reject second formats; require safe source paths and SHA-256; serialize reconciliation under existing lock and recover interrupted two-file commits; fingerprint plans and revision-qualify drifted slice IDs | FIXED |
 
 ---
 
@@ -39,7 +40,24 @@
 | `evaluation` unit tests | 88 PASS | **90 PASS** |
 | `examples/capture` unit tests | 2 PASS | 2 PASS |
 | `trials` unit tests | 18 PASS | 18 PASS |
-| **Total** | **238 PASS (1 skipped)** | **267 PASS (1 skipped)** |
+| Blind packet (`blind_review_round3`) | separately executed | **7 PASS** |
+| **Total** | **238 PASS (1 skipped)** | **280 PASS (1 skipped), plus 7 blind-packet checks** |
+
+### 3.1.1 PR #21 Post-Fix Regression Verification
+
+This verification was run after fixing the final merge blockers. It is regression verification against deterministic repository tests, **not a new independent holdout or calibration run**. Frozen calibration inputs and result artifacts were preserved unchanged.
+
+| Suite | Post-fix result |
+|---|---:|
+| `examples/capture` | 2 PASS |
+| `evaluation` | 90 PASS |
+| `memory_core` | 163 tests: PASS (1 intentional skip: CV2-21) |
+| `trials` | 18 PASS |
+| `evaluation.fixtures.applies_when.blind_review_round3.test_blind_packet` | 7 PASS |
+| `evaluation/validate_skill.py` | PASS |
+| Canonical repository memory (`test_repo_memory.py`) | 27 PASS |
+| Derived cache verification | PASS |
+| Historical evidence snapshot check | PASS |
 
 ### 3.2 WP3 Workflow Overhead
 
@@ -90,13 +108,13 @@ Partition: `evaluation/release_1_calibration/` (`manifest.json`, `records.jsonl`
 
 | Gate | Criterion | Status | Evidence | Evaluated Revision |
 |---|---|---|---|---|
-| G-01 | Full regression suite passes (`memory_core`, `evaluation`, `examples/capture`, `trials`, `validate_skill.py`) | **PASS** | 267 PASS (1 skipped: CV2-21 deferred Stage 6) | `5cdd642` + memory reconciliation |
+| G-01 | Full regression suite passes (`memory_core`, `evaluation`, `examples/capture`, `trials`, `validate_skill.py`) | **PASS** | Post-fix: 280 PASS + 1 skipped (CV2-21 deferred Stage 6); blind packet separately 7/7 PASS | PR #21 final blocker commit |
 | G-02 | WP1–WP5 development regression suites pass | **PASS** | `test_retrieval_reliability.py`, `test_wp2_applicability_harm_prevention.py`, `test_wp3_workflow_overhead.py`, `test_wp4_evidence_preservation.py`, `test_wp5_bootstrap.py` | `5cdd642` |
 | G-03 | Frozen WP7 independent calibration meets all thresholds | **PASS** | `docs/release_1/calibration_result_v1.json` (`e95e2e2`) & `calibration_result_v2_post_fix.json` (`5cdd642`) — 10/10 gates PASS | `e95e2e2` / `5cdd642` |
 | G-04 | Existing CLI v1 golden parity & schema 2/3 compatibility | **PASS** | `test_cli_response_v2_fixtures.py` & `test_response_schema_v2.py` PASS | `5cdd642` |
 | G-05 | Clean installation & isolated bundle execution (`python3 -I -B`) | **PASS** | `test_installer.py`, `test_installed_applicability.py`, `test_wp3_workflow_overhead.py`, `test_wp5_bootstrap.py` | `5cdd642` |
 | G-06 | Stdlib-only runtime & YAML/JSONL canonical support | **PASS** | 10/10 runtime modules stdlib-only; JSONL & YAML bootstrap/store tests PASS | `5cdd642` |
-| G-07 | Canonical GRACE memory reconciled & verified | **PASS** | Anchors verified; `load_store.py`, `verify-cache`, `make_evidence.py --check`, `test_repo_memory.py` (27/27) PASS | Final branch HEAD |
+| G-07 | Canonical GRACE memory reconciled & verified | **PASS** | `load_store.py`, `verify-cache`, `make_evidence.py --check`, `test_repo_memory.py` (27/27) PASS | PR #21 final blocker commit |
 | G-08 | Independent final diff & evidence review | **PASS** | Recorded in final review pass | Final branch HEAD |
 
 ---
