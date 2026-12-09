@@ -166,6 +166,19 @@ To replace brittle lexical trigger heuristics without introducing runtime LLMs, 
 
 ---
 
+## Phase 8 — December 2026 Aider / DAEDAL Gemini Research Series (`pavlosuperhero/aider`)
+
+Four controlled studies executed on `pavlosuperhero/aider` under authorized Google AI Pro `agy` (`Gemini 4 Neon Medium` orchestrator, `Gemini 4 Hydrogen Medium` workers, `Gemini 4 Carbon Medium` independent reviewer, `$0` direct API charges) evaluated experience applicability, representation, and decision-time delivery on real engineering tasks. Full synthesis, exact `OFF` vs memory-arm breakdowns, and raw provenance live in [`docs/research/aider-research-lessons-2026-12-09.md`](research/aider-research-lessons-2026-12-09.md).
+
+| Study / Branch (`pavlosuperhero/aider`) | Pinned Commit / Run ID | Headline Outcome (`OFF` separated) | Key Empirical Takeaway |
+|---|---|---|---|
+| Applicability Diagnostic (`research/gemini-experience-applicability-diagnostic`) | `fc86c167` (`6827a659..fc86c167`) | **`OFF` `2/2` PASS** (`6/6` across all arms — `CEILING`, `0` homonym FP, `0` harm) | Single-file/two-read refutable tasks saturate Hydrogen Medium; added immutable offline structural audit v2 + 5 false-PASS regression vectors (`AUDIT_V2.md`). |
+| Real Engineering V3 (`research/gold-real-engineering-v3`) | `57f324f8` (`run-2026-12-08-v3-01`) | Stage A `OFF`: `T1` `1/2` (`CAL-T1-02` reproduced `R-019`), `T2` `2/2` ceiling; Stage B: `A_OFF` `2/2`, `B_GOLD_EPISODES` `2/2`, `C_GOLD_EVIDENCE` `1/2` frozen (`2/2` dual-interface rescore) | No incremental utility of extended evidence (`Arm C`) over compact episodes (`Arm B`) or `OFF` on Hydrogen Medium; exposed `_FakeFinder` dual-protocol evaluator requirement (`STGB-03`). |
+| Decision-Time Memory Pilot (`research/decision-time-memory-pilot`) | `7475706e` (`run-2026-12-08-dtmp-01`) | **`OFF` `4/4` PASS** (`12/12` across all arms — `CEILING`, `0` recurrence, `0` gate errors) | Mandatory Turn 1 inspection of post-fix `aider/local_callers.py` (`880ccc8f`) is a supported hypothesis (not isolated proven cause) for the ceiling. |
+| Decision-Time Memory V2.1 + `R-017` Audit (`research/decision-time-memory-v2`) | `ebe1f0b5` (`run-2026-12-09-dtm-v2-01` + `r017-audit-2026-12-09`) | Phase B `OFF` (`8` pre-fix runs): `8/8` hidden-pass, `8/8` zero Turn 1 diagnosis; `T-C2` (`REDISCOVERY=13,10`) & `T-C4` (`8,4`) qualified; `T-C1`/`T-C3` rejected (`0`). Phase F **incomplete** (Block 2 HTTP 429 quota); on `T-C4`, accepted `TIM-09` OFF (`152k` tok, `32` tools, `189s`, `0` repairs) beat `EVENT` (`TIM-05`: `173k`, `35`, `222s`, `1` repair) and `EARLY` (`TIM-03`: `233k`, `38`, `213s`). | **`HOLD`** on further Gemini 4 Hydrogen Medium activation trials. Contrasts with positive local `Qwen 3.6 35B-A3B` seeded-Facts lift (**`6/15 → 12/15`**, `d8bedb1`, `0/6` stale attachments). **Owner decision (2026-12-09):** all subsequent experimental workers use local Qwen, with no automatic return to Gemini. |
+
+---
+
 ## Phase 8 — Workflow friction and candidate delivery (December 2026)
 
 - [Trial 01 (#12)](https://github.com/pavlosuperhero/reasoning-bank-skill/issues/12): both arms passed 23/23 blind functional checks; memory incurred 25 CLI calls, 45 vs 22 turns, +70.5% reported total tokens and +44.4% elapsed time. The qualitative rubric difference was confounded by a host permission timeout. Actual billed cost was unavailable. These are owner-reported results, not independently reproduced from the original raw artifacts.

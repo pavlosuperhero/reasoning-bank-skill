@@ -17,6 +17,7 @@ Welcome to the documentation for **Repository Facts and Reasoning Bank (`reasoni
 | [CLI Response Schema v3 Contract](../memory_core/CONTRACT_cli_response_v3.md) | Bounded candidate previews for selective inspection; previews have no evidence or confirmation authority |
 | [Applies-When v2 Contract](../memory_core/CONTRACT_v2_applies_when.md) | Structured deterministic episode applicability specification (`deterministic_v2`) and trust boundaries |
 | [Deterministic v2 Implementation Plan](research/applies-when-verifier-implementation-plan.md) | Pure-function architecture, module boundaries, and out-of-scope gates for `deterministic_v2` |
+| [Aider / DAEDAL Research Lessons (Dec 2026)](research/aider-research-lessons-2026-12-09.md) | Consolidated outcomes, negative results, Qwen seeded-Facts `6/15 → 12/15` contrast, 6 cross-branch lessons (`fc86c167`, `57f324f8`, `7475706e`, `ebe1f0b5`), and local-Qwen worker policy |
 | [Decision & Verification Record](../DECISION.md) | Detailed audit comparing Report A, Report B, and Aider's baseline, Oracle literature citations, and exact raw tables |
 | [Preregistered Trial Protocol](../trials/PREREGISTRATION.md) | Frozen manifest hashes, Amendment A1, blind review records, and anti-leakage controls for paired trials |
 
