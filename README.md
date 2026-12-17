@@ -130,6 +130,7 @@ The CLI supports repeatable `get --id` for batch inspection, `query --include-re
 - [adoption/AGENTS.md](adoption/AGENTS.md) — copy-ready 7-line repository opt-in snippet.
 - [memory_core/](memory_core/) — frozen [Memory Core v1](memory_core/CONTRACT_v1.md) stdlib engine (`engine.py`, `writer.py`, POSIX `store.py`, permanent invariant & multi-process crash-recovery tests).
 - [examples/](examples/) — synthetic capture project with `FACTS.yaml`, `REASONING_BANK.yaml`, and runnable regression test.
+- [Git experience mining](docs/EXPERIENCE_MINING.md) — research workflow for extracting, tracking, and qualifying causal engineering lessons before GRACE admission.
 - [evaluation/](evaluation/) — Agent Skills spec validator, installer tests, P0 governance invariants, and 14-case replay comparison.
 - [trials/](trials/) — [preregistered trial protocol](trials/PREREGISTRATION.md), frozen 16-case Track 1 suite (`runner.py`), lifecycle regression test (`lifecycle_trial.py`), Aider P1/P2/P3 evaluators, and `1k/10k/100k` scale stress benchmark (`scale_benchmark.py`).
 - [DECISION.md](DECISION.md) — research audit, Oracle citations, real Aider + local Qwen trial results, and verification record.
